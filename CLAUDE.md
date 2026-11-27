@@ -25,3 +25,7 @@ This is coursework with academic-integrity constraints the student is accountabl
 ## Research references
 
 See `docs/research/00_registry.md` for the anchor papers (none instructor-assigned — the group's own proposed references) and their verified methodology/checkpoint findings, including a confirmed mismatch between the MONAI SegResNet checkpoint and Myronenko 2018's actual VAE-regularized method.
+
+## Lesson learned: a bundle's documented config can drift from the installed library
+
+The `brats_mri_segmentation` bundle's own `train.json` references `ConvertToMultiChannelBasedOnBratsClassesd`. It does not exist anywhere in installed `monai==1.6.2` (confirmed by grepping the whole package for "brats", zero matches). A tutorial/bundle config being documented somewhere is not evidence it still runs against whatever MONAI version is actually installed — check the installed package directly (`grep`/`Read` the source, don't trust README prose) before writing code against a referenced API. Same applies to any other external bundle/tutorial this project references later.

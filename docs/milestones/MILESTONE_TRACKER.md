@@ -3,7 +3,20 @@
 | Milestone | Scope | Status | Report |
 |---|---|---|---|
 | M0 | Environment inspection, research/source verification, acquisition planning | Complete | (delivered in-session 2026-11-27, not yet saved as a file — ask if you want it added here) |
-| M1 | Real data acquisition (budget-capped), integrity validation, splits, backend skeleton, Colab prep | In progress | `docs/milestones/M1_gate_report.md` (to be added on completion) |
+| M1 | Real data acquisition (budget-capped), integrity validation, splits, backend skeleton, Colab prep | **VERIFIED complete** (2026-11-27) | `docs/milestones/M1_gate_report.md` (to be added if requested) |
+| M2-A | GPU pilot prep: faithful-baseline audit, CPU QA, Colab execution package, compute-feasibility benchmark design, autoPET prep | In progress | `docs/milestones/M2A_GPU_PILOT.md` |
+
+## M1 closure evidence (VERIFIED, not claimed)
+
+- 484/484 labeled patients (imagesTr + labelsTr) processed by `scripts/run_m1_data_pipeline.py`. 266 unlabeled imagesTs entries never touched.
+- **2906/2906 integrity checks passed, 0 failures** -- `data/manifests/m1_integrity_report.json`. Nothing to investigate; the dataset is clean as distributed.
+- Modality order (FLAIR/T1w/t1gd/T2w) and labels (0=background/1=edema/2=non-enhancing/3=enhancing) read directly from the real `dataset.json` and cross-checked against a direct NIfTI spot-check of `BRATS_001` -- upgraded from PARTIAL (M0) to VERIFIED.
+- Frozen, stratified (by tumor-volume tertile), seeded (42) 70/15/15 split: **train=339, val=72, test=73**. Zero patient overlap and zero duplicate-content overlap between splits, confirmed programmatically (`verify_no_overlap`, `duplicate_content_detection`), not assumed. Split hash: `e0a597e6fb715d34ac3a288ebef16f48eb8bcaeaf7158f5f4b3dbcaa7997de7f`.
+- Archive provenance: `data/raw/msd_task01/Task01_BrainTumour.tar`, SHA-256 `D423911308D2AE5396D9C6BF4FAD2B68CFDE2DD09044269DA9C0D639C22753C4` (no independently-published official hash exists to cross-check against; this is our own reference hash for future integrity re-verification).
+- **Development-time exposure disclosed, not hidden**: `BRATS_001` (NIfTI structure spot-check) and `BRATS_020` (per-patient figure generation, picked as "largest tumor among the first 20 scanned") were both visually inspected *before* the split was frozen. Checked against the frozen split after the fact: **both landed in `train`**, not `val`/`test` -- no held-out-set exposure occurred. The split was not re-rolled to engineer this outcome; it is reported as found.
+- Real figures (not synthetic) under `artifacts/m1/`: `BRATS_020_modalities.png`, `BRATS_020_tri_planar_overlay.png`, `tumor_class_distribution.png`, `tumor_volume_distribution.png` -- all visually reviewed, anatomy and distributions are plausible (edema >> tumor-core voxel counts; right-skewed tumor volumes), not just "didn't crash."
+- Full test suite: **54/54 passed** (`tests/`).
+- Manifest portability fixed: patient paths are relative to the repo root (POSIX separators), not absolute Windows paths -- required for a collaborator's checkout on a different OS/drive to resolve them.
 
 ## M1 progress log (updated as work lands, not just at closure)
 

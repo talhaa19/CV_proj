@@ -22,3 +22,16 @@ def false_positive_volume(pred: torch.Tensor, target: torch.Tensor, voxel_volume
     the metric the autoPET challenge itself reports (docs/research/autopet_2024.md)."""
     fp_voxels = ((pred > 0) & (target == 0)).sum().item()
     return fp_voxels * voxel_volume_mm3
+
+
+def safe_mean(values: torch.Tensor) -> float:
+    """Mean that excludes undefined empty-mask results. Verified empirically
+    (tests/test_training_quality_assurance.py) that MONAI's metrics encode
+    "undefined" two different ways depending on the case: NaN when BOTH
+    prediction and ground truth are empty (DiceMetric, HausdorffDistanceMetric),
+    and +inf when only one side is empty (HausdorffDistanceMetric). Filtering
+    only NaN silently lets an inf poison the mean -- both must be excluded."""
+    finite = values[torch.isfinite(values)]
+    if finite.numel() == 0:
+        return float("nan")
+    return float(finite.mean())

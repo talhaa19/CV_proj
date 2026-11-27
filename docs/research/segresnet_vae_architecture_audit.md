@@ -39,7 +39,26 @@ Any shared evaluation/inference code written against `SegResNet`'s single-tensor
 
 ## Tumor label transformations — unaffected by VAE vs. non-VAE choice
 
-`ConvertToMultiChannelBasedOnBratsClassesd` (3 overlapping TC/WT/ET channels) is a data-pipeline step applied before either network sees the data; `out_channels=3` on both classes is sized to match it. No deviation here.
+WT/TC/ET conversion (3 overlapping channels) is a data-pipeline step applied before either network sees the data; `out_channels=3` on both classes is sized to match it. No deviation here. (Note: this is `oncoscope.preprocessing.transforms.convert_msd_brain_label_to_tc_wt_et`, implemented ourselves -- the bundle's own documented `ConvertToMultiChannelBasedOnBratsClassesd` transform does not exist in installed `monai==1.6.2`, see `myronenko_2018_segresnet_vae.md`.)
+
+## Gradient propagation — verified precisely, not just "some gradient exists"
+
+`tests/test_segresnet_vae_audit.py::test_gradient_reaches_every_parameter_group_with_default_weight` confirms, with the default `vae_weight=0.1`, that gradients reach ALL of: the encoder (`down_layers`), the segmentation decoder (`up_layers`, `conv_final`), AND every VAE-exclusive layer (`vae_down`, `vae_fc1`, `vae_fc2`, `vae_fc_up_sample`, `vae_conv_final`) -- not just the one or two layers the earlier, looser version of this test happened to check.
+
+`vae_fc2` specifically receiving gradient confirms `vae_estimate_std=True` is actually active end-to-end (if it were silently `False`, `vae_fc2` would never appear in the forward computation at all and would never receive gradient).
+
+A companion test (`test_vae_exclusive_layers_get_no_gradient_if_vae_loss_is_dropped`) confirms the failure mode this guards against: calling `dice_loss.backward()` directly, bypassing `combine_losses()`, leaves every VAE-exclusive parameter's `.grad` at `None` (not small -- genuinely disconnected from the graph), while the shared encoder still gets gradient from the segmentation path alone. This is why `combine_losses()` exists as a named, visible step rather than leaving loss combination to be reimplemented ad hoc per training script.
+
+## Patch size and channel width: where reducing them does and doesn't deviate from the paper
+
+**Channel width (`init_filters`)**: our config uses `init_filters=16`, matching the MONAI bundle's own `train.json` exactly (MONAI's class *default* is actually `init_filters=8`, lower than what the bundle itself uses). We have not deviated here. If compute constraints ever force `init_filters` down from 16, that is a real capacity reduction (every stage's channel count is `init_filters * 2^i`) and must be disclosed as such -- it changes the model, not just its input size.
+
+**Patch size (`input_image_size` / training ROI)**: this is where "compute-adapted" and "exact" reproduction genuinely diverge, and it is mechanically different from channel width:
+- The segmentation backbone (`SegResNet`'s conv/norm/ResBlock stack) is spatial-size-agnostic -- convolutions don't care how large the input is. Verified directly: `test_vae_fc_layer_size_depends_on_input_image_size_not_transferable_across_patch_sizes` constructs the faithful model at two different `input_image_size` values and confirms `convInit`'s parameter shapes are identical both times.
+- The VAE branch is NOT size-agnostic. `SegResNetVAE.__init__` computes `fc_insize` from `input_image_size` and sizes `vae_fc1`/`vae_fc2`/`vae_fc3` accordingly (confirmed: `vae_fc1.in_features` differs between a 32^3 and a 64^3 construction). **A model instantiated for one patch size cannot load weights trained at a different patch size, and the two are not interchangeable at inference** -- this is a real, mechanical constraint on any patch-size sweep (Gate 5's compute-feasibility benchmark), not just a training-time preference.
+- A smaller training patch than the bundle's documented 224x224x144 (e.g. a T4-targeted 128x128x96) gives the model less spatial context per step and makes the VAE's reconstruction target a smaller sub-volume -- a real, disclosed reduction in effective task difficulty relative to the bundle's own config. This has not been independently re-verified against whatever exact patch size the *original 2018 paper* itself used (only against the MONAI bundle's documented config); treat "224x224x144" as the bundle's reference point, not a confirmed claim about the paper's own original setting.
+
+**Conclusion for this project**: any run at a patch size other than the bundle's 224x224x144 is a **compute-adapted reproduction**, not an exact one, and must say so next to its results. The faithful/exact configuration (channel widths + `vae_estimate_std=True` + correct loss weighting) is about the *architecture and loss*; patch size is a separate, independently-disclosed axis of deviation.
 
 ## Minor observation (not a project blocker)
 

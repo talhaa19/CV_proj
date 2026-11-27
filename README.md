@@ -4,7 +4,7 @@ Group G-18 (assigned topic: Tumor Detection). Multimodal brain MRI + whole-body 
 
 ## Status
 
-See [`docs/milestones/`](docs/milestones/) for gate reports. Currently: M1 in progress.
+See [`docs/milestones/`](docs/milestones/) for gate reports. Currently: M1 in progress (data acquisition; autoPET deferred to M2 by explicit approval, MSD brain MRI pilot proceeding). 36 tests passing as of commit `c7ea49b`.
 
 ## Research references
 

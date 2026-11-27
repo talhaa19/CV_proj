@@ -1,0 +1,35 @@
+{
+  "total_checks": 2906,
+  "total_failed": 0,
+  "by_check": {
+    "image_mask_alignment": {
+      "passed": 484,
+      "failed": 0
+    },
+    "spacing_in_range": {
+      "passed": 484,
+      "failed": 0
+    },
+    "modality_channel_count": {
+      "passed": 484,
+      "failed": 0
+    },
+    "label_integrity": {
+      "passed": 484,
+      "failed": 0
+    },
+    "nonfinite_values": {
+      "passed": 968,
+      "failed": 0
+    },
+    "duplicate_patient_ids": {
+      "passed": 1,
+      "failed": 0
+    },
+    "duplicate_content": {
+      "passed": 1,
+      "failed": 0
+    }
+  },
+  "failures": []
+}

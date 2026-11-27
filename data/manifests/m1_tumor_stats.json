@@ -1,0 +1,4842 @@
+{
+  "BRATS_001": {
+    "tumor_voxel_count": 111724,
+    "tumor_volume_mm3": 111724.0,
+    "label_counts": {
+      "0": 8816276,
+      "1": 53050,
+      "2": 27189,
+      "3": 31485
+    }
+  },
+  "BRATS_002": {
+    "tumor_voxel_count": 63061,
+    "tumor_volume_mm3": 63061.0,
+    "label_counts": {
+      "0": 8864939,
+      "1": 53736,
+      "2": 1106,
+      "3": 8219
+    }
+  },
+  "BRATS_003": {
+    "tumor_voxel_count": 173927,
+    "tumor_volume_mm3": 173927.0,
+    "label_counts": {
+      "0": 8754073,
+      "1": 148263,
+      "2": 4414,
+      "3": 21250
+    }
+  },
+  "BRATS_004": {
+    "tumor_voxel_count": 120660,
+    "tumor_volume_mm3": 120660.0,
+    "label_counts": {
+      "0": 8807340,
+      "1": 45189,
+      "2": 57655,
+      "3": 17816
+    }
+  },
+  "BRATS_005": {
+    "tumor_voxel_count": 80680,
+    "tumor_volume_mm3": 80680.0,
+    "label_counts": {
+      "0": 8847320,
+      "1": 35415,
+      "2": 26912,
+      "3": 18353
+    }
+  },
+  "BRATS_006": {
+    "tumor_voxel_count": 217359,
+    "tumor_volume_mm3": 217359.0,
+    "label_counts": {
+      "0": 8710641,
+      "1": 109916,
+      "2": 64065,
+      "3": 43378
+    }
+  },
+  "BRATS_007": {
+    "tumor_voxel_count": 61085,
+    "tumor_volume_mm3": 61085.0,
+    "label_counts": {
+      "0": 8866915,
+      "1": 34894,
+      "2": 4514,
+      "3": 21677
+    }
+  },
+  "BRATS_008": {
+    "tumor_voxel_count": 187569,
+    "tumor_volume_mm3": 187569.0,
+    "label_counts": {
+      "0": 8740431,
+      "1": 129870,
+      "2": 21122,
+      "3": 36577
+    }
+  },
+  "BRATS_009": {
+    "tumor_voxel_count": 210292,
+    "tumor_volume_mm3": 210292.0,
+    "label_counts": {
+      "0": 8717708,
+      "1": 133618,
+      "2": 34308,
+      "3": 42366
+    }
+  },
+  "BRATS_010": {
+    "tumor_voxel_count": 20487,
+    "tumor_volume_mm3": 20487.0,
+    "label_counts": {
+      "0": 8907513,
+      "1": 15607,
+      "2": 413,
+      "3": 4467
+    }
+  },
+  "BRATS_011": {
+    "tumor_voxel_count": 137297,
+    "tumor_volume_mm3": 137297.0,
+    "label_counts": {
+      "0": 8790703,
+      "1": 90802,
+      "2": 20231,
+      "3": 26264
+    }
+  },
+  "BRATS_012": {
+    "tumor_voxel_count": 21611,
+    "tumor_volume_mm3": 21611.0,
+    "label_counts": {
+      "0": 8906389,
+      "1": 12490,
+      "2": 8413,
+      "3": 708
+    }
+  },
+  "BRATS_013": {
+    "tumor_voxel_count": 12969,
+    "tumor_volume_mm3": 12969.0,
+    "label_counts": {
+      "0": 8915031,
+      "1": 7981,
+      "2": 310,
+      "3": 4678
+    }
+  },
+  "BRATS_014": {
+    "tumor_voxel_count": 147784,
+    "tumor_volume_mm3": 147784.0,
+    "label_counts": {
+      "0": 8780216,
+      "1": 23688,
+      "2": 51736,
+      "3": 72360
+    }
+  },
+  "BRATS_015": {
+    "tumor_voxel_count": 198692,
+    "tumor_volume_mm3": 198692.0,
+    "label_counts": {
+      "0": 8729308,
+      "1": 126003,
+      "2": 11698,
+      "3": 60991
+    }
+  },
+  "BRATS_016": {
+    "tumor_voxel_count": 82728,
+    "tumor_volume_mm3": 82728.0,
+    "label_counts": {
+      "0": 8845272,
+      "1": 50571,
+      "2": 11726,
+      "3": 20431
+    }
+  },
+  "BRATS_017": {
+    "tumor_voxel_count": 100885,
+    "tumor_volume_mm3": 100885.0,
+    "label_counts": {
+      "0": 8827115,
+      "1": 67268,
+      "2": 10430,
+      "3": 23187
+    }
+  },
+  "BRATS_018": {
+    "tumor_voxel_count": 139254,
+    "tumor_volume_mm3": 139254.0,
+    "label_counts": {
+      "0": 8788746,
+      "1": 73738,
+      "2": 45839,
+      "3": 19677
+    }
+  },
+  "BRATS_019": {
+    "tumor_voxel_count": 149344,
+    "tumor_volume_mm3": 149344.0,
+    "label_counts": {
+      "0": 8778656,
+      "1": 113093,
+      "2": 16411,
+      "3": 19840
+    }
+  },
+  "BRATS_020": {
+    "tumor_voxel_count": 256869,
+    "tumor_volume_mm3": 256869.0,
+    "label_counts": {
+      "0": 8671131,
+      "1": 140933,
+      "2": 48801,
+      "3": 67135
+    }
+  },
+  "BRATS_021": {
+    "tumor_voxel_count": 49639,
+    "tumor_volume_mm3": 49639.0,
+    "label_counts": {
+      "0": 8878361,
+      "1": 10759,
+      "2": 21024,
+      "3": 17856
+    }
+  },
+  "BRATS_022": {
+    "tumor_voxel_count": 248231,
+    "tumor_volume_mm3": 248231.0,
+    "label_counts": {
+      "0": 8679769,
+      "1": 147585,
+      "2": 91100,
+      "3": 9546
+    }
+  },
+  "BRATS_023": {
+    "tumor_voxel_count": 64107,
+    "tumor_volume_mm3": 64107.0,
+    "label_counts": {
+      "0": 8863893,
+      "1": 58585,
+      "2": 5522,
+      "3": 0
+    }
+  },
+  "BRATS_024": {
+    "tumor_voxel_count": 30440,
+    "tumor_volume_mm3": 30440.0,
+    "label_counts": {
+      "0": 8897560,
+      "1": 25953,
+      "2": 4487,
+      "3": 0
+    }
+  },
+  "BRATS_025": {
+    "tumor_voxel_count": 25624,
+    "tumor_volume_mm3": 25624.0,
+    "label_counts": {
+      "0": 8902376,
+      "1": 8737,
+      "2": 16887,
+      "3": 0
+    }
+  },
+  "BRATS_026": {
+    "tumor_voxel_count": 61746,
+    "tumor_volume_mm3": 61746.0,
+    "label_counts": {
+      "0": 8866254,
+      "1": 18340,
+      "2": 43406,
+      "3": 0
+    }
+  },
+  "BRATS_027": {
+    "tumor_voxel_count": 53274,
+    "tumor_volume_mm3": 53274.0,
+    "label_counts": {
+      "0": 8874726,
+      "1": 24538,
+      "2": 28736,
+      "3": 0
+    }
+  },
+  "BRATS_028": {
+    "tumor_voxel_count": 79624,
+    "tumor_volume_mm3": 79624.0,
+    "label_counts": {
+      "0": 8848376,
+      "1": 24327,
+      "2": 50041,
+      "3": 5256
+    }
+  },
+  "BRATS_029": {
+    "tumor_voxel_count": 18890,
+    "tumor_volume_mm3": 18890.0,
+    "label_counts": {
+      "0": 8909110,
+      "1": 9561,
+      "2": 9329,
+      "3": 0
+    }
+  },
+  "BRATS_030": {
+    "tumor_voxel_count": 35439,
+    "tumor_volume_mm3": 35439.0,
+    "label_counts": {
+      "0": 8892561,
+      "1": 15266,
+      "2": 20173,
+      "3": 0
+    }
+  },
+  "BRATS_031": {
+    "tumor_voxel_count": 31563,
+    "tumor_volume_mm3": 31563.0,
+    "label_counts": {
+      "0": 8896437,
+      "1": 18697,
+      "2": 6805,
+      "3": 6061
+    }
+  },
+  "BRATS_032": {
+    "tumor_voxel_count": 224736,
+    "tumor_volume_mm3": 224736.0,
+    "label_counts": {
+      "0": 8703264,
+      "1": 172784,
+      "2": 47779,
+      "3": 4173
+    }
+  },
+  "BRATS_033": {
+    "tumor_voxel_count": 114015,
+    "tumor_volume_mm3": 114015.0,
+    "label_counts": {
+      "0": 8813985,
+      "1": 35716,
+      "2": 28165,
+      "3": 50134
+    }
+  },
+  "BRATS_034": {
+    "tumor_voxel_count": 216140,
+    "tumor_volume_mm3": 216140.0,
+    "label_counts": {
+      "0": 8711860,
+      "1": 105390,
+      "2": 109928,
+      "3": 822
+    }
+  },
+  "BRATS_035": {
+    "tumor_voxel_count": 83797,
+    "tumor_volume_mm3": 83797.0,
+    "label_counts": {
+      "0": 8844203,
+      "1": 65869,
+      "2": 7098,
+      "3": 10830
+    }
+  },
+  "BRATS_036": {
+    "tumor_voxel_count": 122956,
+    "tumor_volume_mm3": 122956.0,
+    "label_counts": {
+      "0": 8805044,
+      "1": 66247,
+      "2": 43993,
+      "3": 12716
+    }
+  },
+  "BRATS_037": {
+    "tumor_voxel_count": 85658,
+    "tumor_volume_mm3": 85658.0,
+    "label_counts": {
+      "0": 8842342,
+      "1": 52743,
+      "2": 14585,
+      "3": 18330
+    }
+  },
+  "BRATS_038": {
+    "tumor_voxel_count": 150934,
+    "tumor_volume_mm3": 150934.0,
+    "label_counts": {
+      "0": 8777066,
+      "1": 47718,
+      "2": 21763,
+      "3": 81453
+    }
+  },
+  "BRATS_039": {
+    "tumor_voxel_count": 37014,
+    "tumor_volume_mm3": 37014.0,
+    "label_counts": {
+      "0": 8890986,
+      "1": 24208,
+      "2": 2899,
+      "3": 9907
+    }
+  },
+  "BRATS_040": {
+    "tumor_voxel_count": 123154,
+    "tumor_volume_mm3": 123154.0,
+    "label_counts": {
+      "0": 8804846,
+      "1": 79010,
+      "2": 13949,
+      "3": 30195
+    }
+  },
+  "BRATS_041": {
+    "tumor_voxel_count": 154573,
+    "tumor_volume_mm3": 154573.0,
+    "label_counts": {
+      "0": 8773427,
+      "1": 100397,
+      "2": 41816,
+      "3": 12360
+    }
+  },
+  "BRATS_042": {
+    "tumor_voxel_count": 32572,
+    "tumor_volume_mm3": 32572.0,
+    "label_counts": {
+      "0": 8895428,
+      "1": 20372,
+      "2": 11848,
+      "3": 352
+    }
+  },
+  "BRATS_043": {
+    "tumor_voxel_count": 40761,
+    "tumor_volume_mm3": 40761.0,
+    "label_counts": {
+      "0": 8887239,
+      "1": 27078,
+      "2": 3271,
+      "3": 10412
+    }
+  },
+  "BRATS_044": {
+    "tumor_voxel_count": 40286,
+    "tumor_volume_mm3": 40286.0,
+    "label_counts": {
+      "0": 8887714,
+      "1": 29555,
+      "2": 2710,
+      "3": 8021
+    }
+  },
+  "BRATS_045": {
+    "tumor_voxel_count": 91735,
+    "tumor_volume_mm3": 91735.0,
+    "label_counts": {
+      "0": 8836265,
+      "1": 45949,
+      "2": 19049,
+      "3": 26737
+    }
+  },
+  "BRATS_046": {
+    "tumor_voxel_count": 116161,
+    "tumor_volume_mm3": 116161.0,
+    "label_counts": {
+      "0": 8811839,
+      "1": 20150,
+      "2": 17323,
+      "3": 78688
+    }
+  },
+  "BRATS_047": {
+    "tumor_voxel_count": 156633,
+    "tumor_volume_mm3": 156633.0,
+    "label_counts": {
+      "0": 8771367,
+      "1": 77110,
+      "2": 43138,
+      "3": 36385
+    }
+  },
+  "BRATS_048": {
+    "tumor_voxel_count": 162830,
+    "tumor_volume_mm3": 162830.0,
+    "label_counts": {
+      "0": 8765170,
+      "1": 124698,
+      "2": 6028,
+      "3": 32104
+    }
+  },
+  "BRATS_049": {
+    "tumor_voxel_count": 80312,
+    "tumor_volume_mm3": 80312.0,
+    "label_counts": {
+      "0": 8847688,
+      "1": 29630,
+      "2": 7049,
+      "3": 43633
+    }
+  },
+  "BRATS_050": {
+    "tumor_voxel_count": 76238,
+    "tumor_volume_mm3": 76238.0,
+    "label_counts": {
+      "0": 8851762,
+      "1": 30864,
+      "2": 7099,
+      "3": 38275
+    }
+  },
+  "BRATS_051": {
+    "tumor_voxel_count": 111078,
+    "tumor_volume_mm3": 111078.0,
+    "label_counts": {
+      "0": 8816922,
+      "1": 72568,
+      "2": 19490,
+      "3": 19020
+    }
+  },
+  "BRATS_052": {
+    "tumor_voxel_count": 94177,
+    "tumor_volume_mm3": 94177.0,
+    "label_counts": {
+      "0": 8833823,
+      "1": 48282,
+      "2": 37169,
+      "3": 8726
+    }
+  },
+  "BRATS_053": {
+    "tumor_voxel_count": 74288,
+    "tumor_volume_mm3": 74288.0,
+    "label_counts": {
+      "0": 8853712,
+      "1": 52006,
+      "2": 9715,
+      "3": 12567
+    }
+  },
+  "BRATS_054": {
+    "tumor_voxel_count": 127461,
+    "tumor_volume_mm3": 127461.0,
+    "label_counts": {
+      "0": 8800539,
+      "1": 104691,
+      "2": 15356,
+      "3": 7414
+    }
+  },
+  "BRATS_055": {
+    "tumor_voxel_count": 145414,
+    "tumor_volume_mm3": 145414.0,
+    "label_counts": {
+      "0": 8782586,
+      "1": 128286,
+      "2": 4992,
+      "3": 12136
+    }
+  },
+  "BRATS_056": {
+    "tumor_voxel_count": 148062,
+    "tumor_volume_mm3": 148062.0,
+    "label_counts": {
+      "0": 8779938,
+      "1": 131010,
+      "2": 4991,
+      "3": 12061
+    }
+  },
+  "BRATS_057": {
+    "tumor_voxel_count": 141655,
+    "tumor_volume_mm3": 141655.0,
+    "label_counts": {
+      "0": 8786345,
+      "1": 118607,
+      "2": 6604,
+      "3": 16444
+    }
+  },
+  "BRATS_058": {
+    "tumor_voxel_count": 143279,
+    "tumor_volume_mm3": 143279.0,
+    "label_counts": {
+      "0": 8784721,
+      "1": 124364,
+      "2": 10581,
+      "3": 8334
+    }
+  },
+  "BRATS_059": {
+    "tumor_voxel_count": 99569,
+    "tumor_volume_mm3": 99569.0,
+    "label_counts": {
+      "0": 8828431,
+      "1": 51131,
+      "2": 17817,
+      "3": 30621
+    }
+  },
+  "BRATS_060": {
+    "tumor_voxel_count": 149255,
+    "tumor_volume_mm3": 149255.0,
+    "label_counts": {
+      "0": 8778745,
+      "1": 61070,
+      "2": 64065,
+      "3": 24120
+    }
+  },
+  "BRATS_061": {
+    "tumor_voxel_count": 83747,
+    "tumor_volume_mm3": 83747.0,
+    "label_counts": {
+      "0": 8844253,
+      "1": 22019,
+      "2": 29097,
+      "3": 32631
+    }
+  },
+  "BRATS_062": {
+    "tumor_voxel_count": 57234,
+    "tumor_volume_mm3": 57234.0,
+    "label_counts": {
+      "0": 8870766,
+      "1": 45258,
+      "2": 7458,
+      "3": 4518
+    }
+  },
+  "BRATS_063": {
+    "tumor_voxel_count": 143785,
+    "tumor_volume_mm3": 143785.0,
+    "label_counts": {
+      "0": 8784215,
+      "1": 107905,
+      "2": 27614,
+      "3": 8266
+    }
+  },
+  "BRATS_064": {
+    "tumor_voxel_count": 179280,
+    "tumor_volume_mm3": 179280.0,
+    "label_counts": {
+      "0": 8748720,
+      "1": 59867,
+      "2": 34595,
+      "3": 84818
+    }
+  },
+  "BRATS_065": {
+    "tumor_voxel_count": 166091,
+    "tumor_volume_mm3": 166091.0,
+    "label_counts": {
+      "0": 8761909,
+      "1": 97832,
+      "2": 39438,
+      "3": 28821
+    }
+  },
+  "BRATS_066": {
+    "tumor_voxel_count": 193608,
+    "tumor_volume_mm3": 193608.0,
+    "label_counts": {
+      "0": 8734392,
+      "1": 153225,
+      "2": 28787,
+      "3": 11596
+    }
+  },
+  "BRATS_067": {
+    "tumor_voxel_count": 55277,
+    "tumor_volume_mm3": 55277.0,
+    "label_counts": {
+      "0": 8872723,
+      "1": 45591,
+      "2": 4873,
+      "3": 4813
+    }
+  },
+  "BRATS_068": {
+    "tumor_voxel_count": 31535,
+    "tumor_volume_mm3": 31535.0,
+    "label_counts": {
+      "0": 8896465,
+      "1": 25432,
+      "2": 5862,
+      "3": 241
+    }
+  },
+  "BRATS_069": {
+    "tumor_voxel_count": 53626,
+    "tumor_volume_mm3": 53626.0,
+    "label_counts": {
+      "0": 8874374,
+      "1": 46835,
+      "2": 6413,
+      "3": 378
+    }
+  },
+  "BRATS_070": {
+    "tumor_voxel_count": 50312,
+    "tumor_volume_mm3": 50312.0,
+    "label_counts": {
+      "0": 8877688,
+      "1": 44926,
+      "2": 4940,
+      "3": 446
+    }
+  },
+  "BRATS_071": {
+    "tumor_voxel_count": 62775,
+    "tumor_volume_mm3": 62775.0,
+    "label_counts": {
+      "0": 8865225,
+      "1": 56542,
+      "2": 5475,
+      "3": 758
+    }
+  },
+  "BRATS_072": {
+    "tumor_voxel_count": 93879,
+    "tumor_volume_mm3": 93879.0,
+    "label_counts": {
+      "0": 8834121,
+      "1": 64425,
+      "2": 17795,
+      "3": 11659
+    }
+  },
+  "BRATS_073": {
+    "tumor_voxel_count": 109919,
+    "tumor_volume_mm3": 109919.0,
+    "label_counts": {
+      "0": 8818081,
+      "1": 105050,
+      "2": 4631,
+      "3": 238
+    }
+  },
+  "BRATS_074": {
+    "tumor_voxel_count": 165509,
+    "tumor_volume_mm3": 165509.0,
+    "label_counts": {
+      "0": 8762491,
+      "1": 153727,
+      "2": 10781,
+      "3": 1001
+    }
+  },
+  "BRATS_075": {
+    "tumor_voxel_count": 126609,
+    "tumor_volume_mm3": 126609.0,
+    "label_counts": {
+      "0": 8801391,
+      "1": 70872,
+      "2": 14348,
+      "3": 41389
+    }
+  },
+  "BRATS_076": {
+    "tumor_voxel_count": 200985,
+    "tumor_volume_mm3": 200985.0,
+    "label_counts": {
+      "0": 8727015,
+      "1": 117498,
+      "2": 82239,
+      "3": 1248
+    }
+  },
+  "BRATS_077": {
+    "tumor_voxel_count": 36579,
+    "tumor_volume_mm3": 36579.0,
+    "label_counts": {
+      "0": 8891421,
+      "1": 34113,
+      "2": 2152,
+      "3": 314
+    }
+  },
+  "BRATS_078": {
+    "tumor_voxel_count": 85083,
+    "tumor_volume_mm3": 85083.0,
+    "label_counts": {
+      "0": 8842917,
+      "1": 72192,
+      "2": 9219,
+      "3": 3672
+    }
+  },
+  "BRATS_079": {
+    "tumor_voxel_count": 89113,
+    "tumor_volume_mm3": 89113.0,
+    "label_counts": {
+      "0": 8838887,
+      "1": 69428,
+      "2": 9801,
+      "3": 9884
+    }
+  },
+  "BRATS_080": {
+    "tumor_voxel_count": 124006,
+    "tumor_volume_mm3": 124006.0,
+    "label_counts": {
+      "0": 8803994,
+      "1": 68017,
+      "2": 35285,
+      "3": 20704
+    }
+  },
+  "BRATS_081": {
+    "tumor_voxel_count": 105572,
+    "tumor_volume_mm3": 105572.0,
+    "label_counts": {
+      "0": 8822428,
+      "1": 84369,
+      "2": 6830,
+      "3": 14373
+    }
+  },
+  "BRATS_082": {
+    "tumor_voxel_count": 140901,
+    "tumor_volume_mm3": 140901.0,
+    "label_counts": {
+      "0": 8787099,
+      "1": 21178,
+      "2": 2997,
+      "3": 116726
+    }
+  },
+  "BRATS_083": {
+    "tumor_voxel_count": 63344,
+    "tumor_volume_mm3": 63344.0,
+    "label_counts": {
+      "0": 8864656,
+      "1": 42148,
+      "2": 8107,
+      "3": 13089
+    }
+  },
+  "BRATS_084": {
+    "tumor_voxel_count": 28395,
+    "tumor_volume_mm3": 28395.0,
+    "label_counts": {
+      "0": 8899605,
+      "1": 17770,
+      "2": 4223,
+      "3": 6402
+    }
+  },
+  "BRATS_085": {
+    "tumor_voxel_count": 104315,
+    "tumor_volume_mm3": 104315.0,
+    "label_counts": {
+      "0": 8823685,
+      "1": 87936,
+      "2": 1475,
+      "3": 14904
+    }
+  },
+  "BRATS_086": {
+    "tumor_voxel_count": 123857,
+    "tumor_volume_mm3": 123857.0,
+    "label_counts": {
+      "0": 8804143,
+      "1": 111331,
+      "2": 5165,
+      "3": 7361
+    }
+  },
+  "BRATS_087": {
+    "tumor_voxel_count": 64878,
+    "tumor_volume_mm3": 64878.0,
+    "label_counts": {
+      "0": 8863122,
+      "1": 45386,
+      "2": 11654,
+      "3": 7838
+    }
+  },
+  "BRATS_088": {
+    "tumor_voxel_count": 253714,
+    "tumor_volume_mm3": 253714.0,
+    "label_counts": {
+      "0": 8674286,
+      "1": 196547,
+      "2": 29656,
+      "3": 27511
+    }
+  },
+  "BRATS_089": {
+    "tumor_voxel_count": 182336,
+    "tumor_volume_mm3": 182336.0,
+    "label_counts": {
+      "0": 8745664,
+      "1": 139145,
+      "2": 13148,
+      "3": 30043
+    }
+  },
+  "BRATS_090": {
+    "tumor_voxel_count": 105366,
+    "tumor_volume_mm3": 105366.0,
+    "label_counts": {
+      "0": 8822634,
+      "1": 82575,
+      "2": 11913,
+      "3": 10878
+    }
+  },
+  "BRATS_091": {
+    "tumor_voxel_count": 157285,
+    "tumor_volume_mm3": 157285.0,
+    "label_counts": {
+      "0": 8770715,
+      "1": 73763,
+      "2": 43995,
+      "3": 39527
+    }
+  },
+  "BRATS_092": {
+    "tumor_voxel_count": 110189,
+    "tumor_volume_mm3": 110189.0,
+    "label_counts": {
+      "0": 8817811,
+      "1": 37825,
+      "2": 72040,
+      "3": 324
+    }
+  },
+  "BRATS_093": {
+    "tumor_voxel_count": 175707,
+    "tumor_volume_mm3": 175707.0,
+    "label_counts": {
+      "0": 8752293,
+      "1": 77267,
+      "2": 23876,
+      "3": 74564
+    }
+  },
+  "BRATS_094": {
+    "tumor_voxel_count": 164982,
+    "tumor_volume_mm3": 164982.0,
+    "label_counts": {
+      "0": 8763018,
+      "1": 67726,
+      "2": 43484,
+      "3": 53772
+    }
+  },
+  "BRATS_095": {
+    "tumor_voxel_count": 36298,
+    "tumor_volume_mm3": 36298.0,
+    "label_counts": {
+      "0": 8891702,
+      "1": 31056,
+      "2": 1847,
+      "3": 3395
+    }
+  },
+  "BRATS_096": {
+    "tumor_voxel_count": 76255,
+    "tumor_volume_mm3": 76255.0,
+    "label_counts": {
+      "0": 8851745,
+      "1": 18588,
+      "2": 8696,
+      "3": 48971
+    }
+  },
+  "BRATS_097": {
+    "tumor_voxel_count": 153175,
+    "tumor_volume_mm3": 153175.0,
+    "label_counts": {
+      "0": 8774825,
+      "1": 91687,
+      "2": 19696,
+      "3": 41792
+    }
+  },
+  "BRATS_098": {
+    "tumor_voxel_count": 89512,
+    "tumor_volume_mm3": 89512.0,
+    "label_counts": {
+      "0": 8838488,
+      "1": 51519,
+      "2": 22186,
+      "3": 15807
+    }
+  },
+  "BRATS_099": {
+    "tumor_voxel_count": 105451,
+    "tumor_volume_mm3": 105451.0,
+    "label_counts": {
+      "0": 8822549,
+      "1": 83799,
+      "2": 15588,
+      "3": 6064
+    }
+  },
+  "BRATS_100": {
+    "tumor_voxel_count": 88075,
+    "tumor_volume_mm3": 88075.0,
+    "label_counts": {
+      "0": 8839925,
+      "1": 54086,
+      "2": 21664,
+      "3": 12325
+    }
+  },
+  "BRATS_101": {
+    "tumor_voxel_count": 83568,
+    "tumor_volume_mm3": 83568.0,
+    "label_counts": {
+      "0": 8844432,
+      "1": 46352,
+      "2": 27663,
+      "3": 9553
+    }
+  },
+  "BRATS_102": {
+    "tumor_voxel_count": 53850,
+    "tumor_volume_mm3": 53850.0,
+    "label_counts": {
+      "0": 8874150,
+      "1": 36877,
+      "2": 7100,
+      "3": 9873
+    }
+  },
+  "BRATS_103": {
+    "tumor_voxel_count": 89469,
+    "tumor_volume_mm3": 89469.0,
+    "label_counts": {
+      "0": 8838531,
+      "1": 41791,
+      "2": 30560,
+      "3": 17118
+    }
+  },
+  "BRATS_104": {
+    "tumor_voxel_count": 46766,
+    "tumor_volume_mm3": 46766.0,
+    "label_counts": {
+      "0": 8881234,
+      "1": 24123,
+      "2": 14483,
+      "3": 8160
+    }
+  },
+  "BRATS_105": {
+    "tumor_voxel_count": 96213,
+    "tumor_volume_mm3": 96213.0,
+    "label_counts": {
+      "0": 8831787,
+      "1": 71117,
+      "2": 10113,
+      "3": 14983
+    }
+  },
+  "BRATS_106": {
+    "tumor_voxel_count": 101656,
+    "tumor_volume_mm3": 101656.0,
+    "label_counts": {
+      "0": 8826344,
+      "1": 77866,
+      "2": 14618,
+      "3": 9172
+    }
+  },
+  "BRATS_107": {
+    "tumor_voxel_count": 99803,
+    "tumor_volume_mm3": 99803.0,
+    "label_counts": {
+      "0": 8828197,
+      "1": 88398,
+      "2": 8478,
+      "3": 2927
+    }
+  },
+  "BRATS_108": {
+    "tumor_voxel_count": 121787,
+    "tumor_volume_mm3": 121787.0,
+    "label_counts": {
+      "0": 8806213,
+      "1": 110117,
+      "2": 7114,
+      "3": 4556
+    }
+  },
+  "BRATS_109": {
+    "tumor_voxel_count": 105315,
+    "tumor_volume_mm3": 105315.0,
+    "label_counts": {
+      "0": 8822685,
+      "1": 67401,
+      "2": 14160,
+      "3": 23754
+    }
+  },
+  "BRATS_110": {
+    "tumor_voxel_count": 87753,
+    "tumor_volume_mm3": 87753.0,
+    "label_counts": {
+      "0": 8840247,
+      "1": 69974,
+      "2": 4977,
+      "3": 12802
+    }
+  },
+  "BRATS_111": {
+    "tumor_voxel_count": 96474,
+    "tumor_volume_mm3": 96474.0,
+    "label_counts": {
+      "0": 8831526,
+      "1": 72030,
+      "2": 8156,
+      "3": 16288
+    }
+  },
+  "BRATS_112": {
+    "tumor_voxel_count": 169185,
+    "tumor_volume_mm3": 169185.0,
+    "label_counts": {
+      "0": 8758815,
+      "1": 97067,
+      "2": 57780,
+      "3": 14338
+    }
+  },
+  "BRATS_113": {
+    "tumor_voxel_count": 159809,
+    "tumor_volume_mm3": 159809.0,
+    "label_counts": {
+      "0": 8768191,
+      "1": 93875,
+      "2": 11564,
+      "3": 54370
+    }
+  },
+  "BRATS_114": {
+    "tumor_voxel_count": 72610,
+    "tumor_volume_mm3": 72610.0,
+    "label_counts": {
+      "0": 8855390,
+      "1": 31775,
+      "2": 19916,
+      "3": 20919
+    }
+  },
+  "BRATS_115": {
+    "tumor_voxel_count": 102471,
+    "tumor_volume_mm3": 102471.0,
+    "label_counts": {
+      "0": 8825529,
+      "1": 41617,
+      "2": 60510,
+      "3": 344
+    }
+  },
+  "BRATS_116": {
+    "tumor_voxel_count": 193779,
+    "tumor_volume_mm3": 193779.0,
+    "label_counts": {
+      "0": 8734221,
+      "1": 106203,
+      "2": 86948,
+      "3": 628
+    }
+  },
+  "BRATS_117": {
+    "tumor_voxel_count": 238943,
+    "tumor_volume_mm3": 238943.0,
+    "label_counts": {
+      "0": 8689057,
+      "1": 120022,
+      "2": 114471,
+      "3": 4450
+    }
+  },
+  "BRATS_118": {
+    "tumor_voxel_count": 123993,
+    "tumor_volume_mm3": 123993.0,
+    "label_counts": {
+      "0": 8804007,
+      "1": 94033,
+      "2": 9430,
+      "3": 20530
+    }
+  },
+  "BRATS_119": {
+    "tumor_voxel_count": 118479,
+    "tumor_volume_mm3": 118479.0,
+    "label_counts": {
+      "0": 8809521,
+      "1": 93205,
+      "2": 19106,
+      "3": 6168
+    }
+  },
+  "BRATS_120": {
+    "tumor_voxel_count": 32300,
+    "tumor_volume_mm3": 32300.0,
+    "label_counts": {
+      "0": 8895700,
+      "1": 15411,
+      "2": 12841,
+      "3": 4048
+    }
+  },
+  "BRATS_121": {
+    "tumor_voxel_count": 43731,
+    "tumor_volume_mm3": 43731.0,
+    "label_counts": {
+      "0": 8884269,
+      "1": 26582,
+      "2": 13413,
+      "3": 3736
+    }
+  },
+  "BRATS_122": {
+    "tumor_voxel_count": 42452,
+    "tumor_volume_mm3": 42452.0,
+    "label_counts": {
+      "0": 8885548,
+      "1": 31849,
+      "2": 6898,
+      "3": 3705
+    }
+  },
+  "BRATS_123": {
+    "tumor_voxel_count": 143878,
+    "tumor_volume_mm3": 143878.0,
+    "label_counts": {
+      "0": 8784122,
+      "1": 110825,
+      "2": 25666,
+      "3": 7387
+    }
+  },
+  "BRATS_124": {
+    "tumor_voxel_count": 137324,
+    "tumor_volume_mm3": 137324.0,
+    "label_counts": {
+      "0": 8790676,
+      "1": 74222,
+      "2": 36118,
+      "3": 26984
+    }
+  },
+  "BRATS_125": {
+    "tumor_voxel_count": 127234,
+    "tumor_volume_mm3": 127234.0,
+    "label_counts": {
+      "0": 8800766,
+      "1": 56471,
+      "2": 38125,
+      "3": 32638
+    }
+  },
+  "BRATS_126": {
+    "tumor_voxel_count": 134351,
+    "tumor_volume_mm3": 134351.0,
+    "label_counts": {
+      "0": 8793649,
+      "1": 110759,
+      "2": 19516,
+      "3": 4076
+    }
+  },
+  "BRATS_127": {
+    "tumor_voxel_count": 57503,
+    "tumor_volume_mm3": 57503.0,
+    "label_counts": {
+      "0": 8870497,
+      "1": 22839,
+      "2": 18851,
+      "3": 15813
+    }
+  },
+  "BRATS_128": {
+    "tumor_voxel_count": 20866,
+    "tumor_volume_mm3": 20866.0,
+    "label_counts": {
+      "0": 8907134,
+      "1": 11021,
+      "2": 9746,
+      "3": 99
+    }
+  },
+  "BRATS_129": {
+    "tumor_voxel_count": 211466,
+    "tumor_volume_mm3": 211466.0,
+    "label_counts": {
+      "0": 8716534,
+      "1": 139494,
+      "2": 17023,
+      "3": 54949
+    }
+  },
+  "BRATS_130": {
+    "tumor_voxel_count": 56136,
+    "tumor_volume_mm3": 56136.0,
+    "label_counts": {
+      "0": 8871864,
+      "1": 50523,
+      "2": 5481,
+      "3": 132
+    }
+  },
+  "BRATS_131": {
+    "tumor_voxel_count": 173331,
+    "tumor_volume_mm3": 173331.0,
+    "label_counts": {
+      "0": 8754669,
+      "1": 128368,
+      "2": 27979,
+      "3": 16984
+    }
+  },
+  "BRATS_132": {
+    "tumor_voxel_count": 65310,
+    "tumor_volume_mm3": 65310.0,
+    "label_counts": {
+      "0": 8862690,
+      "1": 36841,
+      "2": 5969,
+      "3": 22500
+    }
+  },
+  "BRATS_133": {
+    "tumor_voxel_count": 59912,
+    "tumor_volume_mm3": 59912.0,
+    "label_counts": {
+      "0": 8868088,
+      "1": 46059,
+      "2": 8035,
+      "3": 5818
+    }
+  },
+  "BRATS_134": {
+    "tumor_voxel_count": 59141,
+    "tumor_volume_mm3": 59141.0,
+    "label_counts": {
+      "0": 8868859,
+      "1": 51003,
+      "2": 7730,
+      "3": 408
+    }
+  },
+  "BRATS_135": {
+    "tumor_voxel_count": 171418,
+    "tumor_volume_mm3": 171418.0,
+    "label_counts": {
+      "0": 8756582,
+      "1": 120891,
+      "2": 47143,
+      "3": 3384
+    }
+  },
+  "BRATS_136": {
+    "tumor_voxel_count": 67740,
+    "tumor_volume_mm3": 67740.0,
+    "label_counts": {
+      "0": 8860260,
+      "1": 58247,
+      "2": 2437,
+      "3": 7056
+    }
+  },
+  "BRATS_137": {
+    "tumor_voxel_count": 147020,
+    "tumor_volume_mm3": 147020.0,
+    "label_counts": {
+      "0": 8780980,
+      "1": 84198,
+      "2": 38945,
+      "3": 23877
+    }
+  },
+  "BRATS_138": {
+    "tumor_voxel_count": 12771,
+    "tumor_volume_mm3": 12771.0,
+    "label_counts": {
+      "0": 8915229,
+      "1": 10746,
+      "2": 1031,
+      "3": 994
+    }
+  },
+  "BRATS_139": {
+    "tumor_voxel_count": 85661,
+    "tumor_volume_mm3": 85661.0,
+    "label_counts": {
+      "0": 8842339,
+      "1": 45496,
+      "2": 23179,
+      "3": 16986
+    }
+  },
+  "BRATS_140": {
+    "tumor_voxel_count": 170107,
+    "tumor_volume_mm3": 170107.0,
+    "label_counts": {
+      "0": 8757893,
+      "1": 127189,
+      "2": 20445,
+      "3": 22473
+    }
+  },
+  "BRATS_141": {
+    "tumor_voxel_count": 268741,
+    "tumor_volume_mm3": 268741.0,
+    "label_counts": {
+      "0": 8659259,
+      "1": 193427,
+      "2": 38558,
+      "3": 36756
+    }
+  },
+  "BRATS_142": {
+    "tumor_voxel_count": 166175,
+    "tumor_volume_mm3": 166175.0,
+    "label_counts": {
+      "0": 8761825,
+      "1": 90211,
+      "2": 22380,
+      "3": 53584
+    }
+  },
+  "BRATS_143": {
+    "tumor_voxel_count": 116498,
+    "tumor_volume_mm3": 116498.0,
+    "label_counts": {
+      "0": 8811502,
+      "1": 33964,
+      "2": 81104,
+      "3": 1430
+    }
+  },
+  "BRATS_144": {
+    "tumor_voxel_count": 51296,
+    "tumor_volume_mm3": 51296.0,
+    "label_counts": {
+      "0": 8876704,
+      "1": 35592,
+      "2": 11051,
+      "3": 4653
+    }
+  },
+  "BRATS_145": {
+    "tumor_voxel_count": 102055,
+    "tumor_volume_mm3": 102055.0,
+    "label_counts": {
+      "0": 8825945,
+      "1": 26577,
+      "2": 42328,
+      "3": 33150
+    }
+  },
+  "BRATS_146": {
+    "tumor_voxel_count": 85920,
+    "tumor_volume_mm3": 85920.0,
+    "label_counts": {
+      "0": 8842080,
+      "1": 66865,
+      "2": 19049,
+      "3": 6
+    }
+  },
+  "BRATS_147": {
+    "tumor_voxel_count": 64502,
+    "tumor_volume_mm3": 64502.0,
+    "label_counts": {
+      "0": 8863498,
+      "1": 32397,
+      "2": 11435,
+      "3": 20670
+    }
+  },
+  "BRATS_148": {
+    "tumor_voxel_count": 92157,
+    "tumor_volume_mm3": 92157.0,
+    "label_counts": {
+      "0": 8835843,
+      "1": 69123,
+      "2": 14640,
+      "3": 8394
+    }
+  },
+  "BRATS_149": {
+    "tumor_voxel_count": 124962,
+    "tumor_volume_mm3": 124962.0,
+    "label_counts": {
+      "0": 8803038,
+      "1": 105497,
+      "2": 19020,
+      "3": 445
+    }
+  },
+  "BRATS_150": {
+    "tumor_voxel_count": 143796,
+    "tumor_volume_mm3": 143796.0,
+    "label_counts": {
+      "0": 8784204,
+      "1": 124893,
+      "2": 15845,
+      "3": 3058
+    }
+  },
+  "BRATS_151": {
+    "tumor_voxel_count": 168602,
+    "tumor_volume_mm3": 168602.0,
+    "label_counts": {
+      "0": 8759398,
+      "1": 149346,
+      "2": 14826,
+      "3": 4430
+    }
+  },
+  "BRATS_152": {
+    "tumor_voxel_count": 196435,
+    "tumor_volume_mm3": 196435.0,
+    "label_counts": {
+      "0": 8731565,
+      "1": 170851,
+      "2": 17012,
+      "3": 8572
+    }
+  },
+  "BRATS_153": {
+    "tumor_voxel_count": 60906,
+    "tumor_volume_mm3": 60906.0,
+    "label_counts": {
+      "0": 8867094,
+      "1": 54962,
+      "2": 2435,
+      "3": 3509
+    }
+  },
+  "BRATS_154": {
+    "tumor_voxel_count": 94266,
+    "tumor_volume_mm3": 94266.0,
+    "label_counts": {
+      "0": 8833734,
+      "1": 36917,
+      "2": 20756,
+      "3": 36593
+    }
+  },
+  "BRATS_155": {
+    "tumor_voxel_count": 263750,
+    "tumor_volume_mm3": 263750.0,
+    "label_counts": {
+      "0": 8664250,
+      "1": 130000,
+      "2": 50373,
+      "3": 83377
+    }
+  },
+  "BRATS_156": {
+    "tumor_voxel_count": 222612,
+    "tumor_volume_mm3": 222612.0,
+    "label_counts": {
+      "0": 8705388,
+      "1": 171595,
+      "2": 22347,
+      "3": 28670
+    }
+  },
+  "BRATS_157": {
+    "tumor_voxel_count": 176753,
+    "tumor_volume_mm3": 176753.0,
+    "label_counts": {
+      "0": 8751247,
+      "1": 148493,
+      "2": 15173,
+      "3": 13087
+    }
+  },
+  "BRATS_158": {
+    "tumor_voxel_count": 49235,
+    "tumor_volume_mm3": 49235.0,
+    "label_counts": {
+      "0": 8878765,
+      "1": 21792,
+      "2": 5042,
+      "3": 22401
+    }
+  },
+  "BRATS_159": {
+    "tumor_voxel_count": 147172,
+    "tumor_volume_mm3": 147172.0,
+    "label_counts": {
+      "0": 8780828,
+      "1": 88681,
+      "2": 11744,
+      "3": 46747
+    }
+  },
+  "BRATS_160": {
+    "tumor_voxel_count": 20131,
+    "tumor_volume_mm3": 20131.0,
+    "label_counts": {
+      "0": 8907869,
+      "1": 8183,
+      "2": 3384,
+      "3": 8564
+    }
+  },
+  "BRATS_161": {
+    "tumor_voxel_count": 107667,
+    "tumor_volume_mm3": 107667.0,
+    "label_counts": {
+      "0": 8820333,
+      "1": 71631,
+      "2": 35916,
+      "3": 120
+    }
+  },
+  "BRATS_162": {
+    "tumor_voxel_count": 79767,
+    "tumor_volume_mm3": 79767.0,
+    "label_counts": {
+      "0": 8848233,
+      "1": 66373,
+      "2": 3314,
+      "3": 10080
+    }
+  },
+  "BRATS_163": {
+    "tumor_voxel_count": 78353,
+    "tumor_volume_mm3": 78353.0,
+    "label_counts": {
+      "0": 8849647,
+      "1": 23122,
+      "2": 53300,
+      "3": 1931
+    }
+  },
+  "BRATS_164": {
+    "tumor_voxel_count": 73590,
+    "tumor_volume_mm3": 73590.0,
+    "label_counts": {
+      "0": 8854410,
+      "1": 53568,
+      "2": 1654,
+      "3": 18368
+    }
+  },
+  "BRATS_165": {
+    "tumor_voxel_count": 164461,
+    "tumor_volume_mm3": 164461.0,
+    "label_counts": {
+      "0": 8763539,
+      "1": 146896,
+      "2": 6675,
+      "3": 10890
+    }
+  },
+  "BRATS_166": {
+    "tumor_voxel_count": 96933,
+    "tumor_volume_mm3": 96933.0,
+    "label_counts": {
+      "0": 8831067,
+      "1": 41544,
+      "2": 16347,
+      "3": 39042
+    }
+  },
+  "BRATS_167": {
+    "tumor_voxel_count": 22583,
+    "tumor_volume_mm3": 22583.0,
+    "label_counts": {
+      "0": 8905417,
+      "1": 11202,
+      "2": 2546,
+      "3": 8835
+    }
+  },
+  "BRATS_168": {
+    "tumor_voxel_count": 40454,
+    "tumor_volume_mm3": 40454.0,
+    "label_counts": {
+      "0": 8887546,
+      "1": 36291,
+      "2": 688,
+      "3": 3475
+    }
+  },
+  "BRATS_169": {
+    "tumor_voxel_count": 87412,
+    "tumor_volume_mm3": 87412.0,
+    "label_counts": {
+      "0": 8840588,
+      "1": 45070,
+      "2": 42316,
+      "3": 26
+    }
+  },
+  "BRATS_170": {
+    "tumor_voxel_count": 159157,
+    "tumor_volume_mm3": 159157.0,
+    "label_counts": {
+      "0": 8768843,
+      "1": 127777,
+      "2": 31357,
+      "3": 23
+    }
+  },
+  "BRATS_171": {
+    "tumor_voxel_count": 20595,
+    "tumor_volume_mm3": 20595.0,
+    "label_counts": {
+      "0": 8907405,
+      "1": 8042,
+      "2": 10504,
+      "3": 2049
+    }
+  },
+  "BRATS_172": {
+    "tumor_voxel_count": 143966,
+    "tumor_volume_mm3": 143966.0,
+    "label_counts": {
+      "0": 8784034,
+      "1": 99125,
+      "2": 9160,
+      "3": 35681
+    }
+  },
+  "BRATS_173": {
+    "tumor_voxel_count": 179308,
+    "tumor_volume_mm3": 179308.0,
+    "label_counts": {
+      "0": 8748692,
+      "1": 134993,
+      "2": 13642,
+      "3": 30673
+    }
+  },
+  "BRATS_174": {
+    "tumor_voxel_count": 105686,
+    "tumor_volume_mm3": 105686.0,
+    "label_counts": {
+      "0": 8822314,
+      "1": 47888,
+      "2": 26728,
+      "3": 31070
+    }
+  },
+  "BRATS_175": {
+    "tumor_voxel_count": 8478,
+    "tumor_volume_mm3": 8478.0,
+    "label_counts": {
+      "0": 8919522,
+      "1": 7806,
+      "2": 672,
+      "3": 0
+    }
+  },
+  "BRATS_176": {
+    "tumor_voxel_count": 10437,
+    "tumor_volume_mm3": 10437.0,
+    "label_counts": {
+      "0": 8917563,
+      "1": 9446,
+      "2": 991,
+      "3": 0
+    }
+  },
+  "BRATS_177": {
+    "tumor_voxel_count": 12847,
+    "tumor_volume_mm3": 12847.0,
+    "label_counts": {
+      "0": 8915153,
+      "1": 12753,
+      "2": 94,
+      "3": 0
+    }
+  },
+  "BRATS_178": {
+    "tumor_voxel_count": 16506,
+    "tumor_volume_mm3": 16506.0,
+    "label_counts": {
+      "0": 8911494,
+      "1": 16117,
+      "2": 389,
+      "3": 0
+    }
+  },
+  "BRATS_179": {
+    "tumor_voxel_count": 24036,
+    "tumor_volume_mm3": 24036.0,
+    "label_counts": {
+      "0": 8903964,
+      "1": 20653,
+      "2": 1632,
+      "3": 1751
+    }
+  },
+  "BRATS_180": {
+    "tumor_voxel_count": 72691,
+    "tumor_volume_mm3": 72691.0,
+    "label_counts": {
+      "0": 8855309,
+      "1": 38999,
+      "2": 15876,
+      "3": 17816
+    }
+  },
+  "BRATS_181": {
+    "tumor_voxel_count": 225258,
+    "tumor_volume_mm3": 225258.0,
+    "label_counts": {
+      "0": 8702742,
+      "1": 168281,
+      "2": 22243,
+      "3": 34734
+    }
+  },
+  "BRATS_182": {
+    "tumor_voxel_count": 144678,
+    "tumor_volume_mm3": 144678.0,
+    "label_counts": {
+      "0": 8783322,
+      "1": 70337,
+      "2": 34148,
+      "3": 40193
+    }
+  },
+  "BRATS_183": {
+    "tumor_voxel_count": 16647,
+    "tumor_volume_mm3": 16647.0,
+    "label_counts": {
+      "0": 8911353,
+      "1": 9315,
+      "2": 6682,
+      "3": 650
+    }
+  },
+  "BRATS_184": {
+    "tumor_voxel_count": 29454,
+    "tumor_volume_mm3": 29454.0,
+    "label_counts": {
+      "0": 8898546,
+      "1": 19829,
+      "2": 8967,
+      "3": 658
+    }
+  },
+  "BRATS_185": {
+    "tumor_voxel_count": 31817,
+    "tumor_volume_mm3": 31817.0,
+    "label_counts": {
+      "0": 8896183,
+      "1": 23115,
+      "2": 8594,
+      "3": 108
+    }
+  },
+  "BRATS_186": {
+    "tumor_voxel_count": 32462,
+    "tumor_volume_mm3": 32462.0,
+    "label_counts": {
+      "0": 8895538,
+      "1": 23094,
+      "2": 9222,
+      "3": 146
+    }
+  },
+  "BRATS_187": {
+    "tumor_voxel_count": 39829,
+    "tumor_volume_mm3": 39829.0,
+    "label_counts": {
+      "0": 8888171,
+      "1": 32413,
+      "2": 7308,
+      "3": 108
+    }
+  },
+  "BRATS_188": {
+    "tumor_voxel_count": 35824,
+    "tumor_volume_mm3": 35824.0,
+    "label_counts": {
+      "0": 8892176,
+      "1": 23506,
+      "2": 12220,
+      "3": 98
+    }
+  },
+  "BRATS_189": {
+    "tumor_voxel_count": 37636,
+    "tumor_volume_mm3": 37636.0,
+    "label_counts": {
+      "0": 8890364,
+      "1": 31210,
+      "2": 5932,
+      "3": 494
+    }
+  },
+  "BRATS_190": {
+    "tumor_voxel_count": 84826,
+    "tumor_volume_mm3": 84826.0,
+    "label_counts": {
+      "0": 8843174,
+      "1": 52961,
+      "2": 11910,
+      "3": 19955
+    }
+  },
+  "BRATS_191": {
+    "tumor_voxel_count": 183470,
+    "tumor_volume_mm3": 183470.0,
+    "label_counts": {
+      "0": 8744530,
+      "1": 122115,
+      "2": 19933,
+      "3": 41422
+    }
+  },
+  "BRATS_192": {
+    "tumor_voxel_count": 96778,
+    "tumor_volume_mm3": 96778.0,
+    "label_counts": {
+      "0": 8831222,
+      "1": 79934,
+      "2": 10317,
+      "3": 6527
+    }
+  },
+  "BRATS_193": {
+    "tumor_voxel_count": 71299,
+    "tumor_volume_mm3": 71299.0,
+    "label_counts": {
+      "0": 8856701,
+      "1": 14490,
+      "2": 15279,
+      "3": 41530
+    }
+  },
+  "BRATS_194": {
+    "tumor_voxel_count": 91132,
+    "tumor_volume_mm3": 91132.0,
+    "label_counts": {
+      "0": 8836868,
+      "1": 74207,
+      "2": 16119,
+      "3": 806
+    }
+  },
+  "BRATS_195": {
+    "tumor_voxel_count": 110238,
+    "tumor_volume_mm3": 110238.0,
+    "label_counts": {
+      "0": 8817762,
+      "1": 95011,
+      "2": 4123,
+      "3": 11104
+    }
+  },
+  "BRATS_196": {
+    "tumor_voxel_count": 167141,
+    "tumor_volume_mm3": 167141.0,
+    "label_counts": {
+      "0": 8760859,
+      "1": 153499,
+      "2": 10852,
+      "3": 2790
+    }
+  },
+  "BRATS_197": {
+    "tumor_voxel_count": 113287,
+    "tumor_volume_mm3": 113287.0,
+    "label_counts": {
+      "0": 8814713,
+      "1": 70194,
+      "2": 38935,
+      "3": 4158
+    }
+  },
+  "BRATS_198": {
+    "tumor_voxel_count": 181022,
+    "tumor_volume_mm3": 181022.0,
+    "label_counts": {
+      "0": 8746978,
+      "1": 73529,
+      "2": 104900,
+      "3": 2593
+    }
+  },
+  "BRATS_199": {
+    "tumor_voxel_count": 56158,
+    "tumor_volume_mm3": 56158.0,
+    "label_counts": {
+      "0": 8871842,
+      "1": 29453,
+      "2": 11766,
+      "3": 14939
+    }
+  },
+  "BRATS_200": {
+    "tumor_voxel_count": 159249,
+    "tumor_volume_mm3": 159249.0,
+    "label_counts": {
+      "0": 8768751,
+      "1": 120984,
+      "2": 18168,
+      "3": 20097
+    }
+  },
+  "BRATS_201": {
+    "tumor_voxel_count": 156347,
+    "tumor_volume_mm3": 156347.0,
+    "label_counts": {
+      "0": 8771653,
+      "1": 97686,
+      "2": 32115,
+      "3": 26546
+    }
+  },
+  "BRATS_202": {
+    "tumor_voxel_count": 215492,
+    "tumor_volume_mm3": 215492.0,
+    "label_counts": {
+      "0": 8712508,
+      "1": 155142,
+      "2": 37517,
+      "3": 22833
+    }
+  },
+  "BRATS_203": {
+    "tumor_voxel_count": 126496,
+    "tumor_volume_mm3": 126496.0,
+    "label_counts": {
+      "0": 8801504,
+      "1": 99270,
+      "2": 17447,
+      "3": 9779
+    }
+  },
+  "BRATS_204": {
+    "tumor_voxel_count": 103435,
+    "tumor_volume_mm3": 103435.0,
+    "label_counts": {
+      "0": 8824565,
+      "1": 70633,
+      "2": 17187,
+      "3": 15615
+    }
+  },
+  "BRATS_205": {
+    "tumor_voxel_count": 142812,
+    "tumor_volume_mm3": 142812.0,
+    "label_counts": {
+      "0": 8785188,
+      "1": 95740,
+      "2": 18897,
+      "3": 28175
+    }
+  },
+  "BRATS_206": {
+    "tumor_voxel_count": 266936,
+    "tumor_volume_mm3": 266936.0,
+    "label_counts": {
+      "0": 8661064,
+      "1": 216095,
+      "2": 25106,
+      "3": 25735
+    }
+  },
+  "BRATS_207": {
+    "tumor_voxel_count": 201298,
+    "tumor_volume_mm3": 201298.0,
+    "label_counts": {
+      "0": 8726702,
+      "1": 161325,
+      "2": 31339,
+      "3": 8634
+    }
+  },
+  "BRATS_208": {
+    "tumor_voxel_count": 66754,
+    "tumor_volume_mm3": 66754.0,
+    "label_counts": {
+      "0": 8861246,
+      "1": 27992,
+      "2": 18522,
+      "3": 20240
+    }
+  },
+  "BRATS_209": {
+    "tumor_voxel_count": 73244,
+    "tumor_volume_mm3": 73244.0,
+    "label_counts": {
+      "0": 8854756,
+      "1": 35657,
+      "2": 17573,
+      "3": 20014
+    }
+  },
+  "BRATS_210": {
+    "tumor_voxel_count": 95578,
+    "tumor_volume_mm3": 95578.0,
+    "label_counts": {
+      "0": 8832422,
+      "1": 62134,
+      "2": 11590,
+      "3": 21854
+    }
+  },
+  "BRATS_211": {
+    "tumor_voxel_count": 58270,
+    "tumor_volume_mm3": 58270.0,
+    "label_counts": {
+      "0": 8869730,
+      "1": 34950,
+      "2": 9153,
+      "3": 14167
+    }
+  },
+  "BRATS_212": {
+    "tumor_voxel_count": 63230,
+    "tumor_volume_mm3": 63230.0,
+    "label_counts": {
+      "0": 8864770,
+      "1": 42405,
+      "2": 7677,
+      "3": 13148
+    }
+  },
+  "BRATS_213": {
+    "tumor_voxel_count": 65435,
+    "tumor_volume_mm3": 65435.0,
+    "label_counts": {
+      "0": 8862565,
+      "1": 52279,
+      "2": 6363,
+      "3": 6793
+    }
+  },
+  "BRATS_214": {
+    "tumor_voxel_count": 60786,
+    "tumor_volume_mm3": 60786.0,
+    "label_counts": {
+      "0": 8867214,
+      "1": 44550,
+      "2": 6368,
+      "3": 9868
+    }
+  },
+  "BRATS_215": {
+    "tumor_voxel_count": 63238,
+    "tumor_volume_mm3": 63238.0,
+    "label_counts": {
+      "0": 8864762,
+      "1": 48718,
+      "2": 7404,
+      "3": 7116
+    }
+  },
+  "BRATS_216": {
+    "tumor_voxel_count": 54766,
+    "tumor_volume_mm3": 54766.0,
+    "label_counts": {
+      "0": 8873234,
+      "1": 39925,
+      "2": 7646,
+      "3": 7195
+    }
+  },
+  "BRATS_217": {
+    "tumor_voxel_count": 218845,
+    "tumor_volume_mm3": 218845.0,
+    "label_counts": {
+      "0": 8709155,
+      "1": 160462,
+      "2": 17253,
+      "3": 41130
+    }
+  },
+  "BRATS_218": {
+    "tumor_voxel_count": 138799,
+    "tumor_volume_mm3": 138799.0,
+    "label_counts": {
+      "0": 8789201,
+      "1": 33515,
+      "2": 101170,
+      "3": 4114
+    }
+  },
+  "BRATS_219": {
+    "tumor_voxel_count": 100554,
+    "tumor_volume_mm3": 100554.0,
+    "label_counts": {
+      "0": 8827446,
+      "1": 53852,
+      "2": 14211,
+      "3": 32491
+    }
+  },
+  "BRATS_220": {
+    "tumor_voxel_count": 96667,
+    "tumor_volume_mm3": 96667.0,
+    "label_counts": {
+      "0": 8831333,
+      "1": 91747,
+      "2": 2152,
+      "3": 2768
+    }
+  },
+  "BRATS_221": {
+    "tumor_voxel_count": 75607,
+    "tumor_volume_mm3": 75607.0,
+    "label_counts": {
+      "0": 8852393,
+      "1": 42605,
+      "2": 17492,
+      "3": 15510
+    }
+  },
+  "BRATS_222": {
+    "tumor_voxel_count": 78274,
+    "tumor_volume_mm3": 78274.0,
+    "label_counts": {
+      "0": 8849726,
+      "1": 67698,
+      "2": 5418,
+      "3": 5158
+    }
+  },
+  "BRATS_223": {
+    "tumor_voxel_count": 265254,
+    "tumor_volume_mm3": 265254.0,
+    "label_counts": {
+      "0": 8662746,
+      "1": 202099,
+      "2": 45345,
+      "3": 17810
+    }
+  },
+  "BRATS_224": {
+    "tumor_voxel_count": 21365,
+    "tumor_volume_mm3": 21365.0,
+    "label_counts": {
+      "0": 8906635,
+      "1": 18283,
+      "2": 1491,
+      "3": 1591
+    }
+  },
+  "BRATS_225": {
+    "tumor_voxel_count": 148935,
+    "tumor_volume_mm3": 148935.0,
+    "label_counts": {
+      "0": 8779065,
+      "1": 54587,
+      "2": 30054,
+      "3": 64294
+    }
+  },
+  "BRATS_226": {
+    "tumor_voxel_count": 61465,
+    "tumor_volume_mm3": 61465.0,
+    "label_counts": {
+      "0": 8866535,
+      "1": 51564,
+      "2": 9901,
+      "3": 0
+    }
+  },
+  "BRATS_227": {
+    "tumor_voxel_count": 110838,
+    "tumor_volume_mm3": 110838.0,
+    "label_counts": {
+      "0": 8817162,
+      "1": 79501,
+      "2": 24753,
+      "3": 6584
+    }
+  },
+  "BRATS_228": {
+    "tumor_voxel_count": 117088,
+    "tumor_volume_mm3": 117088.0,
+    "label_counts": {
+      "0": 8810912,
+      "1": 85436,
+      "2": 13238,
+      "3": 18414
+    }
+  },
+  "BRATS_229": {
+    "tumor_voxel_count": 166825,
+    "tumor_volume_mm3": 166825.0,
+    "label_counts": {
+      "0": 8761175,
+      "1": 77171,
+      "2": 41631,
+      "3": 48023
+    }
+  },
+  "BRATS_230": {
+    "tumor_voxel_count": 28269,
+    "tumor_volume_mm3": 28269.0,
+    "label_counts": {
+      "0": 8899731,
+      "1": 19316,
+      "2": 8796,
+      "3": 157
+    }
+  },
+  "BRATS_231": {
+    "tumor_voxel_count": 116592,
+    "tumor_volume_mm3": 116592.0,
+    "label_counts": {
+      "0": 8811408,
+      "1": 106610,
+      "2": 3159,
+      "3": 6823
+    }
+  },
+  "BRATS_232": {
+    "tumor_voxel_count": 29209,
+    "tumor_volume_mm3": 29209.0,
+    "label_counts": {
+      "0": 8898791,
+      "1": 27792,
+      "2": 474,
+      "3": 943
+    }
+  },
+  "BRATS_233": {
+    "tumor_voxel_count": 51388,
+    "tumor_volume_mm3": 51388.0,
+    "label_counts": {
+      "0": 8876612,
+      "1": 38311,
+      "2": 12562,
+      "3": 515
+    }
+  },
+  "BRATS_234": {
+    "tumor_voxel_count": 103193,
+    "tumor_volume_mm3": 103193.0,
+    "label_counts": {
+      "0": 8824807,
+      "1": 64361,
+      "2": 9896,
+      "3": 28936
+    }
+  },
+  "BRATS_235": {
+    "tumor_voxel_count": 97314,
+    "tumor_volume_mm3": 97314.0,
+    "label_counts": {
+      "0": 8830686,
+      "1": 52163,
+      "2": 11371,
+      "3": 33780
+    }
+  },
+  "BRATS_236": {
+    "tumor_voxel_count": 170546,
+    "tumor_volume_mm3": 170546.0,
+    "label_counts": {
+      "0": 8757454,
+      "1": 129799,
+      "2": 21725,
+      "3": 19022
+    }
+  },
+  "BRATS_237": {
+    "tumor_voxel_count": 122592,
+    "tumor_volume_mm3": 122592.0,
+    "label_counts": {
+      "0": 8805408,
+      "1": 65949,
+      "2": 25483,
+      "3": 31160
+    }
+  },
+  "BRATS_238": {
+    "tumor_voxel_count": 16327,
+    "tumor_volume_mm3": 16327.0,
+    "label_counts": {
+      "0": 8911673,
+      "1": 10376,
+      "2": 3052,
+      "3": 2899
+    }
+  },
+  "BRATS_239": {
+    "tumor_voxel_count": 166906,
+    "tumor_volume_mm3": 166906.0,
+    "label_counts": {
+      "0": 8761094,
+      "1": 114525,
+      "2": 20649,
+      "3": 31732
+    }
+  },
+  "BRATS_240": {
+    "tumor_voxel_count": 194254,
+    "tumor_volume_mm3": 194254.0,
+    "label_counts": {
+      "0": 8733746,
+      "1": 115092,
+      "2": 19662,
+      "3": 59500
+    }
+  },
+  "BRATS_241": {
+    "tumor_voxel_count": 134581,
+    "tumor_volume_mm3": 134581.0,
+    "label_counts": {
+      "0": 8793419,
+      "1": 81850,
+      "2": 24279,
+      "3": 28452
+    }
+  },
+  "BRATS_242": {
+    "tumor_voxel_count": 172752,
+    "tumor_volume_mm3": 172752.0,
+    "label_counts": {
+      "0": 8755248,
+      "1": 97033,
+      "2": 19845,
+      "3": 55874
+    }
+  },
+  "BRATS_243": {
+    "tumor_voxel_count": 80882,
+    "tumor_volume_mm3": 80882.0,
+    "label_counts": {
+      "0": 8847118,
+      "1": 12743,
+      "2": 64882,
+      "3": 3257
+    }
+  },
+  "BRATS_244": {
+    "tumor_voxel_count": 147471,
+    "tumor_volume_mm3": 147471.0,
+    "label_counts": {
+      "0": 8780529,
+      "1": 58687,
+      "2": 80906,
+      "3": 7878
+    }
+  },
+  "BRATS_245": {
+    "tumor_voxel_count": 83570,
+    "tumor_volume_mm3": 83570.0,
+    "label_counts": {
+      "0": 8844430,
+      "1": 61826,
+      "2": 13047,
+      "3": 8697
+    }
+  },
+  "BRATS_246": {
+    "tumor_voxel_count": 81393,
+    "tumor_volume_mm3": 81393.0,
+    "label_counts": {
+      "0": 8846607,
+      "1": 50413,
+      "2": 19968,
+      "3": 11012
+    }
+  },
+  "BRATS_247": {
+    "tumor_voxel_count": 73992,
+    "tumor_volume_mm3": 73992.0,
+    "label_counts": {
+      "0": 8854008,
+      "1": 47516,
+      "2": 16428,
+      "3": 10048
+    }
+  },
+  "BRATS_248": {
+    "tumor_voxel_count": 61302,
+    "tumor_volume_mm3": 61302.0,
+    "label_counts": {
+      "0": 8866698,
+      "1": 32986,
+      "2": 13422,
+      "3": 14894
+    }
+  },
+  "BRATS_249": {
+    "tumor_voxel_count": 318345,
+    "tumor_volume_mm3": 318345.0,
+    "label_counts": {
+      "0": 8609655,
+      "1": 211008,
+      "2": 50933,
+      "3": 56404
+    }
+  },
+  "BRATS_250": {
+    "tumor_voxel_count": 166621,
+    "tumor_volume_mm3": 166621.0,
+    "label_counts": {
+      "0": 8761379,
+      "1": 118243,
+      "2": 27226,
+      "3": 21152
+    }
+  },
+  "BRATS_251": {
+    "tumor_voxel_count": 216967,
+    "tumor_volume_mm3": 216967.0,
+    "label_counts": {
+      "0": 8711033,
+      "1": 111941,
+      "2": 24241,
+      "3": 80785
+    }
+  },
+  "BRATS_252": {
+    "tumor_voxel_count": 79862,
+    "tumor_volume_mm3": 79862.0,
+    "label_counts": {
+      "0": 8848138,
+      "1": 54321,
+      "2": 5487,
+      "3": 20054
+    }
+  },
+  "BRATS_253": {
+    "tumor_voxel_count": 54356,
+    "tumor_volume_mm3": 54356.0,
+    "label_counts": {
+      "0": 8873644,
+      "1": 23847,
+      "2": 13017,
+      "3": 17492
+    }
+  },
+  "BRATS_254": {
+    "tumor_voxel_count": 75105,
+    "tumor_volume_mm3": 75105.0,
+    "label_counts": {
+      "0": 8852895,
+      "1": 50194,
+      "2": 24832,
+      "3": 79
+    }
+  },
+  "BRATS_255": {
+    "tumor_voxel_count": 100702,
+    "tumor_volume_mm3": 100702.0,
+    "label_counts": {
+      "0": 8827298,
+      "1": 52950,
+      "2": 26956,
+      "3": 20796
+    }
+  },
+  "BRATS_256": {
+    "tumor_voxel_count": 109756,
+    "tumor_volume_mm3": 109756.0,
+    "label_counts": {
+      "0": 8818244,
+      "1": 32664,
+      "2": 46692,
+      "3": 30400
+    }
+  },
+  "BRATS_257": {
+    "tumor_voxel_count": 123651,
+    "tumor_volume_mm3": 123651.0,
+    "label_counts": {
+      "0": 8804349,
+      "1": 119220,
+      "2": 4334,
+      "3": 97
+    }
+  },
+  "BRATS_258": {
+    "tumor_voxel_count": 55492,
+    "tumor_volume_mm3": 55492.0,
+    "label_counts": {
+      "0": 8872508,
+      "1": 38535,
+      "2": 1469,
+      "3": 15488
+    }
+  },
+  "BRATS_259": {
+    "tumor_voxel_count": 62503,
+    "tumor_volume_mm3": 62503.0,
+    "label_counts": {
+      "0": 8865497,
+      "1": 57753,
+      "2": 4736,
+      "3": 14
+    }
+  },
+  "BRATS_260": {
+    "tumor_voxel_count": 108390,
+    "tumor_volume_mm3": 108390.0,
+    "label_counts": {
+      "0": 8819610,
+      "1": 87492,
+      "2": 6802,
+      "3": 14096
+    }
+  },
+  "BRATS_261": {
+    "tumor_voxel_count": 210900,
+    "tumor_volume_mm3": 210900.0,
+    "label_counts": {
+      "0": 8717100,
+      "1": 134355,
+      "2": 39967,
+      "3": 36578
+    }
+  },
+  "BRATS_262": {
+    "tumor_voxel_count": 23943,
+    "tumor_volume_mm3": 23943.0,
+    "label_counts": {
+      "0": 8904057,
+      "1": 17700,
+      "2": 2485,
+      "3": 3758
+    }
+  },
+  "BRATS_263": {
+    "tumor_voxel_count": 165326,
+    "tumor_volume_mm3": 165326.0,
+    "label_counts": {
+      "0": 8762674,
+      "1": 117191,
+      "2": 11591,
+      "3": 36544
+    }
+  },
+  "BRATS_264": {
+    "tumor_voxel_count": 25060,
+    "tumor_volume_mm3": 25060.0,
+    "label_counts": {
+      "0": 8902940,
+      "1": 19162,
+      "2": 733,
+      "3": 5165
+    }
+  },
+  "BRATS_265": {
+    "tumor_voxel_count": 215255,
+    "tumor_volume_mm3": 215255.0,
+    "label_counts": {
+      "0": 8712745,
+      "1": 104151,
+      "2": 31201,
+      "3": 79903
+    }
+  },
+  "BRATS_266": {
+    "tumor_voxel_count": 202929,
+    "tumor_volume_mm3": 202929.0,
+    "label_counts": {
+      "0": 8725071,
+      "1": 83276,
+      "2": 69784,
+      "3": 49869
+    }
+  },
+  "BRATS_267": {
+    "tumor_voxel_count": 80434,
+    "tumor_volume_mm3": 80434.0,
+    "label_counts": {
+      "0": 8847566,
+      "1": 42576,
+      "2": 8446,
+      "3": 29412
+    }
+  },
+  "BRATS_268": {
+    "tumor_voxel_count": 179323,
+    "tumor_volume_mm3": 179323.0,
+    "label_counts": {
+      "0": 8748677,
+      "1": 127310,
+      "2": 51500,
+      "3": 513
+    }
+  },
+  "BRATS_269": {
+    "tumor_voxel_count": 173044,
+    "tumor_volume_mm3": 173044.0,
+    "label_counts": {
+      "0": 8754956,
+      "1": 147034,
+      "2": 21866,
+      "3": 4144
+    }
+  },
+  "BRATS_270": {
+    "tumor_voxel_count": 70865,
+    "tumor_volume_mm3": 70865.0,
+    "label_counts": {
+      "0": 8857135,
+      "1": 52977,
+      "2": 14950,
+      "3": 2938
+    }
+  },
+  "BRATS_271": {
+    "tumor_voxel_count": 195000,
+    "tumor_volume_mm3": 195000.0,
+    "label_counts": {
+      "0": 8733000,
+      "1": 108300,
+      "2": 20098,
+      "3": 66602
+    }
+  },
+  "BRATS_272": {
+    "tumor_voxel_count": 97985,
+    "tumor_volume_mm3": 97985.0,
+    "label_counts": {
+      "0": 8830015,
+      "1": 93282,
+      "2": 3815,
+      "3": 888
+    }
+  },
+  "BRATS_273": {
+    "tumor_voxel_count": 75567,
+    "tumor_volume_mm3": 75567.0,
+    "label_counts": {
+      "0": 8852433,
+      "1": 48509,
+      "2": 12769,
+      "3": 14289
+    }
+  },
+  "BRATS_274": {
+    "tumor_voxel_count": 63186,
+    "tumor_volume_mm3": 63186.0,
+    "label_counts": {
+      "0": 8864814,
+      "1": 25407,
+      "2": 10437,
+      "3": 27342
+    }
+  },
+  "BRATS_275": {
+    "tumor_voxel_count": 111724,
+    "tumor_volume_mm3": 111724.0,
+    "label_counts": {
+      "0": 8816276,
+      "1": 53050,
+      "2": 27189,
+      "3": 31485
+    }
+  },
+  "BRATS_276": {
+    "tumor_voxel_count": 139257,
+    "tumor_volume_mm3": 139257.0,
+    "label_counts": {
+      "0": 8788743,
+      "1": 73741,
+      "2": 45839,
+      "3": 19677
+    }
+  },
+  "BRATS_277": {
+    "tumor_voxel_count": 210327,
+    "tumor_volume_mm3": 210327.0,
+    "label_counts": {
+      "0": 8717673,
+      "1": 133618,
+      "2": 34343,
+      "3": 42366
+    }
+  },
+  "BRATS_278": {
+    "tumor_voxel_count": 20487,
+    "tumor_volume_mm3": 20487.0,
+    "label_counts": {
+      "0": 8907513,
+      "1": 15607,
+      "2": 413,
+      "3": 4467
+    }
+  },
+  "BRATS_279": {
+    "tumor_voxel_count": 187570,
+    "tumor_volume_mm3": 187570.0,
+    "label_counts": {
+      "0": 8740430,
+      "1": 129871,
+      "2": 21122,
+      "3": 36577
+    }
+  },
+  "BRATS_280": {
+    "tumor_voxel_count": 198692,
+    "tumor_volume_mm3": 198692.0,
+    "label_counts": {
+      "0": 8729308,
+      "1": 126003,
+      "2": 11698,
+      "3": 60991
+    }
+  },
+  "BRATS_281": {
+    "tumor_voxel_count": 173928,
+    "tumor_volume_mm3": 173928.0,
+    "label_counts": {
+      "0": 8754072,
+      "1": 148264,
+      "2": 4414,
+      "3": 21250
+    }
+  },
+  "BRATS_282": {
+    "tumor_voxel_count": 80682,
+    "tumor_volume_mm3": 80682.0,
+    "label_counts": {
+      "0": 8847318,
+      "1": 35416,
+      "2": 26912,
+      "3": 18354
+    }
+  },
+  "BRATS_283": {
+    "tumor_voxel_count": 217380,
+    "tumor_volume_mm3": 217380.0,
+    "label_counts": {
+      "0": 8710620,
+      "1": 109935,
+      "2": 64066,
+      "3": 43379
+    }
+  },
+  "BRATS_284": {
+    "tumor_voxel_count": 120674,
+    "tumor_volume_mm3": 120674.0,
+    "label_counts": {
+      "0": 8807326,
+      "1": 45203,
+      "2": 57655,
+      "3": 17816
+    }
+  },
+  "BRATS_285": {
+    "tumor_voxel_count": 256875,
+    "tumor_volume_mm3": 256875.0,
+    "label_counts": {
+      "0": 8671125,
+      "1": 140935,
+      "2": 48805,
+      "3": 67135
+    }
+  },
+  "BRATS_286": {
+    "tumor_voxel_count": 147786,
+    "tumor_volume_mm3": 147786.0,
+    "label_counts": {
+      "0": 8780214,
+      "1": 23689,
+      "2": 51737,
+      "3": 72360
+    }
+  },
+  "BRATS_287": {
+    "tumor_voxel_count": 21615,
+    "tumor_volume_mm3": 21615.0,
+    "label_counts": {
+      "0": 8906385,
+      "1": 12494,
+      "2": 8413,
+      "3": 708
+    }
+  },
+  "BRATS_288": {
+    "tumor_voxel_count": 12969,
+    "tumor_volume_mm3": 12969.0,
+    "label_counts": {
+      "0": 8915031,
+      "1": 7981,
+      "2": 310,
+      "3": 4678
+    }
+  },
+  "BRATS_289": {
+    "tumor_voxel_count": 82735,
+    "tumor_volume_mm3": 82735.0,
+    "label_counts": {
+      "0": 8845265,
+      "1": 50571,
+      "2": 11727,
+      "3": 20437
+    }
+  },
+  "BRATS_290": {
+    "tumor_voxel_count": 61085,
+    "tumor_volume_mm3": 61085.0,
+    "label_counts": {
+      "0": 8866915,
+      "1": 34894,
+      "2": 4514,
+      "3": 21677
+    }
+  },
+  "BRATS_291": {
+    "tumor_voxel_count": 100886,
+    "tumor_volume_mm3": 100886.0,
+    "label_counts": {
+      "0": 8827114,
+      "1": 67269,
+      "2": 10430,
+      "3": 23187
+    }
+  },
+  "BRATS_292": {
+    "tumor_voxel_count": 149347,
+    "tumor_volume_mm3": 149347.0,
+    "label_counts": {
+      "0": 8778653,
+      "1": 113095,
+      "2": 16412,
+      "3": 19840
+    }
+  },
+  "BRATS_293": {
+    "tumor_voxel_count": 63061,
+    "tumor_volume_mm3": 63061.0,
+    "label_counts": {
+      "0": 8864939,
+      "1": 53736,
+      "2": 1106,
+      "3": 8219
+    }
+  },
+  "BRATS_294": {
+    "tumor_voxel_count": 137301,
+    "tumor_volume_mm3": 137301.0,
+    "label_counts": {
+      "0": 8790699,
+      "1": 90806,
+      "2": 20231,
+      "3": 26264
+    }
+  },
+  "BRATS_295": {
+    "tumor_voxel_count": 211979,
+    "tumor_volume_mm3": 211979.0,
+    "label_counts": {
+      "0": 8716021,
+      "1": 168794,
+      "2": 15443,
+      "3": 27742
+    }
+  },
+  "BRATS_296": {
+    "tumor_voxel_count": 67008,
+    "tumor_volume_mm3": 67008.0,
+    "label_counts": {
+      "0": 8860992,
+      "1": 51299,
+      "2": 9160,
+      "3": 6549
+    }
+  },
+  "BRATS_297": {
+    "tumor_voxel_count": 29807,
+    "tumor_volume_mm3": 29807.0,
+    "label_counts": {
+      "0": 8898193,
+      "1": 26076,
+      "2": 733,
+      "3": 2998
+    }
+  },
+  "BRATS_298": {
+    "tumor_voxel_count": 103496,
+    "tumor_volume_mm3": 103496.0,
+    "label_counts": {
+      "0": 8824504,
+      "1": 77096,
+      "2": 10902,
+      "3": 15498
+    }
+  },
+  "BRATS_299": {
+    "tumor_voxel_count": 21963,
+    "tumor_volume_mm3": 21963.0,
+    "label_counts": {
+      "0": 8906037,
+      "1": 7553,
+      "2": 3624,
+      "3": 10786
+    }
+  },
+  "BRATS_300": {
+    "tumor_voxel_count": 139230,
+    "tumor_volume_mm3": 139230.0,
+    "label_counts": {
+      "0": 8788770,
+      "1": 94456,
+      "2": 19827,
+      "3": 24947
+    }
+  },
+  "BRATS_301": {
+    "tumor_voxel_count": 39772,
+    "tumor_volume_mm3": 39772.0,
+    "label_counts": {
+      "0": 8888228,
+      "1": 30215,
+      "2": 3398,
+      "3": 6159
+    }
+  },
+  "BRATS_302": {
+    "tumor_voxel_count": 33446,
+    "tumor_volume_mm3": 33446.0,
+    "label_counts": {
+      "0": 8894554,
+      "1": 32078,
+      "2": 157,
+      "3": 1211
+    }
+  },
+  "BRATS_303": {
+    "tumor_voxel_count": 183094,
+    "tumor_volume_mm3": 183094.0,
+    "label_counts": {
+      "0": 8744906,
+      "1": 106834,
+      "2": 25359,
+      "3": 50901
+    }
+  },
+  "BRATS_304": {
+    "tumor_voxel_count": 44582,
+    "tumor_volume_mm3": 44582.0,
+    "label_counts": {
+      "0": 8883418,
+      "1": 37588,
+      "2": 521,
+      "3": 6473
+    }
+  },
+  "BRATS_305": {
+    "tumor_voxel_count": 55130,
+    "tumor_volume_mm3": 55130.0,
+    "label_counts": {
+      "0": 8872870,
+      "1": 44753,
+      "2": 4603,
+      "3": 5774
+    }
+  },
+  "BRATS_306": {
+    "tumor_voxel_count": 32051,
+    "tumor_volume_mm3": 32051.0,
+    "label_counts": {
+      "0": 8895949,
+      "1": 23771,
+      "2": 2307,
+      "3": 5973
+    }
+  },
+  "BRATS_307": {
+    "tumor_voxel_count": 46339,
+    "tumor_volume_mm3": 46339.0,
+    "label_counts": {
+      "0": 8881661,
+      "1": 31804,
+      "2": 10496,
+      "3": 4039
+    }
+  },
+  "BRATS_308": {
+    "tumor_voxel_count": 80396,
+    "tumor_volume_mm3": 80396.0,
+    "label_counts": {
+      "0": 8847604,
+      "1": 52828,
+      "2": 9313,
+      "3": 18255
+    }
+  },
+  "BRATS_309": {
+    "tumor_voxel_count": 125287,
+    "tumor_volume_mm3": 125287.0,
+    "label_counts": {
+      "0": 8802713,
+      "1": 107610,
+      "2": 8675,
+      "3": 9002
+    }
+  },
+  "BRATS_310": {
+    "tumor_voxel_count": 127189,
+    "tumor_volume_mm3": 127189.0,
+    "label_counts": {
+      "0": 8800811,
+      "1": 86107,
+      "2": 28051,
+      "3": 13031
+    }
+  },
+  "BRATS_311": {
+    "tumor_voxel_count": 100758,
+    "tumor_volume_mm3": 100758.0,
+    "label_counts": {
+      "0": 8827242,
+      "1": 86045,
+      "2": 7491,
+      "3": 7222
+    }
+  },
+  "BRATS_312": {
+    "tumor_voxel_count": 45118,
+    "tumor_volume_mm3": 45118.0,
+    "label_counts": {
+      "0": 8882882,
+      "1": 43082,
+      "2": 341,
+      "3": 1695
+    }
+  },
+  "BRATS_313": {
+    "tumor_voxel_count": 43797,
+    "tumor_volume_mm3": 43797.0,
+    "label_counts": {
+      "0": 8884203,
+      "1": 23250,
+      "2": 10734,
+      "3": 9813
+    }
+  },
+  "BRATS_314": {
+    "tumor_voxel_count": 175675,
+    "tumor_volume_mm3": 175675.0,
+    "label_counts": {
+      "0": 8752325,
+      "1": 56966,
+      "2": 91299,
+      "3": 27410
+    }
+  },
+  "BRATS_315": {
+    "tumor_voxel_count": 36858,
+    "tumor_volume_mm3": 36858.0,
+    "label_counts": {
+      "0": 8891142,
+      "1": 31189,
+      "2": 2666,
+      "3": 3003
+    }
+  },
+  "BRATS_316": {
+    "tumor_voxel_count": 68118,
+    "tumor_volume_mm3": 68118.0,
+    "label_counts": {
+      "0": 8859882,
+      "1": 37481,
+      "2": 12416,
+      "3": 18221
+    }
+  },
+  "BRATS_317": {
+    "tumor_voxel_count": 41124,
+    "tumor_volume_mm3": 41124.0,
+    "label_counts": {
+      "0": 8886876,
+      "1": 23598,
+      "2": 6589,
+      "3": 10937
+    }
+  },
+  "BRATS_318": {
+    "tumor_voxel_count": 95627,
+    "tumor_volume_mm3": 95627.0,
+    "label_counts": {
+      "0": 8832373,
+      "1": 67155,
+      "2": 5200,
+      "3": 23272
+    }
+  },
+  "BRATS_319": {
+    "tumor_voxel_count": 73437,
+    "tumor_volume_mm3": 73437.0,
+    "label_counts": {
+      "0": 8854563,
+      "1": 36528,
+      "2": 19476,
+      "3": 17433
+    }
+  },
+  "BRATS_320": {
+    "tumor_voxel_count": 180618,
+    "tumor_volume_mm3": 180618.0,
+    "label_counts": {
+      "0": 8747382,
+      "1": 145705,
+      "2": 11237,
+      "3": 23676
+    }
+  },
+  "BRATS_321": {
+    "tumor_voxel_count": 66648,
+    "tumor_volume_mm3": 66648.0,
+    "label_counts": {
+      "0": 8861352,
+      "1": 41235,
+      "2": 8653,
+      "3": 16760
+    }
+  },
+  "BRATS_322": {
+    "tumor_voxel_count": 20935,
+    "tumor_volume_mm3": 20935.0,
+    "label_counts": {
+      "0": 8907065,
+      "1": 5908,
+      "2": 5746,
+      "3": 9281
+    }
+  },
+  "BRATS_323": {
+    "tumor_voxel_count": 62354,
+    "tumor_volume_mm3": 62354.0,
+    "label_counts": {
+      "0": 8865646,
+      "1": 54960,
+      "2": 1693,
+      "3": 5701
+    }
+  },
+  "BRATS_324": {
+    "tumor_voxel_count": 99909,
+    "tumor_volume_mm3": 99909.0,
+    "label_counts": {
+      "0": 8828091,
+      "1": 92012,
+      "2": 1748,
+      "3": 6149
+    }
+  },
+  "BRATS_325": {
+    "tumor_voxel_count": 87609,
+    "tumor_volume_mm3": 87609.0,
+    "label_counts": {
+      "0": 8840391,
+      "1": 58882,
+      "2": 6619,
+      "3": 22108
+    }
+  },
+  "BRATS_326": {
+    "tumor_voxel_count": 26500,
+    "tumor_volume_mm3": 26500.0,
+    "label_counts": {
+      "0": 8901500,
+      "1": 9070,
+      "2": 7867,
+      "3": 9563
+    }
+  },
+  "BRATS_327": {
+    "tumor_voxel_count": 122656,
+    "tumor_volume_mm3": 122656.0,
+    "label_counts": {
+      "0": 8805344,
+      "1": 98301,
+      "2": 8346,
+      "3": 16009
+    }
+  },
+  "BRATS_328": {
+    "tumor_voxel_count": 91573,
+    "tumor_volume_mm3": 91573.0,
+    "label_counts": {
+      "0": 8836427,
+      "1": 46588,
+      "2": 20555,
+      "3": 24430
+    }
+  },
+  "BRATS_329": {
+    "tumor_voxel_count": 78815,
+    "tumor_volume_mm3": 78815.0,
+    "label_counts": {
+      "0": 8849185,
+      "1": 30607,
+      "2": 23946,
+      "3": 24262
+    }
+  },
+  "BRATS_330": {
+    "tumor_voxel_count": 14830,
+    "tumor_volume_mm3": 14830.0,
+    "label_counts": {
+      "0": 8913170,
+      "1": 9079,
+      "2": 585,
+      "3": 5166
+    }
+  },
+  "BRATS_331": {
+    "tumor_voxel_count": 189011,
+    "tumor_volume_mm3": 189011.0,
+    "label_counts": {
+      "0": 8738989,
+      "1": 164048,
+      "2": 9752,
+      "3": 15211
+    }
+  },
+  "BRATS_332": {
+    "tumor_voxel_count": 100879,
+    "tumor_volume_mm3": 100879.0,
+    "label_counts": {
+      "0": 8827121,
+      "1": 63649,
+      "2": 10976,
+      "3": 26254
+    }
+  },
+  "BRATS_333": {
+    "tumor_voxel_count": 51853,
+    "tumor_volume_mm3": 51853.0,
+    "label_counts": {
+      "0": 8876147,
+      "1": 32835,
+      "2": 6192,
+      "3": 12826
+    }
+  },
+  "BRATS_334": {
+    "tumor_voxel_count": 171454,
+    "tumor_volume_mm3": 171454.0,
+    "label_counts": {
+      "0": 8756546,
+      "1": 123059,
+      "2": 20192,
+      "3": 28203
+    }
+  },
+  "BRATS_335": {
+    "tumor_voxel_count": 101416,
+    "tumor_volume_mm3": 101416.0,
+    "label_counts": {
+      "0": 8826584,
+      "1": 67089,
+      "2": 19169,
+      "3": 15158
+    }
+  },
+  "BRATS_336": {
+    "tumor_voxel_count": 75949,
+    "tumor_volume_mm3": 75949.0,
+    "label_counts": {
+      "0": 8852051,
+      "1": 35154,
+      "2": 19887,
+      "3": 20908
+    }
+  },
+  "BRATS_337": {
+    "tumor_voxel_count": 37429,
+    "tumor_volume_mm3": 37429.0,
+    "label_counts": {
+      "0": 8890571,
+      "1": 29723,
+      "2": 5082,
+      "3": 2624
+    }
+  },
+  "BRATS_338": {
+    "tumor_voxel_count": 19150,
+    "tumor_volume_mm3": 19150.0,
+    "label_counts": {
+      "0": 8908850,
+      "1": 17336,
+      "2": 402,
+      "3": 1412
+    }
+  },
+  "BRATS_339": {
+    "tumor_voxel_count": 97205,
+    "tumor_volume_mm3": 97205.0,
+    "label_counts": {
+      "0": 8830795,
+      "1": 40539,
+      "2": 16558,
+      "3": 40108
+    }
+  },
+  "BRATS_340": {
+    "tumor_voxel_count": 36342,
+    "tumor_volume_mm3": 36342.0,
+    "label_counts": {
+      "0": 8891658,
+      "1": 34822,
+      "2": 163,
+      "3": 1357
+    }
+  },
+  "BRATS_341": {
+    "tumor_voxel_count": 132682,
+    "tumor_volume_mm3": 132682.0,
+    "label_counts": {
+      "0": 8795318,
+      "1": 70436,
+      "2": 30245,
+      "3": 32001
+    }
+  },
+  "BRATS_342": {
+    "tumor_voxel_count": 29239,
+    "tumor_volume_mm3": 29239.0,
+    "label_counts": {
+      "0": 8898761,
+      "1": 25778,
+      "2": 1420,
+      "3": 2041
+    }
+  },
+  "BRATS_343": {
+    "tumor_voxel_count": 83418,
+    "tumor_volume_mm3": 83418.0,
+    "label_counts": {
+      "0": 8844582,
+      "1": 75783,
+      "2": 1588,
+      "3": 6047
+    }
+  },
+  "BRATS_344": {
+    "tumor_voxel_count": 82780,
+    "tumor_volume_mm3": 82780.0,
+    "label_counts": {
+      "0": 8845220,
+      "1": 14747,
+      "2": 35661,
+      "3": 32372
+    }
+  },
+  "BRATS_345": {
+    "tumor_voxel_count": 121570,
+    "tumor_volume_mm3": 121570.0,
+    "label_counts": {
+      "0": 8806430,
+      "1": 104016,
+      "2": 4449,
+      "3": 13105
+    }
+  },
+  "BRATS_346": {
+    "tumor_voxel_count": 45951,
+    "tumor_volume_mm3": 45951.0,
+    "label_counts": {
+      "0": 8882049,
+      "1": 29065,
+      "2": 5989,
+      "3": 10897
+    }
+  },
+  "BRATS_347": {
+    "tumor_voxel_count": 149897,
+    "tumor_volume_mm3": 149897.0,
+    "label_counts": {
+      "0": 8778103,
+      "1": 128427,
+      "2": 12395,
+      "3": 9075
+    }
+  },
+  "BRATS_348": {
+    "tumor_voxel_count": 80574,
+    "tumor_volume_mm3": 80574.0,
+    "label_counts": {
+      "0": 8847426,
+      "1": 42928,
+      "2": 6651,
+      "3": 30995
+    }
+  },
+  "BRATS_349": {
+    "tumor_voxel_count": 118394,
+    "tumor_volume_mm3": 118394.0,
+    "label_counts": {
+      "0": 8809606,
+      "1": 103227,
+      "2": 6590,
+      "3": 8577
+    }
+  },
+  "BRATS_350": {
+    "tumor_voxel_count": 55364,
+    "tumor_volume_mm3": 55364.0,
+    "label_counts": {
+      "0": 8872636,
+      "1": 21364,
+      "2": 8872,
+      "3": 25128
+    }
+  },
+  "BRATS_351": {
+    "tumor_voxel_count": 91132,
+    "tumor_volume_mm3": 91132.0,
+    "label_counts": {
+      "0": 8836868,
+      "1": 79370,
+      "2": 3149,
+      "3": 8613
+    }
+  },
+  "BRATS_352": {
+    "tumor_voxel_count": 91646,
+    "tumor_volume_mm3": 91646.0,
+    "label_counts": {
+      "0": 8836354,
+      "1": 74456,
+      "2": 10482,
+      "3": 6708
+    }
+  },
+  "BRATS_353": {
+    "tumor_voxel_count": 25918,
+    "tumor_volume_mm3": 25918.0,
+    "label_counts": {
+      "0": 8902082,
+      "1": 23845,
+      "2": 901,
+      "3": 1172
+    }
+  },
+  "BRATS_354": {
+    "tumor_voxel_count": 87324,
+    "tumor_volume_mm3": 87324.0,
+    "label_counts": {
+      "0": 8840676,
+      "1": 52794,
+      "2": 18358,
+      "3": 16172
+    }
+  },
+  "BRATS_355": {
+    "tumor_voxel_count": 20876,
+    "tumor_volume_mm3": 20876.0,
+    "label_counts": {
+      "0": 8907124,
+      "1": 7466,
+      "2": 6878,
+      "3": 6532
+    }
+  },
+  "BRATS_356": {
+    "tumor_voxel_count": 142132,
+    "tumor_volume_mm3": 142132.0,
+    "label_counts": {
+      "0": 8785868,
+      "1": 91981,
+      "2": 20008,
+      "3": 30143
+    }
+  },
+  "BRATS_357": {
+    "tumor_voxel_count": 13459,
+    "tumor_volume_mm3": 13459.0,
+    "label_counts": {
+      "0": 8914541,
+      "1": 10390,
+      "2": 782,
+      "3": 2287
+    }
+  },
+  "BRATS_358": {
+    "tumor_voxel_count": 95815,
+    "tumor_volume_mm3": 95815.0,
+    "label_counts": {
+      "0": 8832185,
+      "1": 15904,
+      "2": 44601,
+      "3": 35310
+    }
+  },
+  "BRATS_359": {
+    "tumor_voxel_count": 24955,
+    "tumor_volume_mm3": 24955.0,
+    "label_counts": {
+      "0": 8903045,
+      "1": 21091,
+      "2": 1034,
+      "3": 2830
+    }
+  },
+  "BRATS_360": {
+    "tumor_voxel_count": 59246,
+    "tumor_volume_mm3": 59246.0,
+    "label_counts": {
+      "0": 8868754,
+      "1": 43785,
+      "2": 6796,
+      "3": 8665
+    }
+  },
+  "BRATS_361": {
+    "tumor_voxel_count": 130505,
+    "tumor_volume_mm3": 130505.0,
+    "label_counts": {
+      "0": 8797495,
+      "1": 85940,
+      "2": 13856,
+      "3": 30709
+    }
+  },
+  "BRATS_362": {
+    "tumor_voxel_count": 63159,
+    "tumor_volume_mm3": 63159.0,
+    "label_counts": {
+      "0": 8864841,
+      "1": 29143,
+      "2": 19830,
+      "3": 14186
+    }
+  },
+  "BRATS_363": {
+    "tumor_voxel_count": 160010,
+    "tumor_volume_mm3": 160010.0,
+    "label_counts": {
+      "0": 8767990,
+      "1": 125081,
+      "2": 19298,
+      "3": 15631
+    }
+  },
+  "BRATS_364": {
+    "tumor_voxel_count": 57830,
+    "tumor_volume_mm3": 57830.0,
+    "label_counts": {
+      "0": 8870170,
+      "1": 22544,
+      "2": 22543,
+      "3": 12743
+    }
+  },
+  "BRATS_365": {
+    "tumor_voxel_count": 154279,
+    "tumor_volume_mm3": 154279.0,
+    "label_counts": {
+      "0": 8773721,
+      "1": 135262,
+      "2": 5976,
+      "3": 13041
+    }
+  },
+  "BRATS_366": {
+    "tumor_voxel_count": 89189,
+    "tumor_volume_mm3": 89189.0,
+    "label_counts": {
+      "0": 8838811,
+      "1": 40774,
+      "2": 10817,
+      "3": 37598
+    }
+  },
+  "BRATS_367": {
+    "tumor_voxel_count": 44519,
+    "tumor_volume_mm3": 44519.0,
+    "label_counts": {
+      "0": 8883481,
+      "1": 27590,
+      "2": 7469,
+      "3": 9460
+    }
+  },
+  "BRATS_368": {
+    "tumor_voxel_count": 76789,
+    "tumor_volume_mm3": 76789.0,
+    "label_counts": {
+      "0": 8851211,
+      "1": 38338,
+      "2": 15955,
+      "3": 22496
+    }
+  },
+  "BRATS_369": {
+    "tumor_voxel_count": 185137,
+    "tumor_volume_mm3": 185137.0,
+    "label_counts": {
+      "0": 8742863,
+      "1": 69261,
+      "2": 80489,
+      "3": 35387
+    }
+  },
+  "BRATS_370": {
+    "tumor_voxel_count": 42204,
+    "tumor_volume_mm3": 42204.0,
+    "label_counts": {
+      "0": 8885796,
+      "1": 23177,
+      "2": 8432,
+      "3": 10595
+    }
+  },
+  "BRATS_371": {
+    "tumor_voxel_count": 50183,
+    "tumor_volume_mm3": 50183.0,
+    "label_counts": {
+      "0": 8877817,
+      "1": 38488,
+      "2": 3736,
+      "3": 7959
+    }
+  },
+  "BRATS_372": {
+    "tumor_voxel_count": 39411,
+    "tumor_volume_mm3": 39411.0,
+    "label_counts": {
+      "0": 8888589,
+      "1": 32237,
+      "2": 2853,
+      "3": 4321
+    }
+  },
+  "BRATS_373": {
+    "tumor_voxel_count": 7285,
+    "tumor_volume_mm3": 7285.0,
+    "label_counts": {
+      "0": 8920715,
+      "1": 3676,
+      "2": 2139,
+      "3": 1470
+    }
+  },
+  "BRATS_374": {
+    "tumor_voxel_count": 43464,
+    "tumor_volume_mm3": 43464.0,
+    "label_counts": {
+      "0": 8884536,
+      "1": 32904,
+      "2": 3872,
+      "3": 6688
+    }
+  },
+  "BRATS_375": {
+    "tumor_voxel_count": 31532,
+    "tumor_volume_mm3": 31532.0,
+    "label_counts": {
+      "0": 8896468,
+      "1": 13852,
+      "2": 9230,
+      "3": 8450
+    }
+  },
+  "BRATS_376": {
+    "tumor_voxel_count": 10101,
+    "tumor_volume_mm3": 10101.0,
+    "label_counts": {
+      "0": 8917899,
+      "1": 3806,
+      "2": 1777,
+      "3": 4518
+    }
+  },
+  "BRATS_377": {
+    "tumor_voxel_count": 73658,
+    "tumor_volume_mm3": 73658.0,
+    "label_counts": {
+      "0": 8854342,
+      "1": 63100,
+      "2": 3391,
+      "3": 7167
+    }
+  },
+  "BRATS_378": {
+    "tumor_voxel_count": 57075,
+    "tumor_volume_mm3": 57075.0,
+    "label_counts": {
+      "0": 8870925,
+      "1": 29514,
+      "2": 10055,
+      "3": 17506
+    }
+  },
+  "BRATS_379": {
+    "tumor_voxel_count": 36221,
+    "tumor_volume_mm3": 36221.0,
+    "label_counts": {
+      "0": 8891779,
+      "1": 28408,
+      "2": 4122,
+      "3": 3691
+    }
+  },
+  "BRATS_380": {
+    "tumor_voxel_count": 20752,
+    "tumor_volume_mm3": 20752.0,
+    "label_counts": {
+      "0": 8907248,
+      "1": 20191,
+      "2": 455,
+      "3": 106
+    }
+  },
+  "BRATS_381": {
+    "tumor_voxel_count": 26806,
+    "tumor_volume_mm3": 26806.0,
+    "label_counts": {
+      "0": 8901194,
+      "1": 19290,
+      "2": 7110,
+      "3": 406
+    }
+  },
+  "BRATS_382": {
+    "tumor_voxel_count": 30654,
+    "tumor_volume_mm3": 30654.0,
+    "label_counts": {
+      "0": 8897346,
+      "1": 18725,
+      "2": 2310,
+      "3": 9619
+    }
+  },
+  "BRATS_383": {
+    "tumor_voxel_count": 138051,
+    "tumor_volume_mm3": 138051.0,
+    "label_counts": {
+      "0": 8789949,
+      "1": 53697,
+      "2": 32228,
+      "3": 52126
+    }
+  },
+  "BRATS_384": {
+    "tumor_voxel_count": 73827,
+    "tumor_volume_mm3": 73827.0,
+    "label_counts": {
+      "0": 8854173,
+      "1": 59575,
+      "2": 3342,
+      "3": 10910
+    }
+  },
+  "BRATS_385": {
+    "tumor_voxel_count": 119314,
+    "tumor_volume_mm3": 119314.0,
+    "label_counts": {
+      "0": 8808686,
+      "1": 105764,
+      "2": 2593,
+      "3": 10957
+    }
+  },
+  "BRATS_386": {
+    "tumor_voxel_count": 80218,
+    "tumor_volume_mm3": 80218.0,
+    "label_counts": {
+      "0": 8847782,
+      "1": 49555,
+      "2": 11782,
+      "3": 18881
+    }
+  },
+  "BRATS_387": {
+    "tumor_voxel_count": 150805,
+    "tumor_volume_mm3": 150805.0,
+    "label_counts": {
+      "0": 8777195,
+      "1": 47101,
+      "2": 15951,
+      "3": 87753
+    }
+  },
+  "BRATS_388": {
+    "tumor_voxel_count": 110210,
+    "tumor_volume_mm3": 110210.0,
+    "label_counts": {
+      "0": 8817790,
+      "1": 76402,
+      "2": 4749,
+      "3": 29059
+    }
+  },
+  "BRATS_389": {
+    "tumor_voxel_count": 37828,
+    "tumor_volume_mm3": 37828.0,
+    "label_counts": {
+      "0": 8890172,
+      "1": 25665,
+      "2": 3169,
+      "3": 8994
+    }
+  },
+  "BRATS_390": {
+    "tumor_voxel_count": 30490,
+    "tumor_volume_mm3": 30490.0,
+    "label_counts": {
+      "0": 8897510,
+      "1": 19594,
+      "2": 2287,
+      "3": 8609
+    }
+  },
+  "BRATS_391": {
+    "tumor_voxel_count": 81847,
+    "tumor_volume_mm3": 81847.0,
+    "label_counts": {
+      "0": 8846153,
+      "1": 44701,
+      "2": 3614,
+      "3": 33532
+    }
+  },
+  "BRATS_392": {
+    "tumor_voxel_count": 111312,
+    "tumor_volume_mm3": 111312.0,
+    "label_counts": {
+      "0": 8816688,
+      "1": 28795,
+      "2": 21404,
+      "3": 61113
+    }
+  },
+  "BRATS_393": {
+    "tumor_voxel_count": 143759,
+    "tumor_volume_mm3": 143759.0,
+    "label_counts": {
+      "0": 8784241,
+      "1": 103826,
+      "2": 4212,
+      "3": 35721
+    }
+  },
+  "BRATS_394": {
+    "tumor_voxel_count": 69628,
+    "tumor_volume_mm3": 69628.0,
+    "label_counts": {
+      "0": 8858372,
+      "1": 21238,
+      "2": 7774,
+      "3": 40616
+    }
+  },
+  "BRATS_395": {
+    "tumor_voxel_count": 66802,
+    "tumor_volume_mm3": 66802.0,
+    "label_counts": {
+      "0": 8861198,
+      "1": 30118,
+      "2": 1665,
+      "3": 35019
+    }
+  },
+  "BRATS_396": {
+    "tumor_voxel_count": 110151,
+    "tumor_volume_mm3": 110151.0,
+    "label_counts": {
+      "0": 8817849,
+      "1": 72888,
+      "2": 17388,
+      "3": 19875
+    }
+  },
+  "BRATS_397": {
+    "tumor_voxel_count": 87193,
+    "tumor_volume_mm3": 87193.0,
+    "label_counts": {
+      "0": 8840807,
+      "1": 21267,
+      "2": 29581,
+      "3": 36345
+    }
+  },
+  "BRATS_398": {
+    "tumor_voxel_count": 168746,
+    "tumor_volume_mm3": 168746.0,
+    "label_counts": {
+      "0": 8759254,
+      "1": 131242,
+      "2": 31605,
+      "3": 5899
+    }
+  },
+  "BRATS_399": {
+    "tumor_voxel_count": 163612,
+    "tumor_volume_mm3": 163612.0,
+    "label_counts": {
+      "0": 8764388,
+      "1": 57398,
+      "2": 26654,
+      "3": 79560
+    }
+  },
+  "BRATS_400": {
+    "tumor_voxel_count": 130288,
+    "tumor_volume_mm3": 130288.0,
+    "label_counts": {
+      "0": 8797712,
+      "1": 76498,
+      "2": 23875,
+      "3": 29915
+    }
+  },
+  "BRATS_401": {
+    "tumor_voxel_count": 44798,
+    "tumor_volume_mm3": 44798.0,
+    "label_counts": {
+      "0": 8883202,
+      "1": 40134,
+      "2": 125,
+      "3": 4539
+    }
+  },
+  "BRATS_402": {
+    "tumor_voxel_count": 89516,
+    "tumor_volume_mm3": 89516.0,
+    "label_counts": {
+      "0": 8838484,
+      "1": 76205,
+      "2": 3940,
+      "3": 9371
+    }
+  },
+  "BRATS_403": {
+    "tumor_voxel_count": 146494,
+    "tumor_volume_mm3": 146494.0,
+    "label_counts": {
+      "0": 8781506,
+      "1": 76326,
+      "2": 53224,
+      "3": 16944
+    }
+  },
+  "BRATS_404": {
+    "tumor_voxel_count": 176056,
+    "tumor_volume_mm3": 176056.0,
+    "label_counts": {
+      "0": 8751944,
+      "1": 60217,
+      "2": 76834,
+      "3": 39005
+    }
+  },
+  "BRATS_405": {
+    "tumor_voxel_count": 53787,
+    "tumor_volume_mm3": 53787.0,
+    "label_counts": {
+      "0": 8874213,
+      "1": 34086,
+      "2": 7587,
+      "3": 12114
+    }
+  },
+  "BRATS_406": {
+    "tumor_voxel_count": 24434,
+    "tumor_volume_mm3": 24434.0,
+    "label_counts": {
+      "0": 8903566,
+      "1": 15723,
+      "2": 4349,
+      "3": 4362
+    }
+  },
+  "BRATS_407": {
+    "tumor_voxel_count": 90740,
+    "tumor_volume_mm3": 90740.0,
+    "label_counts": {
+      "0": 8837260,
+      "1": 75076,
+      "2": 574,
+      "3": 15090
+    }
+  },
+  "BRATS_408": {
+    "tumor_voxel_count": 42233,
+    "tumor_volume_mm3": 42233.0,
+    "label_counts": {
+      "0": 8885767,
+      "1": 30952,
+      "2": 2147,
+      "3": 9134
+    }
+  },
+  "BRATS_409": {
+    "tumor_voxel_count": 159632,
+    "tumor_volume_mm3": 159632.0,
+    "label_counts": {
+      "0": 8768368,
+      "1": 126649,
+      "2": 2506,
+      "3": 30477
+    }
+  },
+  "BRATS_410": {
+    "tumor_voxel_count": 154508,
+    "tumor_volume_mm3": 154508.0,
+    "label_counts": {
+      "0": 8773492,
+      "1": 84003,
+      "2": 25394,
+      "3": 45111
+    }
+  },
+  "BRATS_411": {
+    "tumor_voxel_count": 186689,
+    "tumor_volume_mm3": 186689.0,
+    "label_counts": {
+      "0": 8741311,
+      "1": 91667,
+      "2": 16013,
+      "3": 79009
+    }
+  },
+  "BRATS_412": {
+    "tumor_voxel_count": 172673,
+    "tumor_volume_mm3": 172673.0,
+    "label_counts": {
+      "0": 8755327,
+      "1": 45957,
+      "2": 48940,
+      "3": 77776
+    }
+  },
+  "BRATS_413": {
+    "tumor_voxel_count": 31109,
+    "tumor_volume_mm3": 31109.0,
+    "label_counts": {
+      "0": 8896891,
+      "1": 26327,
+      "2": 343,
+      "3": 4439
+    }
+  },
+  "BRATS_414": {
+    "tumor_voxel_count": 156762,
+    "tumor_volume_mm3": 156762.0,
+    "label_counts": {
+      "0": 8771238,
+      "1": 79512,
+      "2": 8116,
+      "3": 69134
+    }
+  },
+  "BRATS_415": {
+    "tumor_voxel_count": 82921,
+    "tumor_volume_mm3": 82921.0,
+    "label_counts": {
+      "0": 8845079,
+      "1": 62021,
+      "2": 3274,
+      "3": 17626
+    }
+  },
+  "BRATS_416": {
+    "tumor_voxel_count": 105852,
+    "tumor_volume_mm3": 105852.0,
+    "label_counts": {
+      "0": 8822148,
+      "1": 59124,
+      "2": 42876,
+      "3": 3852
+    }
+  },
+  "BRATS_417": {
+    "tumor_voxel_count": 166140,
+    "tumor_volume_mm3": 166140.0,
+    "label_counts": {
+      "0": 8761860,
+      "1": 98746,
+      "2": 30888,
+      "3": 36506
+    }
+  },
+  "BRATS_418": {
+    "tumor_voxel_count": 45281,
+    "tumor_volume_mm3": 45281.0,
+    "label_counts": {
+      "0": 8882719,
+      "1": 35186,
+      "2": 326,
+      "3": 9769
+    }
+  },
+  "BRATS_419": {
+    "tumor_voxel_count": 95391,
+    "tumor_volume_mm3": 95391.0,
+    "label_counts": {
+      "0": 8832609,
+      "1": 66878,
+      "2": 3277,
+      "3": 25236
+    }
+  },
+  "BRATS_420": {
+    "tumor_voxel_count": 82023,
+    "tumor_volume_mm3": 82023.0,
+    "label_counts": {
+      "0": 8845977,
+      "1": 69570,
+      "2": 1523,
+      "3": 10930
+    }
+  },
+  "BRATS_421": {
+    "tumor_voxel_count": 99859,
+    "tumor_volume_mm3": 99859.0,
+    "label_counts": {
+      "0": 8828141,
+      "1": 74657,
+      "2": 11978,
+      "3": 13224
+    }
+  },
+  "BRATS_422": {
+    "tumor_voxel_count": 156606,
+    "tumor_volume_mm3": 156606.0,
+    "label_counts": {
+      "0": 8771394,
+      "1": 88963,
+      "2": 9087,
+      "3": 58556
+    }
+  },
+  "BRATS_423": {
+    "tumor_voxel_count": 54958,
+    "tumor_volume_mm3": 54958.0,
+    "label_counts": {
+      "0": 8873042,
+      "1": 18711,
+      "2": 8769,
+      "3": 27478
+    }
+  },
+  "BRATS_424": {
+    "tumor_voxel_count": 117937,
+    "tumor_volume_mm3": 117937.0,
+    "label_counts": {
+      "0": 8810063,
+      "1": 90387,
+      "2": 8884,
+      "3": 18666
+    }
+  },
+  "BRATS_425": {
+    "tumor_voxel_count": 60356,
+    "tumor_volume_mm3": 60356.0,
+    "label_counts": {
+      "0": 8867644,
+      "1": 21263,
+      "2": 21996,
+      "3": 17097
+    }
+  },
+  "BRATS_426": {
+    "tumor_voxel_count": 175646,
+    "tumor_volume_mm3": 175646.0,
+    "label_counts": {
+      "0": 8752354,
+      "1": 112303,
+      "2": 15982,
+      "3": 47361
+    }
+  },
+  "BRATS_427": {
+    "tumor_voxel_count": 169918,
+    "tumor_volume_mm3": 169918.0,
+    "label_counts": {
+      "0": 8758082,
+      "1": 112410,
+      "2": 10326,
+      "3": 47182
+    }
+  },
+  "BRATS_428": {
+    "tumor_voxel_count": 70781,
+    "tumor_volume_mm3": 70781.0,
+    "label_counts": {
+      "0": 8857219,
+      "1": 21432,
+      "2": 22932,
+      "3": 26417
+    }
+  },
+  "BRATS_429": {
+    "tumor_voxel_count": 58817,
+    "tumor_volume_mm3": 58817.0,
+    "label_counts": {
+      "0": 8869183,
+      "1": 37067,
+      "2": 1590,
+      "3": 20160
+    }
+  },
+  "BRATS_430": {
+    "tumor_voxel_count": 67704,
+    "tumor_volume_mm3": 67704.0,
+    "label_counts": {
+      "0": 8860296,
+      "1": 59056,
+      "2": 1719,
+      "3": 6929
+    }
+  },
+  "BRATS_431": {
+    "tumor_voxel_count": 122929,
+    "tumor_volume_mm3": 122929.0,
+    "label_counts": {
+      "0": 8805071,
+      "1": 80426,
+      "2": 15565,
+      "3": 26938
+    }
+  },
+  "BRATS_432": {
+    "tumor_voxel_count": 161557,
+    "tumor_volume_mm3": 161557.0,
+    "label_counts": {
+      "0": 8766443,
+      "1": 75286,
+      "2": 17679,
+      "3": 68592
+    }
+  },
+  "BRATS_433": {
+    "tumor_voxel_count": 99624,
+    "tumor_volume_mm3": 99624.0,
+    "label_counts": {
+      "0": 8828376,
+      "1": 21634,
+      "2": 39266,
+      "3": 38724
+    }
+  },
+  "BRATS_434": {
+    "tumor_voxel_count": 59206,
+    "tumor_volume_mm3": 59206.0,
+    "label_counts": {
+      "0": 8868794,
+      "1": 31713,
+      "2": 2030,
+      "3": 25463
+    }
+  },
+  "BRATS_435": {
+    "tumor_voxel_count": 88649,
+    "tumor_volume_mm3": 88649.0,
+    "label_counts": {
+      "0": 8839351,
+      "1": 38607,
+      "2": 18787,
+      "3": 31255
+    }
+  },
+  "BRATS_436": {
+    "tumor_voxel_count": 43881,
+    "tumor_volume_mm3": 43881.0,
+    "label_counts": {
+      "0": 8884119,
+      "1": 17488,
+      "2": 11694,
+      "3": 14699
+    }
+  },
+  "BRATS_437": {
+    "tumor_voxel_count": 129841,
+    "tumor_volume_mm3": 129841.0,
+    "label_counts": {
+      "0": 8798159,
+      "1": 70998,
+      "2": 8759,
+      "3": 50084
+    }
+  },
+  "BRATS_438": {
+    "tumor_voxel_count": 19075,
+    "tumor_volume_mm3": 19075.0,
+    "label_counts": {
+      "0": 8908925,
+      "1": 9757,
+      "2": 460,
+      "3": 8858
+    }
+  },
+  "BRATS_439": {
+    "tumor_voxel_count": 91751,
+    "tumor_volume_mm3": 91751.0,
+    "label_counts": {
+      "0": 8836249,
+      "1": 74917,
+      "2": 7311,
+      "3": 9523
+    }
+  },
+  "BRATS_440": {
+    "tumor_voxel_count": 66816,
+    "tumor_volume_mm3": 66816.0,
+    "label_counts": {
+      "0": 8861184,
+      "1": 48139,
+      "2": 736,
+      "3": 17941
+    }
+  },
+  "BRATS_441": {
+    "tumor_voxel_count": 154118,
+    "tumor_volume_mm3": 154118.0,
+    "label_counts": {
+      "0": 8773882,
+      "1": 133610,
+      "2": 5985,
+      "3": 14523
+    }
+  },
+  "BRATS_442": {
+    "tumor_voxel_count": 92661,
+    "tumor_volume_mm3": 92661.0,
+    "label_counts": {
+      "0": 8835339,
+      "1": 33130,
+      "2": 12627,
+      "3": 46904
+    }
+  },
+  "BRATS_443": {
+    "tumor_voxel_count": 21984,
+    "tumor_volume_mm3": 21984.0,
+    "label_counts": {
+      "0": 8906016,
+      "1": 10105,
+      "2": 3066,
+      "3": 8813
+    }
+  },
+  "BRATS_444": {
+    "tumor_voxel_count": 52898,
+    "tumor_volume_mm3": 52898.0,
+    "label_counts": {
+      "0": 8875102,
+      "1": 46780,
+      "2": 1167,
+      "3": 4951
+    }
+  },
+  "BRATS_445": {
+    "tumor_voxel_count": 132171,
+    "tumor_volume_mm3": 132171.0,
+    "label_counts": {
+      "0": 8795829,
+      "1": 87165,
+      "2": 4556,
+      "3": 40450
+    }
+  },
+  "BRATS_446": {
+    "tumor_voxel_count": 175302,
+    "tumor_volume_mm3": 175302.0,
+    "label_counts": {
+      "0": 8752698,
+      "1": 133063,
+      "2": 5991,
+      "3": 36248
+    }
+  },
+  "BRATS_447": {
+    "tumor_voxel_count": 107194,
+    "tumor_volume_mm3": 107194.0,
+    "label_counts": {
+      "0": 8820806,
+      "1": 51852,
+      "2": 24961,
+      "3": 30381
+    }
+  },
+  "BRATS_448": {
+    "tumor_voxel_count": 227126,
+    "tumor_volume_mm3": 227126.0,
+    "label_counts": {
+      "0": 8700874,
+      "1": 156055,
+      "2": 23009,
+      "3": 48062
+    }
+  },
+  "BRATS_449": {
+    "tumor_voxel_count": 131589,
+    "tumor_volume_mm3": 131589.0,
+    "label_counts": {
+      "0": 8796411,
+      "1": 59483,
+      "2": 18042,
+      "3": 54064
+    }
+  },
+  "BRATS_450": {
+    "tumor_voxel_count": 66672,
+    "tumor_volume_mm3": 66672.0,
+    "label_counts": {
+      "0": 8861328,
+      "1": 30670,
+      "2": 10058,
+      "3": 25944
+    }
+  },
+  "BRATS_451": {
+    "tumor_voxel_count": 186261,
+    "tumor_volume_mm3": 186261.0,
+    "label_counts": {
+      "0": 8741739,
+      "1": 129318,
+      "2": 7195,
+      "3": 49748
+    }
+  },
+  "BRATS_452": {
+    "tumor_voxel_count": 125370,
+    "tumor_volume_mm3": 125370.0,
+    "label_counts": {
+      "0": 8802630,
+      "1": 68807,
+      "2": 13188,
+      "3": 43375
+    }
+  },
+  "BRATS_453": {
+    "tumor_voxel_count": 134271,
+    "tumor_volume_mm3": 134271.0,
+    "label_counts": {
+      "0": 8793729,
+      "1": 94553,
+      "2": 25826,
+      "3": 13892
+    }
+  },
+  "BRATS_454": {
+    "tumor_voxel_count": 50735,
+    "tumor_volume_mm3": 50735.0,
+    "label_counts": {
+      "0": 8877265,
+      "1": 18410,
+      "2": 11141,
+      "3": 21184
+    }
+  },
+  "BRATS_455": {
+    "tumor_voxel_count": 162397,
+    "tumor_volume_mm3": 162397.0,
+    "label_counts": {
+      "0": 8765603,
+      "1": 135912,
+      "2": 9487,
+      "3": 16998
+    }
+  },
+  "BRATS_456": {
+    "tumor_voxel_count": 222999,
+    "tumor_volume_mm3": 222999.0,
+    "label_counts": {
+      "0": 8705001,
+      "1": 160681,
+      "2": 11908,
+      "3": 50410
+    }
+  },
+  "BRATS_457": {
+    "tumor_voxel_count": 73791,
+    "tumor_volume_mm3": 73791.0,
+    "label_counts": {
+      "0": 8854209,
+      "1": 70526,
+      "2": 47,
+      "3": 3218
+    }
+  },
+  "BRATS_458": {
+    "tumor_voxel_count": 75085,
+    "tumor_volume_mm3": 75085.0,
+    "label_counts": {
+      "0": 8852915,
+      "1": 57158,
+      "2": 10590,
+      "3": 7337
+    }
+  },
+  "BRATS_459": {
+    "tumor_voxel_count": 12952,
+    "tumor_volume_mm3": 12952.0,
+    "label_counts": {
+      "0": 8915048,
+      "1": 11711,
+      "2": 204,
+      "3": 1037
+    }
+  },
+  "BRATS_460": {
+    "tumor_voxel_count": 163378,
+    "tumor_volume_mm3": 163378.0,
+    "label_counts": {
+      "0": 8764622,
+      "1": 61825,
+      "2": 27014,
+      "3": 74539
+    }
+  },
+  "BRATS_461": {
+    "tumor_voxel_count": 148030,
+    "tumor_volume_mm3": 148030.0,
+    "label_counts": {
+      "0": 8779970,
+      "1": 54288,
+      "2": 35326,
+      "3": 58416
+    }
+  },
+  "BRATS_462": {
+    "tumor_voxel_count": 38314,
+    "tumor_volume_mm3": 38314.0,
+    "label_counts": {
+      "0": 8889686,
+      "1": 36268,
+      "2": 384,
+      "3": 1662
+    }
+  },
+  "BRATS_463": {
+    "tumor_voxel_count": 107328,
+    "tumor_volume_mm3": 107328.0,
+    "label_counts": {
+      "0": 8820672,
+      "1": 65653,
+      "2": 7137,
+      "3": 34538
+    }
+  },
+  "BRATS_464": {
+    "tumor_voxel_count": 91560,
+    "tumor_volume_mm3": 91560.0,
+    "label_counts": {
+      "0": 8836440,
+      "1": 34935,
+      "2": 17111,
+      "3": 39514
+    }
+  },
+  "BRATS_465": {
+    "tumor_voxel_count": 122734,
+    "tumor_volume_mm3": 122734.0,
+    "label_counts": {
+      "0": 8805266,
+      "1": 58885,
+      "2": 37590,
+      "3": 26259
+    }
+  },
+  "BRATS_466": {
+    "tumor_voxel_count": 16748,
+    "tumor_volume_mm3": 16748.0,
+    "label_counts": {
+      "0": 8911252,
+      "1": 14046,
+      "2": 60,
+      "3": 2642
+    }
+  },
+  "BRATS_467": {
+    "tumor_voxel_count": 157749,
+    "tumor_volume_mm3": 157749.0,
+    "label_counts": {
+      "0": 8770251,
+      "1": 47925,
+      "2": 97830,
+      "3": 11994
+    }
+  },
+  "BRATS_468": {
+    "tumor_voxel_count": 80769,
+    "tumor_volume_mm3": 80769.0,
+    "label_counts": {
+      "0": 8847231,
+      "1": 54524,
+      "2": 8969,
+      "3": 17276
+    }
+  },
+  "BRATS_469": {
+    "tumor_voxel_count": 97135,
+    "tumor_volume_mm3": 97135.0,
+    "label_counts": {
+      "0": 8830865,
+      "1": 68609,
+      "2": 6401,
+      "3": 22125
+    }
+  },
+  "BRATS_470": {
+    "tumor_voxel_count": 127812,
+    "tumor_volume_mm3": 127812.0,
+    "label_counts": {
+      "0": 8800188,
+      "1": 45798,
+      "2": 48610,
+      "3": 33404
+    }
+  },
+  "BRATS_471": {
+    "tumor_voxel_count": 204242,
+    "tumor_volume_mm3": 204242.0,
+    "label_counts": {
+      "0": 8723758,
+      "1": 130784,
+      "2": 28927,
+      "3": 44531
+    }
+  },
+  "BRATS_472": {
+    "tumor_voxel_count": 168187,
+    "tumor_volume_mm3": 168187.0,
+    "label_counts": {
+      "0": 8759813,
+      "1": 123063,
+      "2": 6284,
+      "3": 38840
+    }
+  },
+  "BRATS_473": {
+    "tumor_voxel_count": 23456,
+    "tumor_volume_mm3": 23456.0,
+    "label_counts": {
+      "0": 8904544,
+      "1": 18041,
+      "2": 319,
+      "3": 5096
+    }
+  },
+  "BRATS_474": {
+    "tumor_voxel_count": 206134,
+    "tumor_volume_mm3": 206134.0,
+    "label_counts": {
+      "0": 8721866,
+      "1": 85913,
+      "2": 8971,
+      "3": 111250
+    }
+  },
+  "BRATS_475": {
+    "tumor_voxel_count": 200621,
+    "tumor_volume_mm3": 200621.0,
+    "label_counts": {
+      "0": 8727379,
+      "1": 83517,
+      "2": 52012,
+      "3": 65092
+    }
+  },
+  "BRATS_476": {
+    "tumor_voxel_count": 74986,
+    "tumor_volume_mm3": 74986.0,
+    "label_counts": {
+      "0": 8853014,
+      "1": 39147,
+      "2": 6323,
+      "3": 29516
+    }
+  },
+  "BRATS_477": {
+    "tumor_voxel_count": 162623,
+    "tumor_volume_mm3": 162623.0,
+    "label_counts": {
+      "0": 8765377,
+      "1": 83088,
+      "2": 15826,
+      "3": 63709
+    }
+  },
+  "BRATS_478": {
+    "tumor_voxel_count": 77278,
+    "tumor_volume_mm3": 77278.0,
+    "label_counts": {
+      "0": 8850722,
+      "1": 55793,
+      "2": 7328,
+      "3": 14157
+    }
+  },
+  "BRATS_479": {
+    "tumor_voxel_count": 55781,
+    "tumor_volume_mm3": 55781.0,
+    "label_counts": {
+      "0": 8872219,
+      "1": 19635,
+      "2": 9905,
+      "3": 26241
+    }
+  },
+  "BRATS_480": {
+    "tumor_voxel_count": 149604,
+    "tumor_volume_mm3": 149604.0,
+    "label_counts": {
+      "0": 8778396,
+      "1": 87050,
+      "2": 35617,
+      "3": 26937
+    }
+  },
+  "BRATS_481": {
+    "tumor_voxel_count": 57168,
+    "tumor_volume_mm3": 57168.0,
+    "label_counts": {
+      "0": 8870832,
+      "1": 37895,
+      "2": 4159,
+      "3": 15114
+    }
+  },
+  "BRATS_482": {
+    "tumor_voxel_count": 184720,
+    "tumor_volume_mm3": 184720.0,
+    "label_counts": {
+      "0": 8743280,
+      "1": 84679,
+      "2": 72190,
+      "3": 27851
+    }
+  },
+  "BRATS_483": {
+    "tumor_voxel_count": 64347,
+    "tumor_volume_mm3": 64347.0,
+    "label_counts": {
+      "0": 8863653,
+      "1": 20156,
+      "2": 24733,
+      "3": 19458
+    }
+  },
+  "BRATS_484": {
+    "tumor_voxel_count": 97212,
+    "tumor_volume_mm3": 97212.0,
+    "label_counts": {
+      "0": 8830788,
+      "1": 50981,
+      "2": 18024,
+      "3": 28207
+    }
+  }
+}
