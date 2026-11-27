@@ -27,6 +27,10 @@ Two options, not to be conflated:
 
 Both can coexist in `oncoscope/models/baseline/`, but any report MUST label which one produced which numbers.
 
+## Additional verified finding: the bundle's own documented transform doesn't exist in current MONAI
+
+`configs/train.json` applies `ConvertToMultiChannelBasedOnBratsClassesd` to convert raw labels into TC/WT/ET. Grepped the entire installed `monai==1.6.2` package for "brats" (case-insensitive): **zero matches, anywhere.** This transform does not exist in the version we actually have installed and verified working. Implemented the equivalent conversion ourselves (`oncoscope/preprocessing/transforms.py::convert_msd_brain_label_to_tc_wt_et`, tested in `tests/test_preprocessing.py`) rather than assuming the bundle's documented pipeline still runs unmodified on a current MONAI install. Mapping used (from the bundle's own README definitions of TC/WT/ET): TC = labels {2,3}, WT = labels {1,2,3}, ET = label {3}.
+
 ## Other config facts worth preserving
 
 - Input: 4 channels, order **T1c, T1, T2, FLAIR**, resampled to 1x1x1mm, cropped to 224x224x144 for training.
