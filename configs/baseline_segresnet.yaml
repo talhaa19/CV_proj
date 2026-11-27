@@ -1,0 +1,26 @@
+# Example config -- NOT executed in M1. Matches the reference bundle's
+# train.json (docs/research/myronenko_2018_segresnet_vae.md) as a starting point.
+model:
+  name: segresnet_reference
+  in_channels: 4
+  out_channels: 3
+  init_filters: 16
+  blocks_down: [1, 2, 2, 4]
+  blocks_up: [1, 1, 1]
+  dropout_prob: 0.2
+
+data:
+  manifest: data/manifests/msd_task01_splits.json
+  modality_order: [FLAIR, T1w, T1gd, T2w]
+  spacing_mm: [1.0, 1.0, 1.0]
+  roi_size: [224, 224, 144]
+
+training:
+  epochs: 300
+  learning_rate: 0.0001
+  optimizer: adam
+  amp: true
+  batch_size: 1
+
+note: >
+  This config is a plan, not a run. No training has happened under it.
