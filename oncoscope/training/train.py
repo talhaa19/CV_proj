@@ -35,7 +35,8 @@ class TrainingConfig:
     seed: int = 123
     patience: int = 20  # early stopping
     checkpoint_dir: Path = Path("data/manifests/checkpoints")
-    checkpoint_every: int = 1
+    checkpoint_every: int = 1  # epochs between "last" checkpoint saves
+    checkpoint_every_n_steps: int | None = None  # if set, also save mid-epoch every N optimizer steps
     max_smoke_epochs: int = 2  # see run_training()'s guard
 
 
@@ -53,14 +54,20 @@ def gpu_info() -> dict:
     return {"available": True, "name": props.name, "total_vram_gb": round(props.total_memory / 1e9, 2)}
 
 
-def save_checkpoint(path: Path, model, optimizer, scheduler, epoch: int, best_metric: float) -> None:
+def save_checkpoint(path: Path, model, optimizer, scheduler, epoch: int, best_metric: float, scaler=None, step: int | None = None) -> None:
+    """Saves everything needed to resume identically: model, optimizer,
+    scheduler, AMP GradScaler, RNG state, and progress markers. `step` lets a
+    mid-epoch interval save record exactly how far into the epoch it got."""
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
             "epoch": epoch,
+            "step": step,
             "model_state": model.state_dict(),
             "optimizer_state": optimizer.state_dict(),
             "scheduler_state": scheduler.state_dict() if scheduler else None,
+            "scaler_state": scaler.state_dict() if scaler is not None else None,
             "best_metric": best_metric,
             "rng_state": torch.get_rng_state(),
         },
@@ -68,13 +75,15 @@ def save_checkpoint(path: Path, model, optimizer, scheduler, epoch: int, best_me
     )
 
 
-def load_checkpoint(path: Path, model, optimizer=None, scheduler=None) -> dict:
+def load_checkpoint(path: Path, model, optimizer=None, scheduler=None, scaler=None) -> dict:
     ckpt = torch.load(path, map_location="cpu", weights_only=False)
     model.load_state_dict(ckpt["model_state"])
     if optimizer is not None and ckpt.get("optimizer_state"):
         optimizer.load_state_dict(ckpt["optimizer_state"])
     if scheduler is not None and ckpt.get("scheduler_state"):
         scheduler.load_state_dict(ckpt["scheduler_state"])
+    if scaler is not None and ckpt.get("scaler_state"):
+        scaler.load_state_dict(ckpt["scaler_state"])
     if "rng_state" in ckpt:
         torch.set_rng_state(ckpt["rng_state"])
     return ckpt
@@ -89,15 +98,19 @@ def per_region_dice(pred: torch.Tensor, target: torch.Tensor) -> dict:
     return {f"dice_{name}": float(scores[0, i]) for i, name in enumerate(names)}
 
 
-def train_one_epoch(model, loader, optimizer, loss_fn, device, amp: bool, vae_weight: float = 0.0) -> dict:
+def train_one_epoch(model, loader, optimizer, loss_fn, device, amp: bool, scaler, vae_weight: float = 0.0, on_step=None) -> dict:
+    """`scaler` must be a single GradScaler created once for the whole run
+    and passed in here every epoch -- recreating it per epoch would reset its
+    adaptive scale factor and is why it is no longer constructed inside this
+    function. `on_step(step_index)` is called after each optimizer step, for
+    interval checkpointing; it receives no gradients/tensors, only the index."""
     model.train()
-    scaler = torch.amp.GradScaler(device.type, enabled=amp and device.type == "cuda")
     total_loss = 0.0
     n_batches = 0
     start = time.time()
     max_mem = 0
 
-    for batch in loader:
+    for step, batch in enumerate(loader):
         images, labels = batch["image"].to(device), batch["label"].to(device)
         optimizer.zero_grad()
         with torch.amp.autocast(device.type, enabled=amp):
@@ -114,6 +127,8 @@ def train_one_epoch(model, loader, optimizer, loss_fn, device, amp: bool, vae_we
         n_batches += 1
         if device.type == "cuda":
             max_mem = max(max_mem, torch.cuda.max_memory_allocated())
+        if on_step is not None:
+            on_step(step)
 
     elapsed = time.time() - start
     return {
@@ -150,6 +165,7 @@ def run_training(
     manifest_sha256: str = "unknown",
     allow_full_run: bool = False,
     registry_path: Path | None = None,
+    resume_from: Path | None = None,
 ) -> dict:
     """Full training loop -- guarded so it can't silently run a real budget.
 
@@ -157,6 +173,12 @@ def run_training(
     config.max_smoke_epochs epochs. This is the enforced M1 -> M2 boundary:
     the loop is complete and tested, but nobody can kick off a real run from
     this function by accident.
+
+    resume_from: if given and the path exists, model/optimizer/scheduler/
+    scaler/RNG state are restored from it and training continues at
+    epoch+1 -- this is what makes resumption after a Colab runtime
+    termination automatic rather than something the caller has to wire up
+    by hand each time.
     """
     if config.epochs > config.max_smoke_epochs and not allow_full_run:
         raise RuntimeError(
@@ -170,6 +192,7 @@ def run_training(
     model = model.to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(config.epochs, 1))
+    scaler = torch.amp.GradScaler(device.type, enabled=config.amp and device.type == "cuda")
     from monai.losses import DiceLoss
 
     loss_fn = DiceLoss(sigmoid=True, squared_pred=True, to_onehot_y=False, smooth_nr=0, smooth_dr=1e-5)
@@ -177,9 +200,25 @@ def run_training(
     best_metric = -1.0
     epochs_without_improvement = 0
     history: list[dict] = []
+    start_epoch = 0
 
-    for epoch in range(config.epochs):
-        train_stats = train_one_epoch(model, train_loader, optimizer, loss_fn, device, config.amp)
+    resume_from = Path(resume_from) if resume_from is not None else None
+    if resume_from is not None and resume_from.exists():
+        ckpt = load_checkpoint(resume_from, model, optimizer, scheduler, scaler)
+        start_epoch = ckpt["epoch"] + 1
+        best_metric = ckpt.get("best_metric", best_metric)
+        print(f"resumed from {resume_from}: continuing at epoch {start_epoch}")
+
+    last_ckpt_path = Path(config.checkpoint_dir) / f"{run_id}_last.pt"
+
+    for epoch in range(start_epoch, config.epochs):
+        on_step = None
+        if config.checkpoint_every_n_steps:
+            def on_step(step_index: int, _epoch=epoch) -> None:
+                if (step_index + 1) % config.checkpoint_every_n_steps == 0:
+                    save_checkpoint(last_ckpt_path, model, optimizer, scheduler, _epoch, best_metric, scaler, step=step_index)
+
+        train_stats = train_one_epoch(model, train_loader, optimizer, loss_fn, device, config.amp, scaler, on_step=on_step)
         val_stats = validate(model, val_loader, device)
         scheduler.step()
 
@@ -190,12 +229,12 @@ def run_training(
         if improved:
             best_metric = mean_dice
             epochs_without_improvement = 0
-            save_checkpoint(Path(config.checkpoint_dir) / f"{run_id}_best.pt", model, optimizer, scheduler, epoch, best_metric)
+            save_checkpoint(Path(config.checkpoint_dir) / f"{run_id}_best.pt", model, optimizer, scheduler, epoch, best_metric, scaler)
         else:
             epochs_without_improvement += 1
 
         if epoch % config.checkpoint_every == 0:
-            save_checkpoint(Path(config.checkpoint_dir) / f"{run_id}_last.pt", model, optimizer, scheduler, epoch, best_metric)
+            save_checkpoint(last_ckpt_path, model, optimizer, scheduler, epoch, best_metric, scaler)
 
         if epochs_without_improvement >= config.patience:
             break
