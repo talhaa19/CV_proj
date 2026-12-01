@@ -73,7 +73,17 @@ def combined_distillation_loss(
     return DistillationLossOutput(total=total, segmentation=seg_loss, distillation=distill_loss)
 
 
-def build_teacher_student_pair(teacher_checkpoint_state_dict: dict | None = None) -> tuple[FeatureExtractingSegResNet, FeatureExtractingSegResNet]:
+def build_teacher_student_pair(
+    teacher_checkpoint_state_dict: dict | None = None,
+    student_init_state_dict: dict | None = None,
+) -> tuple[FeatureExtractingSegResNet, FeatureExtractingSegResNet]:
+    """student_init_state_dict: if given, the student starts from these
+    weights instead of a random init -- the directive's own preference
+    ("initializing the student from compatible pretrained weights to reduce
+    GPU requirements"). Typically the same pretrained checkpoint as the
+    teacher's, since both share REFERENCE_CONFIG's architecture; passing
+    the teacher's own state dict here is the common case, but the parameter
+    is independent so a different compatible checkpoint could be used."""
     teacher = FeatureExtractingSegResNet()
     if teacher_checkpoint_state_dict is not None:
         teacher.model.load_state_dict(teacher_checkpoint_state_dict, strict=True)
@@ -81,5 +91,19 @@ def build_teacher_student_pair(teacher_checkpoint_state_dict: dict | None = None
         p.requires_grad_(False)
     teacher.eval()
 
-    student = FeatureExtractingSegResNet()  # trainable, same architecture, independent init
+    student = FeatureExtractingSegResNet()  # trainable, same architecture
+    if student_init_state_dict is not None:
+        student.model.load_state_dict(student_init_state_dict, strict=True)
     return teacher, student
+
+
+@torch.no_grad()
+def student_only_inference(student: FeatureExtractingSegResNet, x: torch.Tensor) -> torch.Tensor:
+    """Inference using only the student -- no teacher object needs to exist
+    at all for this call to work, confirming the student is independently
+    deployable once trained (the teacher is a training-time-only
+    dependency). Returns segmentation logits; the forward hook still fires
+    internally (harmless) but its captured feature is discarded here."""
+    student.eval()
+    logits, _ = student(x)
+    return logits

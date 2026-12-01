@@ -54,25 +54,41 @@ def gpu_info() -> dict:
     return {"available": True, "name": props.name, "total_vram_gb": round(props.total_memory / 1e9, 2)}
 
 
-def save_checkpoint(path: Path, model, optimizer, scheduler, epoch: int, best_metric: float, scaler=None, step: int | None = None) -> None:
+def save_checkpoint(
+    path: Path, model, optimizer, scheduler, epoch: int, best_metric: float, scaler=None, step: int | None = None,
+    extra: dict | None = None,
+) -> None:
     """Saves everything needed to resume identically: model, optimizer,
     scheduler, AMP GradScaler, RNG state, and progress markers. `step` lets a
-    mid-epoch interval save record exactly how far into the epoch it got."""
+    mid-epoch interval save record exactly how far into the epoch it got.
+    `extra` lets a caller (e.g. the distillation loop) attach additional
+    resumption state (config, manifest hashes) without changing this
+    function's signature again.
+
+    Writes atomically (temp file + os.replace) so a process killed mid-save
+    -- the realistic Colab-disconnect scenario this exists for -- never
+    leaves a half-written file at `path` that a later resume would load and
+    silently corrupt training. os.replace is atomic on both POSIX and
+    Windows (unlike os.rename, which POSIX-only guarantees this for)."""
+    import os
+
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(
-        {
-            "epoch": epoch,
-            "step": step,
-            "model_state": model.state_dict(),
-            "optimizer_state": optimizer.state_dict(),
-            "scheduler_state": scheduler.state_dict() if scheduler else None,
-            "scaler_state": scaler.state_dict() if scaler is not None else None,
-            "best_metric": best_metric,
-            "rng_state": torch.get_rng_state(),
-        },
-        path,
-    )
+    payload = {
+        "epoch": epoch,
+        "step": step,
+        "model_state": model.state_dict(),
+        "optimizer_state": optimizer.state_dict(),
+        "scheduler_state": scheduler.state_dict() if scheduler else None,
+        "scaler_state": scaler.state_dict() if scaler is not None else None,
+        "best_metric": best_metric,
+        "rng_state": torch.get_rng_state(),
+    }
+    if extra:
+        payload["extra"] = extra
+    tmp_path = path.with_name(path.name + ".tmp")
+    torch.save(payload, tmp_path)
+    os.replace(tmp_path, path)
 
 
 def load_checkpoint(path: Path, model, optimizer=None, scheduler=None, scaler=None) -> dict:
