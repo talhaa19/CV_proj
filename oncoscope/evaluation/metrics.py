@@ -3,6 +3,9 @@ so every part of the project computes Dice/surface-distance the same way.
 """
 from __future__ import annotations
 
+import math
+
+import numpy as np
 import torch
 from monai.metrics import DiceMetric, HausdorffDistanceMetric
 
@@ -35,3 +38,106 @@ def safe_mean(values: torch.Tensor) -> float:
     if finite.numel() == 0:
         return float("nan")
     return float(finite.mean())
+
+
+def per_region_voxel_metrics(
+    binary_masks: np.ndarray, gt_multichannel: np.ndarray, voxel_volume_mm3: float, regions: tuple[str, ...] = ("TC", "WT", "ET")
+) -> dict:
+    """Generalizes the per-region (Dice, HD95, IoU, precision, recall, FP/FN
+    volume) computation first written inline in
+    scripts/run_m2b_robustness_experiments.py so the GPU-results pipeline
+    (Task 8) computes every metric the same way the already-verified M2-B
+    robustness numbers were computed, rather than a second, possibly
+    diverging implementation. binary_masks/gt_multichannel: (len(regions), ...)
+    boolean-like arrays, channel order matching `regions`."""
+    pred_t = torch.from_numpy(binary_masks).unsqueeze(0).float()
+    gt_t = torch.from_numpy(gt_multichannel).unsqueeze(0).float()
+    dice = dice_per_channel(pred_t, gt_t)[0]
+    hd95 = hausdorff95_per_channel(pred_t, gt_t)[0]
+    out: dict = {}
+    for i, region in enumerate(regions):
+        p = binary_masks[i].astype(bool)
+        g = gt_multichannel[i].astype(bool)
+        tp = int((p & g).sum())
+        fp_vox = int((p & ~g).sum())
+        fn_vox = int((~p & g).sum())
+        union = int((p | g).sum())
+        out[f"{region}_dice"] = float(dice[i])
+        out[f"{region}_hd95_mm"] = float(hd95[i])
+        out[f"{region}_iou"] = tp / union if union > 0 else float("nan")
+        out[f"{region}_precision"] = tp / (tp + fp_vox) if (tp + fp_vox) > 0 else float("nan")
+        out[f"{region}_recall"] = tp / (tp + fn_vox) if (tp + fn_vox) > 0 else float("nan")
+        out[f"{region}_fp_volume_mm3"] = fp_vox * voxel_volume_mm3
+        out[f"{region}_fn_volume_mm3"] = fn_vox * voxel_volume_mm3
+    return out
+
+
+def aggregate_metric_rows(rows: list[dict], numeric_keys: list[str] | None = None) -> dict:
+    """Per-key mean over NaN/inf-safe finite values, plus an explicit count
+    of how many rows were undefined/infinite for that key -- the directive's
+    own requirement ("explicit counts of undefined and infinite metrics",
+    "do not silently exclude difficult cases"). numeric_keys defaults to
+    every key present with a numeric value in the first row."""
+    if not rows:
+        return {}
+    keys = numeric_keys or [k for k, v in rows[0].items() if isinstance(v, (int, float))]
+    out: dict = {}
+    for key in keys:
+        values = [float(r[key]) for r in rows if key in r]
+        finite = [v for v in values if math.isfinite(v)]
+        out[f"{key}_mean"] = float(np.mean(finite)) if finite else float("nan")
+        out[f"{key}_std"] = float(np.std(finite)) if len(finite) > 1 else float("nan")
+        out[f"{key}_n_undefined_or_infinite"] = len(values) - len(finite)
+        out[f"{key}_n_total"] = len(values)
+    return out
+
+
+def paired_bootstrap_ci(values_a: list[float], values_b: list[float], n_boot: int = 1000, seed: int = 42, confidence: float = 0.95) -> dict:
+    """Bootstrap CI for the paired difference (b - a) over matching patients,
+    excluding any pair where either side is NaN/inf (reported explicitly, not
+    silently dropped from the caller's view). Used for the three pairwise
+    arm comparisons in Task 8 (baseline-vs-B, baseline-vs-C, B-vs-C)."""
+    if len(values_a) != len(values_b):
+        raise ValueError(f"paired comparison requires equal-length series, got {len(values_a)} vs {len(values_b)}")
+    pairs = [(a, b) for a, b in zip(values_a, values_b) if math.isfinite(a) and math.isfinite(b)]
+    n_excluded = len(values_a) - len(pairs)
+    if not pairs:
+        return {"mean_diff": float("nan"), "ci_low": float("nan"), "ci_high": float("nan"), "n_pairs": 0, "n_excluded_undefined": n_excluded}
+
+    diffs = np.array([b - a for a, b in pairs])
+    rng = np.random.default_rng(seed)
+    boot_means = np.array([rng.choice(diffs, size=len(diffs), replace=True).mean() for _ in range(n_boot)])
+    alpha = (1 - confidence) / 2
+    return {
+        "mean_diff": float(diffs.mean()),
+        "ci_low": float(np.quantile(boot_means, alpha)),
+        "ci_high": float(np.quantile(boot_means, 1 - alpha)),
+        "n_pairs": len(pairs),
+        "n_excluded_undefined": n_excluded,
+    }
+
+
+def lesion_level_precision_recall(pred_lesions: list, gt_lesions: list, min_overlap_voxels: int = 1) -> dict:
+    """Lesion-level (not voxel-level) precision/recall: a predicted lesion is
+    a true positive if its voxel set overlaps >= min_overlap_voxels with some
+    ground-truth lesion (and vice versa for recall), matching the autoPET
+    challenge's own lesion-wise convention (docs/research/autopet_2024.md).
+    pred_lesions/gt_lesions: lists of objects with a `.voxel_indices`
+    attribute -- a set/frozenset of flat voxel indices for that lesion
+    (callers build these from oncoscope.evaluation.tumor_analytics'
+    connected_components output plus the mask's flat index positions)."""
+    matched_gt = set()
+    tp = 0
+    for p in pred_lesions:
+        for gi, g in enumerate(gt_lesions):
+            if gi in matched_gt:
+                continue
+            if len(p.voxel_indices & g.voxel_indices) >= min_overlap_voxels:
+                tp += 1
+                matched_gt.add(gi)
+                break
+    fp = len(pred_lesions) - tp
+    fn = len(gt_lesions) - len(matched_gt)
+    precision = tp / (tp + fp) if (tp + fp) > 0 else float("nan")
+    recall = tp / (tp + fn) if (tp + fn) > 0 else float("nan")
+    return {"lesion_tp": tp, "lesion_fp": fp, "lesion_fn": fn, "lesion_precision": precision, "lesion_recall": recall}
