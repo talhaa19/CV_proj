@@ -141,6 +141,39 @@ def test_capabilities_endpoint_honest_about_missing_improved_model():
     assert body["clinically_validated"] is False
 
 
+def test_job_submission_requires_validated_study():
+    r = client.post("/api/v1/studies", json={"name": "not yet validated"})
+    study_id = r.json()["id"]
+    r2 = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "baseline"})
+    assert r2.status_code == 400
+    assert "validated" in r2.json()["detail"]
+
+
+def test_restart_recovery_marks_orphaned_running_jobs_failed():
+    """Simulates a process crash mid-inference: a job left in 'running'
+    status must be marked failed by the next startup's recovery sweep,
+    never left stuck 'running' forever."""
+    from oncoscope.api.main import _recover_interrupted_jobs
+
+    session = dbmod.get_session()
+    study = dbmod.Study(name="crash test", status="validated")
+    session.add(study)
+    session.commit()
+    job = dbmod.InferenceJob(study_id=study.id, mode="baseline", status="running", progress=0.5)
+    session.add(job)
+    session.commit()
+    job_id = job.id
+    session.close()
+
+    _recover_interrupted_jobs()
+
+    session2 = dbmod.get_session()
+    recovered = session2.get(dbmod.InferenceJob, job_id)
+    assert recovered.status == "failed"
+    assert "interrupted" in recovered.error_detail
+    session2.close()
+
+
 def test_db_persistence_across_fresh_connections():
     """Simulates a restart: write via one session, read via a brand-new one."""
     session1 = dbmod.get_session()

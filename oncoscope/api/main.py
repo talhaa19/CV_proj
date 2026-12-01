@@ -14,6 +14,7 @@ import json
 import threading
 import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -40,7 +41,25 @@ from oncoscope.visualization.mesh import EmptySegmentationError, extract_mesh, w
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
     dbmod.init_db()
+    _recover_interrupted_jobs()
     yield
+
+
+def _recover_interrupted_jobs() -> None:
+    """A job left in status 'running' at startup means the previous process
+    died mid-inference (killed, crashed, machine restart) -- it did not
+    finish and will never update itself again. Mark it failed rather than
+    leaving it stuck 'running' forever with no real work happening."""
+    session = dbmod.get_session()
+    try:
+        orphaned = session.query(dbmod.InferenceJob).filter(dbmod.InferenceJob.status == "running").all()
+        for job in orphaned:
+            job.status = "failed"
+            job.error_detail = "interrupted: server restarted while this job was running"
+        if orphaned:
+            session.commit()
+    finally:
+        session.close()
 
 
 app = FastAPI(title="OncoScope 3D API", version="0.2.0", lifespan=_lifespan)
@@ -54,7 +73,6 @@ REGIONS = ["TC", "WT", "ET"]
 REGION_CHANNEL = {"TC": 0, "WT": 1, "ET": 2}
 
 _jobs_lock = threading.Lock()
-_in_flight_job_ids: set[str] = set()
 
 
 def _checkpoint_available() -> bool:
@@ -309,7 +327,7 @@ def _run_job(job_id: str) -> None:
         session.add(row)
         job.status = "completed"
         job.progress = 1.0
-        job.completed_at = dbmod.datetime.now(dbmod.timezone.utc) if hasattr(dbmod, "datetime") else None
+        job.completed_at = datetime.now(timezone.utc)
         session.commit()
     except Exception as e:  # noqa: BLE001
         job = session.get(dbmod.InferenceJob, job_id)
@@ -317,8 +335,6 @@ def _run_job(job_id: str) -> None:
         job.error_detail = str(e)
         session.commit()
     finally:
-        with _jobs_lock:
-            _in_flight_job_ids.discard(job_id)
         session.close()
 
 
@@ -329,6 +345,8 @@ def submit_job(study_id: str, req: SubmitJobRequest) -> dict:
         study = session.get(dbmod.Study, study_id)
         if study is None:
             raise HTTPException(status_code=404, detail=f"study {study_id} not found")
+        if study.status != "validated":
+            raise HTTPException(status_code=400, detail=f"study status is '{study.status}', not 'validated' -- call POST .../validate first")
         if not _checkpoint_available():
             raise HTTPException(status_code=503, detail="no baseline checkpoint acquired -- see docs/research/checkpoint_acquisition_m2b.md")
 
