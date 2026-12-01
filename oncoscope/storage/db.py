@@ -104,6 +104,7 @@ class InferenceResultRow(Base):
     wt_voxels = Column(Integer, nullable=True)
     et_voxels = Column(Integer, nullable=True)
     affine_json = Column(Text, nullable=True)
+    comparison_json = Column(Text, nullable=True)  # mode="comparative" only: baseline-vs-improved voxel/Dice summary; null otherwise
 
     job = relationship("InferenceJob", back_populates="result")
 
@@ -148,6 +149,30 @@ _engine = None
 _SessionLocal = None
 
 
+def _add_missing_columns(engine) -> None:
+    """Base.metadata.create_all only creates tables that don't exist yet --
+    it never alters an existing one, so a column added to a model after a
+    database file already exists would otherwise require deleting that
+    file. There's no Alembic (or similar) migration tool in this project
+    yet, so this does the one thing actually needed so far -- detect and
+    add a genuinely missing column via SQLite's own ADD COLUMN -- rather
+    than requiring a hand-run "just delete your local db" step every time
+    a column is added. Not a general migration system; extend this (or
+    adopt a real tool) if the project needs more than additive columns."""
+    from sqlalchemy import inspect as sa_inspect
+
+    inspector = sa_inspect(engine)
+    for table in Base.metadata.sorted_tables:
+        if table.name not in inspector.get_table_names():
+            continue  # brand-new table -- create_all already handles this
+        existing_columns = {c["name"] for c in inspector.get_columns(table.name)}
+        for column in table.columns:
+            if column.name not in existing_columns:
+                with engine.connect() as conn:
+                    conn.exec_driver_sql(f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {column.type}')
+                    conn.commit()
+
+
 def init_db(db_file: Path | None = None):
     """Idempotent: creates the sqlite file + tables if they don't exist yet,
     and returns a sessionmaker. Call once at app startup; also used directly
@@ -157,6 +182,7 @@ def init_db(db_file: Path | None = None):
     path.parent.mkdir(parents=True, exist_ok=True)
     _engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
     Base.metadata.create_all(_engine)
+    _add_missing_columns(_engine)
     _SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False)
     return _SessionLocal
 

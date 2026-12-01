@@ -27,6 +27,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from oncoscope.evaluation.tumor_analytics import connected_components, is_axis_aligned, physical_dimensions_mm, spacing_from_affine, total_volume_mm3
+from oncoscope.inference.model_registry import improved_checkpoint_metadata_path, is_improved_checkpoint_available, load_improved_model
 from oncoscope.inference.predict import CheckpointRegistry, REQUIRED_MODALITIES, run_inference, save_segmentation_nifti
 from oncoscope.storage import db as dbmod
 from oncoscope.storage.files import (
@@ -131,6 +132,12 @@ def model_registry() -> dict:
     if _checkpoint_available():
         manifest = json.loads((MANIFEST_DIR / "checkpoint_manifest.json").read_text())
         trained_models.append(manifest["monai_brats_mri_segmentation"])
+    if is_improved_checkpoint_available():
+        improved_status = "trained checkpoint imported and loadable"
+        improved_metadata = json.loads(improved_checkpoint_metadata_path().read_text()) if improved_checkpoint_metadata_path().exists() else {}
+        trained_models.append({"name": "distilled_missing_modality_student", **improved_metadata})
+    else:
+        improved_status = "feature-distillation scaffold implemented and gradient-verified; no trained improved checkpoint imported yet (see docs/handoff/ and scripts/import_gpu_results.py)"
     return {
         "baseline_reference": (
             "Myronenko 2018 (arXiv:1810.11654) -- SegResNet backbone via MONAI bundle; "
@@ -139,7 +146,7 @@ def model_registry() -> dict:
         "missing_modality_reference": "M3AE, AAAI 2023 (arXiv:2303.05302)",
         "pet_ct_reference": "autoPET challenge results, Nature Machine Intelligence 2024 (10.1038/s42256-024-00912-9)",
         "trained_models": trained_models,
-        "improved_model_status": "feature-distillation scaffold implemented and gradient-verified; no trained improved checkpoint exists (see docs/handoff/)",
+        "improved_model_status": improved_status,
     }
 
 
@@ -158,7 +165,7 @@ def device_info() -> dict:
 def capabilities() -> dict:
     return {
         "brain_mri_baseline_inference": "available" if _checkpoint_available() else "unavailable: checkpoint not present",
-        "brain_mri_improved_inference": "unavailable: no trained improved checkpoint exists",
+        "brain_mri_improved_inference": "available" if is_improved_checkpoint_available() else "unavailable: no trained improved checkpoint imported (see scripts/import_gpu_results.py)",
         "whole_body_pet_ct_inference": "unavailable: no acquired PET/CT data or checkpoint (see docs/research/autopet_acquisition_plan.md)",
         "feature_distillation_training": "unavailable: implementation verified, no training run executed this session",
         "mesh_generation": "available",
@@ -311,21 +318,40 @@ def _run_job(job_id: str) -> None:
         study = job.study
         files_by_modality = {f.modality: dbmod.storage_root() / f.relative_path for f in study.files}
 
-        if job.mode == "improved":
+        if job.mode in ("improved", "comparative") and not is_improved_checkpoint_available():
             job.status = "failed"
-            job.error_detail = "no trained improved checkpoint exists -- see /api/v1/system/capabilities"
-            session.commit()
-            return
-        if job.mode == "comparative":
-            job.status = "failed"
-            job.error_detail = "comparative mode requires an improved checkpoint, which does not exist yet"
+            job.error_detail = (
+                "no trained improved checkpoint imported -- see /api/v1/system/capabilities "
+                "and scripts/import_gpu_results.py"
+            )
             session.commit()
             return
 
-        if "4D" in files_by_modality:
-            result = run_inference(checkpoint_path=CHECKPOINT_PATH, image_path=files_by_modality["4D"])
+        image_kwargs = {"image_path": files_by_modality["4D"]} if "4D" in files_by_modality else {"modality_paths": files_by_modality}
+
+        if job.mode == "baseline":
+            result = run_inference(checkpoint_path=CHECKPOINT_PATH, **image_kwargs)
+        elif job.mode == "improved":
+            result = run_inference(model=load_improved_model(), **image_kwargs)
+        elif job.mode == "comparative":
+            # Both real inferences, same input -- the persisted mask/measurements are the
+            # improved model's (consistent with "improved" mode, same row shape); the baseline
+            # comparison is summarized into comparison_json rather than a second persisted mask,
+            # to avoid a bigger one-job-two-masks schema change for a comparison that's cheap to
+            # recompute from either mask on demand.
+            baseline_result = run_inference(checkpoint_path=CHECKPOINT_PATH, **image_kwargs)
+            result = run_inference(model=load_improved_model(), **image_kwargs)
+            comparison = {
+                "baseline_voxels": {r: int(baseline_result.binary_masks[i].sum()) for i, r in enumerate(("TC", "WT", "ET"))},
+                "improved_voxels": {r: int(result.binary_masks[i].sum()) for i, r in enumerate(("TC", "WT", "ET"))},
+                "baseline_latency_seconds": baseline_result.latency_seconds,
+                "improved_latency_seconds": result.latency_seconds,
+            }
         else:
-            result = run_inference(checkpoint_path=CHECKPOINT_PATH, modality_paths=files_by_modality)
+            job.status = "failed"
+            job.error_detail = f"unknown mode: {job.mode!r}"
+            session.commit()
+            return
 
         job.progress = 0.9
         session.commit()
@@ -344,8 +370,25 @@ def _run_job(job_id: str) -> None:
             wt_voxels=int(result.binary_masks[1].sum()),
             et_voxels=int(result.binary_masks[2].sum()),
             affine_json=json.dumps(result.affine.tolist()),
+            comparison_json=json.dumps(comparison) if job.mode == "comparative" else None,
         )
         session.add(row)
+
+        if is_axis_aligned(result.affine):
+            spacing = spacing_from_affine(result.affine)
+            voxel_volume = spacing[0] * spacing[1] * spacing[2]
+            for region, channel in REGION_CHANNEL.items():
+                for lesion in connected_components(result.binary_masks[channel], voxel_volume):
+                    session.add(dbmod.Lesion(
+                        job_id=job.id, region=region, component_index=lesion.component_index,
+                        voxel_count=lesion.voxel_count, volume_mm3=lesion.volume_mm3,
+                        centroid_x=lesion.centroid[0], centroid_y=lesion.centroid[1], centroid_z=lesion.centroid[2],
+                        bbox_min_x=lesion.bbox_min[0], bbox_min_y=lesion.bbox_min[1], bbox_min_z=lesion.bbox_min[2],
+                        bbox_max_x=lesion.bbox_max[0], bbox_max_y=lesion.bbox_max[1], bbox_max_z=lesion.bbox_max[2],
+                    ))
+        # An oblique affine is skipped here (not an error -- the job itself still succeeded;
+        # get_measurements/get_mesh independently reject oblique geometry with a 422 when queried).
+
         job.status = "completed"
         job.progress = 1.0
         job.completed_at = datetime.now(timezone.utc)
@@ -421,6 +464,7 @@ def get_job_result(job_id: str) -> dict:
             "missing_modalities": r.missing_modalities.split(",") if r.missing_modalities else [],
             "voxel_counts": {"TC": r.tc_voxels, "WT": r.wt_voxels, "ET": r.et_voxels},
             "mask_path": r.mask_relative_path,
+            "comparison": json.loads(r.comparison_json) if r.comparison_json else None,
         }
     finally:
         session.close()
@@ -572,6 +616,62 @@ def model_provenance() -> dict:
     return json.loads(manifest_path.read_text())
 
 
+class RegisterExperimentRequest(BaseModel):
+    name: str
+    description: str | None = None
+    results_json_path: str | None = None  # path relative to the project root, e.g. "artifacts/m2b/robustness_baseline_results.json"
+
+
+@app.post("/api/v1/research/experiments")
+def register_experiment(req: RegisterExperimentRequest) -> dict:
+    session = dbmod.get_session()
+    try:
+        experiment = dbmod.Experiment(name=req.name, description=req.description, results_json_path=req.results_json_path)
+        session.add(experiment)
+        session.commit()
+        return {"id": experiment.id, "name": experiment.name, "created_at": experiment.created_at.isoformat()}
+    finally:
+        session.close()
+
+
+@app.get("/api/v1/research/experiments")
+def list_experiments(limit: int = 50, offset: int = 0) -> dict:
+    session = dbmod.get_session()
+    try:
+        total = session.query(dbmod.Experiment).count()
+        rows = (
+            session.query(dbmod.Experiment)
+            .order_by(dbmod.Experiment.created_at.desc())
+            .offset(offset).limit(limit).all()
+        )
+        return {
+            "total": total,
+            "experiments": [
+                {"id": e.id, "name": e.name, "description": e.description, "results_json_path": e.results_json_path, "created_at": e.created_at.isoformat()}
+                for e in rows
+            ],
+        }
+    finally:
+        session.close()
+
+
+@app.get("/api/v1/research/experiments/{experiment_id}/results")
+def get_experiment_results(experiment_id: str) -> dict:
+    session = dbmod.get_session()
+    try:
+        experiment = session.get(dbmod.Experiment, experiment_id)
+        if experiment is None:
+            raise HTTPException(status_code=404, detail=f"experiment {experiment_id} not found")
+        if not experiment.results_json_path:
+            return {"id": experiment.id, "name": experiment.name, "status": "no results_json_path recorded for this experiment"}
+        results_path = PROJECT_ROOT / experiment.results_json_path
+        if not results_path.exists() or not str(results_path.resolve()).startswith(str(PROJECT_ROOT.resolve())):
+            raise HTTPException(status_code=404, detail="recorded results path does not exist or is outside the project root")
+        return {"id": experiment.id, "name": experiment.name, "results": json.loads(results_path.read_text())}
+    finally:
+        session.close()
+
+
 # -------------------------------------------------------------- DASHBOARD ----
 
 @app.get("/api/v1/dashboard")
@@ -588,13 +688,21 @@ def dashboard() -> dict:
             .limit(10)
             .all()
         )
+        total_lesions = session.query(dbmod.Lesion).count()
+        total_experiments = session.query(dbmod.Experiment).count()
+        available_models = int(_checkpoint_available()) + int(is_improved_checkpoint_available())
+        supported_tasks = ["brain_mri_baseline_segmentation"]
+        if is_improved_checkpoint_available():
+            supported_tasks.append("brain_mri_improved_segmentation")
         return {
             "total_studies": total_studies,
             "completed_analyses": completed,
             "pending_analyses": pending,
             "failed_analyses": failed,
-            "available_models": 1 if _checkpoint_available() else 0,
-            "supported_tasks": ["brain_mri_baseline_segmentation"],
+            "available_models": available_models,
+            "supported_tasks": supported_tasks,
+            "research_experiment_count": total_experiments,
+            "total_lesions_detected": total_lesions,
             "recent_activity": [{"job_id": j.id, "status": j.status, "mode": j.mode, "created_at": j.created_at.isoformat()} for j in recent],
         }
     finally:

@@ -254,3 +254,108 @@ def test_db_persistence_across_fresh_connections():
     assert fetched is not None
     assert fetched.name == "persisted patient"
     session2.close()
+
+
+def test_add_missing_columns_migrates_an_old_schema_db_without_losing_rows(tmp_path):
+    """Regression coverage for the real migration this project needed: a
+    column (comparison_json) was added to an existing model after
+    databases already existed on disk (confirmed against the actual
+    pre-existing data/app_storage/oncoscope.db during this session, not
+    just this synthetic case). create_all() alone would silently leave an
+    old database missing the column; this proves _add_missing_columns
+    actually adds it and existing rows survive."""
+    import sqlalchemy
+    from sqlalchemy import create_engine
+
+    db_file = tmp_path / "old_schema.db"
+    engine = create_engine(f"sqlite:///{db_file}")
+    # Build every table EXCEPT the new column, by creating the table with an
+    # older column set directly via raw SQL (simulates "a database created
+    # before comparison_json existed"), then insert one row to prove it survives.
+    with engine.connect() as conn:
+        conn.exec_driver_sql(
+            "CREATE TABLE inference_results ("
+            "id VARCHAR PRIMARY KEY, job_id VARCHAR NOT NULL, mask_relative_path VARCHAR NOT NULL, "
+            "latency_seconds FLOAT, peak_rss_mb FLOAT, device VARCHAR, missing_modalities VARCHAR, "
+            "tc_voxels INTEGER, wt_voxels INTEGER, et_voxels INTEGER, affine_json TEXT)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO inference_results (id, job_id, mask_relative_path) VALUES ('r1', 'j1', 'mask.nii.gz')"
+        )
+        conn.commit()
+    engine.dispose()
+
+    fresh_engine = create_engine(f"sqlite:///{db_file}")
+    dbmod.Base.metadata.create_all(fresh_engine)  # creates the OTHER tables that don't exist yet; leaves inference_results alone (already exists)
+    dbmod._add_missing_columns(fresh_engine)
+
+    inspector = sqlalchemy.inspect(fresh_engine)
+    columns = {c["name"] for c in inspector.get_columns("inference_results")}
+    assert "comparison_json" in columns
+
+    with fresh_engine.connect() as conn:
+        row = conn.exec_driver_sql("SELECT id, job_id, comparison_json FROM inference_results WHERE id='r1'").fetchone()
+    assert row is not None and row[0] == "r1" and row[1] == "j1" and row[2] is None
+    fresh_engine.dispose()
+
+
+def test_register_and_list_experiments():
+    r = client.post("/api/v1/research/experiments", json={
+        "name": "m2b_robustness_pilot", "description": "missing-FLAIR failure measurement",
+        "results_json_path": "artifacts/m2b/robustness_baseline_results.json",
+    })
+    assert r.status_code == 200
+    experiment_id = r.json()["id"]
+
+    listed = client.get("/api/v1/research/experiments").json()
+    assert listed["total"] >= 1
+    assert any(e["id"] == experiment_id for e in listed["experiments"])
+
+
+def test_experiment_results_rejects_path_outside_project_root():
+    r = client.post("/api/v1/research/experiments", json={"name": "malicious", "results_json_path": "../../../etc/passwd"})
+    experiment_id = r.json()["id"]
+    result = client.get(f"/api/v1/research/experiments/{experiment_id}/results")
+    assert result.status_code == 404
+
+
+def test_lesions_are_persisted_after_a_completed_job(monkeypatch):
+    import numpy as np
+    import oncoscope.api.main as main_mod
+    from oncoscope.inference.predict import InferenceResult
+
+    study_id = client.post("/api/v1/studies", json={"name": "lesion persistence test"}).json()["id"]
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    study.files.append(dbmod.StudyFile(modality="4D", relative_path="fake.nii.gz"))
+    session.commit()
+    session.close()
+    client.post(f"/api/v1/studies/{study_id}/validate")
+
+    mask = np.zeros((3, 8, 8, 8), dtype="uint8")
+    mask[1, 2:5, 2:5, 2:5] = 1  # one WT lesion, known shape
+
+    def fake_run_inference(**kwargs):
+        return InferenceResult(
+            probabilities=mask.astype("float32"), binary_masks=mask, affine=np.eye(4),
+            original_shape=mask.shape[1:], present_modalities=["FLAIR", "T1w", "T1gd", "T2w"],
+            missing_modalities=[], latency_seconds=0.01, peak_rss_mb=None, device="cpu",
+        )
+
+    monkeypatch.setattr(main_mod, "run_inference", fake_run_inference)
+    monkeypatch.setattr(main_mod, "_checkpoint_available", lambda: True)
+
+    job_id = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "baseline"}).json()["job_id"]
+    import time as _time
+    for _ in range(20):
+        status = client.get(f"/api/v1/jobs/{job_id}").json()
+        if status["status"] in ("completed", "failed"):
+            break
+        _time.sleep(0.1)
+    assert status["status"] == "completed", status
+
+    session = dbmod.get_session()
+    lesions = session.query(dbmod.Lesion).filter(dbmod.Lesion.job_id == job_id, dbmod.Lesion.region == "WT").all()
+    assert len(lesions) == 1
+    assert lesions[0].voxel_count == 27  # 3x3x3
+    session.close()

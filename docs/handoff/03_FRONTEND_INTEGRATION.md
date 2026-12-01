@@ -1,20 +1,20 @@
-# Frontend Integration Guide (M2-B)
+# Frontend Integration Guide (M2-B / M2-C)
 
 No frontend code was written (out of scope). This maps each planned frontend
 module to the real backend endpoints it would call.
 
 | Frontend module | Backend endpoints |
 |---|---|
-| Dashboard | `GET /api/v1/dashboard` |
+| Dashboard | `GET /api/v1/dashboard` -- now includes `research_experiment_count` and `total_lesions_detected`, both real DB-derived counts |
 | Study management | `POST/GET/DELETE /api/v1/studies`, `POST /api/v1/studies/{id}/upload`, `POST /api/v1/studies/{id}/validate` |
-| New analysis | `POST /api/v1/studies/{id}/jobs`, poll `GET /api/v1/jobs/{id}` |
-| Brain MRI workstation | `GET /api/v1/jobs/{id}/slices/{plane}/{index}`, `GET /api/v1/jobs/{id}/measurements` |
+| New analysis | `POST /api/v1/studies/{id}/jobs` (`mode`: `baseline` always available once a checkpoint is acquired; `improved`/`comparative` become available automatically once `scripts/import_gpu_results.py` has registered a trained checkpoint -- check `GET /api/v1/system/capabilities` first), poll `GET /api/v1/jobs/{id}` |
+| Brain MRI workstation | `GET /api/v1/jobs/{id}/slices/{plane}/{index}`, `GET /api/v1/jobs/{id}/measurements` -- both now return **422** with an explicit reason if the study's affine is oblique/rotated (this project's own data is axis-aligned, so this is a defensive path, not the expected case) |
 | Whole-body PET/CT workstation | `POST /api/v1/whole-body/jobs` -- **will 503 until data/checkpoint acquired; build the "unavailable" state, not a happy path, until this changes** |
-| 3D tumor viewer | `GET /api/v1/jobs/{id}/mesh/{region}` (GLB; load with any glTF loader, e.g. three.js `GLTFLoader`) |
-| Baseline vs improved comparison | `GET /api/v1/research/robustness-results` once Task 3 data exists; `mode=comparative` jobs currently always fail (no improved model) |
-| Robustness laboratory | same `robustness-results` endpoint -- contains per-condition Dice/IoU/HD95/precision/recall/FP/FN |
-| Research analytics | `GET /api/v1/research/model-provenance`, `GET /api/v1/research/robustness-results` |
-| Experiment history | `experiments` DB table exists; no endpoint populates/lists it yet (NOT STARTED) |
+| 3D tumor viewer | `GET /api/v1/jobs/{id}/mesh/{region}` (GLB; load with any glTF loader, e.g. three.js `GLTFLoader`) -- same 422-on-oblique-affine caveat as the workstation endpoints |
+| Baseline vs improved comparison | `mode=comparative` job's `GET /api/v1/jobs/{id}/result` now includes a `comparison` field (baseline vs. improved voxel counts + latency) once an improved checkpoint is imported; until then it fails with an explicit `error_detail`, not a fabricated comparison |
+| Robustness laboratory | `GET /api/v1/research/robustness-results` -- real M2-B measured data (missing-FLAIR/noise/bias-field/resolution conditions), per-condition Dice/IoU/HD95/precision/recall/FP/FN |
+| Research analytics | `GET /api/v1/research/model-provenance`, `GET /api/v1/research/robustness-results`, `GET /api/v1/research/experiments`, `GET /api/v1/research/experiments/{id}/results` |
+| Experiment history | `POST /api/v1/research/experiments` (register), `GET /api/v1/research/experiments` (list, paginated) -- now implemented; a results-producing script (e.g. the Task-3 robustness run) calls the POST once with its output file's path, the frontend lists/reads from there |
 | Export center | `GET /api/v1/jobs/{id}/export/{nifti,json}` |
 | System settings | `GET /api/v1/system/capabilities`, `GET /api/v1/system/device` |
 

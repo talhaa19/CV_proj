@@ -6,6 +6,7 @@
 | M1 | Real data acquisition (budget-capped), integrity validation, splits, backend skeleton, Colab prep | **VERIFIED complete** (2026-11-27) | `docs/milestones/M1_gate_report.md` (to be added if requested) |
 | M2-A | GPU pilot prep: faithful-baseline audit, CPU QA, Colab execution package, compute-feasibility benchmark design, autoPET prep | Prep complete, GPU execution itself still pending (external, needs the user to run Colab) | `docs/milestones/M2A_GPU_PILOT.md` |
 | M2-B | CPU-first backend completion: pretrained checkpoint acquisition, real CPU inference, bounded robustness experiments, distillation scaffold, full FastAPI backend + DB + mesh + exports, live e2e test | **Closed** (2026-12-01) | `docs/handoff/05_VERIFICATION_REPORT.md` |
+| M2-C | GPU execution package (2-3GB subset + three-arm distillation notebook + instructions), remaining CPU backend items (lesion/experiment persistence, improved-mode switch-on-import, oblique-affine fix), self-contained Colab handoff | **Closed, GPU execution itself still pending** (2026-12-01) | `docs/handoff/SESSION_REPORT_m2c_gpu_package.md` |
 
 ## M2-B closure evidence (VERIFIED, not claimed)
 
