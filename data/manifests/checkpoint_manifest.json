@@ -1,0 +1,26 @@
+{
+  "monai_brats_mri_segmentation": {
+    "source": "https://huggingface.co/MONAI/brats_mri_segmentation",
+    "commit": "370f7f9d062745fbac445e7fe6d6616d35df04ec",
+    "file": "data/checkpoints/monai_brats_mri_segmentation/model.pt",
+    "size_bytes": 18840620,
+    "sha256": "860ccb3f1c21c99d0410ad8a1ac4ef6b8fab60cec0a503b0ba42675741a750ae",
+    "license": "Apache-2.0",
+    "architecture": "plain SegResNet (non-VAE), MONAI bundle train.json config",
+    "classification": "pretrained_reference_model",
+    "not_a_reproduction_of": "Myronenko 2018 VAE-regularized method (see docs/research/myronenko_2018_segresnet_vae.md)",
+    "input_modality_order": ["T1c", "T1", "T2", "FLAIR"],
+    "output_label_order": ["Tumor core (TC)", "Whole tumor (WT)", "Enhancing tumor (ET)"],
+    "state_dict_load": "strict, zero missing, zero unexpected keys (tests/test_checkpoint_compat.py)",
+    "training_data_overlap_with_project_splits": "unresolved -- see docs/research/checkpoint_acquisition_m2b.md; treat val/test inference as overlap-uncertain, not independent generalization evidence",
+    "acquired": "2026-12-01"
+  },
+  "m3ae": {
+    "source": "https://github.com/ccarliu/m3ae",
+    "status": "BLOCKED -- no downloadable checkpoint artifact in repo, code/training scripts only"
+  },
+  "autopet_baseline": {
+    "source": "https://github.com/lab-midas/autoPET",
+    "status": "BLOCKED -- no downloadable checkpoint artifact in repo, code/training scripts only"
+  }
+}
