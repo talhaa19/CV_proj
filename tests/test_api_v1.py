@@ -141,6 +141,44 @@ def test_capabilities_endpoint_honest_about_missing_improved_model():
     assert body["clinically_validated"] is False
 
 
+def test_submit_job_success_path_returns_queued(monkeypatch):
+    """Regression test for a real bug: submit_job referenced a removed
+    module-level set (_in_flight_job_ids) and crashed with a 500 on every
+    successful submission -- caught only by the live e2e HTTP script
+    because no existing test exercised this exact success path. Stubs
+    run_inference so this stays fast and spends no real inference budget;
+    the bug was in submit_job itself, before the background thread (running
+    the stub) even starts."""
+    import time
+
+    import oncoscope.api.main as main_mod
+
+    def fake_run_inference(checkpoint_path, **kwargs):
+        raise RuntimeError("stubbed -- this test is not exercising real inference")
+
+    monkeypatch.setattr(main_mod, "run_inference", fake_run_inference)
+
+    r = client.post("/api/v1/studies", json={"name": "job submit test"})
+    study_id = r.json()["id"]
+    files = {"file": ("scan.nii.gz", b"fake 4d content", "application/gzip")}
+    client.post(f"/api/v1/studies/{study_id}/upload?modality=4D", files=files)
+    client.post(f"/api/v1/studies/{study_id}/validate")
+
+    r2 = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "baseline"})
+    assert r2.status_code == 200, r2.text
+    body = r2.json()
+    assert body["status"] == "queued"
+    job_id = body["job_id"]
+
+    for _ in range(20):
+        r3 = client.get(f"/api/v1/jobs/{job_id}")
+        if r3.json()["status"] != "queued":
+            break
+        time.sleep(0.05)
+    assert r3.json()["status"] == "failed"
+    assert "stubbed" in r3.json()["error_detail"]
+
+
 def test_job_submission_requires_validated_study():
     r = client.post("/api/v1/studies", json={"name": "not yet validated"})
     study_id = r.json()["id"]
@@ -160,6 +198,33 @@ def test_restart_recovery_marks_orphaned_running_jobs_failed():
     session.add(study)
     session.commit()
     job = dbmod.InferenceJob(study_id=study.id, mode="baseline", status="running", progress=0.5)
+    session.add(job)
+    session.commit()
+    job_id = job.id
+    session.close()
+
+    _recover_interrupted_jobs()
+
+    session2 = dbmod.get_session()
+    recovered = session2.get(dbmod.InferenceJob, job_id)
+    assert recovered.status == "failed"
+    assert "interrupted" in recovered.error_detail
+    session2.close()
+
+
+def test_restart_recovery_marks_orphaned_queued_jobs_failed():
+    """Regression test for a real case hit in this session: submit_job
+    committed the job row (status='queued') and then crashed before
+    threading.Thread(...).start() ran -- the job was queued forever with
+    no thread ever going to process it. The recovery sweep must catch
+    'queued' orphans too, not just 'running' ones."""
+    from oncoscope.api.main import _recover_interrupted_jobs
+
+    session = dbmod.get_session()
+    study = dbmod.Study(name="queued crash test", status="validated")
+    session.add(study)
+    session.commit()
+    job = dbmod.InferenceJob(study_id=study.id, mode="baseline", status="queued")
     session.add(job)
     session.commit()
     job_id = job.id

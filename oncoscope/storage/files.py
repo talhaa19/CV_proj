@@ -6,7 +6,6 @@ from pathlib import Path
 from oncoscope.storage.db import storage_root
 
 MAX_UPLOAD_BYTES = 500 * 1024 * 1024  # 500MB; MSD 4D volumes run ~25-30MB uncompressed-ish gz
-ALLOWED_SUFFIXES = {".nii", ".gz"}
 
 
 class UploadTooLargeError(ValueError):

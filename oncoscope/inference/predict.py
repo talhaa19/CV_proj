@@ -19,7 +19,7 @@ import nibabel as nib
 import numpy as np
 import torch
 from monai.inferers import SlidingWindowInferer
-from monai.transforms import NormalizeIntensity, Orientation, Spacing
+from monai.transforms import NormalizeIntensity
 
 from oncoscope.models.baseline.segresnet_reference import build_reference_segresnet
 from oncoscope.preprocessing.transforms import MONAI_BUNDLE_MODALITY_ORDER, MSD_BRAIN_MODALITY_ORDER

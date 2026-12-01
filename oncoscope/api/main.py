@@ -46,17 +46,30 @@ async def _lifespan(app: FastAPI):
 
 
 def _recover_interrupted_jobs() -> None:
-    """A job left in status 'running' at startup means the previous process
-    died mid-inference (killed, crashed, machine restart) -- it did not
-    finish and will never update itself again. Mark it failed rather than
-    leaving it stuck 'running' forever with no real work happening."""
+    """Two distinct orphan cases, both meaning "no thread is ever going to
+    update this job again," found by actually restarting the server during
+    this session's own testing (not hypothetical):
+    - 'running': the previous process died mid-inference (killed, crashed).
+    - 'queued': the job row was committed but the request handler crashed
+      (or the process died) before reaching threading.Thread(...).start() --
+      observed for real in this session when a now-fixed bug raised
+      NameError inside submit_job's lock, after the commit but before the
+      thread was started.
+    Either way, mark it failed with a reason that distinguishes the two,
+    rather than leaving it stuck forever with no real work happening."""
     session = dbmod.get_session()
     try:
-        orphaned = session.query(dbmod.InferenceJob).filter(dbmod.InferenceJob.status == "running").all()
-        for job in orphaned:
+        orphaned_running = session.query(dbmod.InferenceJob).filter(dbmod.InferenceJob.status == "running").all()
+        for job in orphaned_running:
             job.status = "failed"
             job.error_detail = "interrupted: server restarted while this job was running"
-        if orphaned:
+
+        orphaned_queued = session.query(dbmod.InferenceJob).filter(dbmod.InferenceJob.status == "queued").all()
+        for job in orphaned_queued:
+            job.status = "failed"
+            job.error_detail = "interrupted: job was queued but never started before the server restarted"
+
+        if orphaned_running or orphaned_queued:
             session.commit()
     finally:
         session.close()
@@ -362,7 +375,6 @@ def submit_job(study_id: str, req: SubmitJobRequest) -> dict:
             job = dbmod.InferenceJob(study_id=study_id, mode=req.mode)
             session.add(job)
             session.commit()
-            _in_flight_job_ids.add(job.id)
 
         thread = threading.Thread(target=_run_job, args=(job.id,), daemon=True)
         thread.start()
