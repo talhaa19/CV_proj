@@ -34,3 +34,6 @@ credentials.json
 .DS_Store
 Thumbs.db
 *.log
+
+# runtime app DB/uploads -- not research provenance, regenerable
+data/app_storage/

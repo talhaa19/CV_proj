@@ -1,0 +1,158 @@
+"""API tests for the versioned v1 backend: studies, negative paths, DB
+persistence. Uses an isolated sqlite DB + storage root per test session so
+this never touches the real data/app_storage/ the backend uses when run for
+real. Does NOT exercise real model inference (that's tests/test_inference_pipeline.py
+and the live e2e script) -- keeps this file fast and network/model-free.
+"""
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+
+import pytest
+
+TMP_ROOT = Path(tempfile.mkdtemp(prefix="oncoscope_test_"))
+os.environ["ONCOSCOPE_DB_PATH"] = str(TMP_ROOT / "test.db")
+os.environ["ONCOSCOPE_STORAGE_ROOT"] = str(TMP_ROOT / "storage")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from oncoscope.api.main import app  # noqa: E402
+from oncoscope.storage import db as dbmod  # noqa: E402
+
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_db():
+    dbmod.init_db()
+    yield
+
+
+def test_create_and_get_study():
+    r = client.post("/api/v1/studies", json={"name": "test patient"})
+    assert r.status_code == 200
+    study_id = r.json()["id"]
+
+    r2 = client.get(f"/api/v1/studies/{study_id}")
+    assert r2.status_code == 200
+    assert r2.json()["name"] == "test patient"
+    assert r2.json()["files"] == []
+
+
+def test_get_nonexistent_study_returns_404():
+    r = client.get("/api/v1/studies/does-not-exist")
+    assert r.status_code == 404
+
+
+def test_list_studies_pagination():
+    for i in range(3):
+        client.post("/api/v1/studies", json={"name": f"p{i}"})
+    r = client.get("/api/v1/studies?limit=2&offset=0")
+    assert r.status_code == 200
+    assert len(r.json()["items"]) <= 2
+    assert r.json()["total"] >= 3
+
+
+def test_delete_study():
+    r = client.post("/api/v1/studies", json={"name": "to delete"})
+    study_id = r.json()["id"]
+    r2 = client.delete(f"/api/v1/studies/{study_id}")
+    assert r2.status_code == 200
+    r3 = client.get(f"/api/v1/studies/{study_id}")
+    assert r3.status_code == 404
+
+
+def test_upload_path_traversal_rejected():
+    r = client.post("/api/v1/studies", json={"name": "attack target"})
+    study_id = r.json()["id"]
+    files = {"file": ("../../evil.nii.gz", b"fake content", "application/gzip")}
+    r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality=FLAIR", files=files)
+    assert r2.status_code == 400
+
+
+def test_upload_unsupported_extension_rejected():
+    r = client.post("/api/v1/studies", json={"name": "bad ext"})
+    study_id = r.json()["id"]
+    files = {"file": ("scan.exe", b"fake content", "application/octet-stream")}
+    r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality=FLAIR", files=files)
+    assert r2.status_code == 400
+
+
+def test_upload_oversized_rejected(monkeypatch):
+    import oncoscope.storage.files as filesmod
+
+    monkeypatch.setattr(filesmod, "MAX_UPLOAD_BYTES", 10)
+    r = client.post("/api/v1/studies", json={"name": "too big"})
+    study_id = r.json()["id"]
+    files = {"file": ("scan.nii.gz", b"0123456789ABCDEF", "application/gzip")}
+    r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality=FLAIR", files=files)
+    assert r2.status_code == 413
+
+
+def test_upload_invalid_modality_rejected():
+    r = client.post("/api/v1/studies", json={"name": "bad modality"})
+    study_id = r.json()["id"]
+    files = {"file": ("scan.nii.gz", b"data", "application/gzip")}
+    r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality=NOT_A_MODALITY", files=files)
+    assert r2.status_code == 400
+
+
+def test_validate_reports_missing_modalities():
+    r = client.post("/api/v1/studies", json={"name": "incomplete"})
+    study_id = r.json()["id"]
+    files = {"file": ("scan.nii.gz", b"data", "application/gzip")}
+    client.post(f"/api/v1/studies/{study_id}/upload?modality=FLAIR", files=files)
+    r2 = client.post(f"/api/v1/studies/{study_id}/validate")
+    assert r2.status_code == 200
+    body = r2.json()
+    assert body["status"] == "invalid"
+    assert set(body["missing_modalities"]) == {"T1w", "T1gd", "T2w"}
+
+
+def test_out_of_range_slice_index_rejected():
+    r = client.get("/api/v1/jobs/nonexistent-job/slices/axial/0")
+    assert r.status_code == 404  # job doesn't exist before range is even checked
+
+
+def test_invalid_plane_rejected():
+    r = client.get("/api/v1/jobs/whatever/slices/not-a-plane/0")
+    assert r.status_code == 400
+
+
+def test_job_not_found_404():
+    r = client.get("/api/v1/jobs/nonexistent-job")
+    assert r.status_code == 404
+
+
+def test_whole_body_endpoint_reports_unavailable_not_fake_success():
+    r = client.post("/api/v1/whole-body/jobs")
+    assert r.status_code == 503
+    assert r.json()["status"] == "unavailable"
+
+
+def test_capabilities_endpoint_honest_about_missing_improved_model():
+    r = client.get("/api/v1/system/capabilities")
+    assert r.status_code == 200
+    body = r.json()
+    assert "unavailable" in body["brain_mri_improved_inference"]
+    assert "unavailable" in body["whole_body_pet_ct_inference"]
+    assert body["clinically_validated"] is False
+
+
+def test_db_persistence_across_fresh_connections():
+    """Simulates a restart: write via one session, read via a brand-new one."""
+    session1 = dbmod.get_session()
+    study = dbmod.Study(name="persisted patient")
+    session1.add(study)
+    session1.commit()
+    study_id = study.id
+    session1.close()
+
+    # brand new session object, same underlying sqlite file
+    session2 = dbmod.get_session()
+    fetched = session2.get(dbmod.Study, study_id)
+    assert fetched is not None
+    assert fetched.name == "persisted patient"
+    session2.close()

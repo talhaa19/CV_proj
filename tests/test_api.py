@@ -18,8 +18,13 @@ def test_model_registry():
     r = client.get("/model-registry")
     assert r.status_code == 200
     body = r.json()
-    assert body["trained_models"] == []
+    # M2-B acquired a pretrained reference checkpoint (see
+    # docs/research/checkpoint_acquisition_m2b.md) -- trained_models is no
+    # longer always empty, but it must never contain a faithful-VAE claim.
     assert "Myronenko" in body["baseline_reference"]
+    assert "VAE regularization NOT reproduced" in body["baseline_reference"]
+    for m in body["trained_models"]:
+        assert m["classification"] == "pretrained_reference_model"
 
 
 def test_dataset_summary_handles_missing_manifest():
