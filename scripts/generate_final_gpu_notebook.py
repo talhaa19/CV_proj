@@ -440,15 +440,19 @@ these numbers are computed exactly the same way as the baseline findings
 they are being compared against.
 """)
 code("""\
+from scripts.run_m2b_robustness_experiments import missing_modality_paths, load_label
 from oncoscope.evaluation.metrics import per_region_voxel_metrics
-from oncoscope.models.improved.distillation import student_only_inference
-from oncoscope.inference.predict import run_inference  # Arm A (baseline) real inference, already verified in M2-B
+from oncoscope.evaluation.tumor_analytics import spacing_from_affine
+from oncoscope.inference.predict import run_inference
 
 CONDITIONS = ['complete', 'missing_FLAIR']  # extend with the other M2-B conditions (noise/bias_field/etc.) if budget allows
+IMAGES_DIR = PROJECT_ROOT / 'data/raw/msd_task01/Task01_BrainTumour/imagesTr'
+VAL_CORRUPT_DIR = RESULTS_OUT_DIR / 'val_corrupted_inputs'
+VAL_CORRUPT_DIR.mkdir(parents=True, exist_ok=True)
 
 def evaluate_arm(model_fn, patient_ids, label):
     rows = []
-    for pid in val_patient_ids:
+    for pid in patient_ids:
         # model_fn(pid, condition) -> (binary_masks: np.ndarray[3,...], gt_multichannel: np.ndarray[3,...], voxel_volume_mm3: float)
         for condition in CONDITIONS:
             binary_masks, gt, voxel_vol = model_fn(pid, condition)
@@ -457,20 +461,30 @@ def evaluate_arm(model_fn, patient_ids, label):
             rows.append(row)
     return rows
 
-# NOTE: wiring model_fn for each arm (loading the val patient's NIfTI, applying the condition's
-# corruption/missing-modality mask, running the arm's model, converting to the WT/TC/ET binary
-# convention) reuses the exact per-patient loading/corruption code already in
-# scripts/run_m2b_robustness_experiments.py (inside the extracted package) -- call that script's
-# own helpers (corrupt_gaussian_noise, missing_modality_paths, etc.) rather than re-deriving them
-# here. This cell is left as the integration point rather than a full re-implementation, since
-# the per-arm model-loading differs (Arm A: run_inference with the baseline checkpoint; Arm B/C:
-# student_only_inference with the trained student weights) but the corruption/loading plumbing
-# is identical across all three and already written.
+def _make_model_fn(checkpoint_path=None, model=None):
+    # Exactly one of checkpoint_path (Arm A: the frozen pretrained baseline) or model (Arm B/C:
+    # a trained student's own `.model`) is given -- run_inference enforces exactly-one-of and
+    # routes both through the identical sliding-window/geometry-restoration pipeline, so Arms
+    # A/B/C are evaluated with no second, possibly-diverging inference path (see
+    # oncoscope/inference/predict.py's `model=` parameter, added specifically for this).
+    def model_fn(patient_id, condition):
+        image_path = IMAGES_DIR / f'{patient_id}.nii.gz'
+        drop = [] if condition == 'complete' else [condition.removeprefix('missing_')]
+        modality_paths = missing_modality_paths(image_path, drop, VAL_CORRUPT_DIR)
+        result = run_inference(modality_paths=modality_paths, checkpoint_path=checkpoint_path, model=model)
+        gt = load_label(patient_id)
+        sx, sy, sz = spacing_from_affine(result.affine)
+        return result.binary_masks, gt, float(sx * sy * sz)
+    return model_fn
 
-print('Wire evaluate_arm(...) for arms A/B/C here using the imports above, then:')
-print(\"rows_a = evaluate_arm(arm_a_model_fn, val_patient_ids, 'baseline')\")
-print(\"rows_b = evaluate_arm(arm_b_model_fn, val_patient_ids, 'control_student')\")
-print(\"rows_c = evaluate_arm(arm_c_model_fn, val_patient_ids, 'distilled_student')\")
+arm_a_model_fn = _make_model_fn(checkpoint_path=CHECKPOINT_PATH)
+arm_b_model_fn = _make_model_fn(model=student_b.model)
+arm_c_model_fn = _make_model_fn(model=student_c.model)
+
+rows_a = evaluate_arm(arm_a_model_fn, val_patient_ids, 'baseline')
+rows_b = evaluate_arm(arm_b_model_fn, val_patient_ids, 'control_student')
+rows_c = evaluate_arm(arm_c_model_fn, val_patient_ids, 'distilled_student')
+print(f"Arm A: {len(rows_a)} rows | Arm B: {len(rows_b)} rows | Arm C: {len(rows_c)} rows")
 """)
 
 md("## Step 16 -- Confirm resumable checkpoints are saved to Drive")

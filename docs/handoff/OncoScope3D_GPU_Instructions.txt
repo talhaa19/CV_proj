@@ -2,8 +2,10 @@ OncoScope 3D -- GPU Execution Instructions (M2-C)
 ==================================================
 
 WHAT YOU HAVE
-  1. OncoScope3D_Final_GPU_Package.zip   (2,655,922,122 bytes / 2.656 GB)
-     SHA-256: c6ab8c206865bfc8b3541d74f3916de7bfd149a3a3c6c1ed809dff17c91dfce4
+  1. OncoScope3D_Final_GPU_Package.zip   (2,655,936,881 bytes / 2.656 GB)
+     SHA-256: 370607c5001b2cf02212c70ebc8a449297db3e5637c6a6ae8c40b9aa03eb6584
+     (rebuilt once after the first version, to fold in the Step-15 wiring fix
+     below -- same patient selection, same split, just the corrected notebook)
   2. OncoScope3D_Final_GPU_Training.ipynb
   3. This file.
 
@@ -68,19 +70,25 @@ STEP-BY-STEP: RUNNING THE NOTEBOOK
   session, which has no GPU. The first real numbers appear only once you
   run this for real.
 
-WIRING STEP 15 (COMPARISON) -- ONE THING YOU WILL NEED TO FINISH BY HAND
-  Step 15's cell defines `evaluate_arm(...)` but leaves the three per-arm
-  `model_fn` callables (`arm_a_model_fn`/`arm_b_model_fn`/`arm_c_model_fn`)
-  for you to wire, because the corruption/loading plumbing they need
-  already exists verbatim in scripts/run_m2b_robustness_experiments.py
-  (inside the zip) and re-deriving it in the notebook would just be a
-  second, possibly-diverging copy. Import that script's `missing_modality_paths`,
-  `corrupt_gaussian_noise`, etc. helpers and call `run_inference(model=student_b.model, ...)`
-  / `run_inference(model=student_c.model, ...)` / `run_inference(checkpoint_path=CHECKPOINT_PATH, ...)`
-  for arms B/C/A respectively (the `model=` parameter was added specifically
-  for this -- see oncoscope/inference/predict.py). This is the one
-  deliberately-left integration point in an otherwise fully executable
-  notebook; everything else runs as-is.
+STEP 15 (COMPARISON) -- NOW FULLY WIRED (fixed after the first delivered version
+of this package left it as a manual integration point; see
+docs/handoff/SESSION_REPORT_m2c_wiring_fix.md for the full record)
+  Step 15 defines all three per-arm `model_fn` callables itself, reusing
+  `missing_modality_paths`/`load_label` from scripts/run_m2b_robustness_experiments.py
+  (inside the zip) rather than a second, possibly-diverging copy, and routes
+  Arm A/B/C through the identical `run_inference(...)` sliding-window/geometry
+  pipeline (`checkpoint_path=` for Arm A, `model=student_b.model` /
+  `model=student_c.model` for B/C). No manual wiring is needed -- running the
+  notebook top to bottom is sufficient.
+  While closing this, a real bug was found and fixed: `evaluate_arm`'s loop
+  read a hardcoded `val_patient_ids` instead of its own `patient_ids`
+  parameter, which would have made Step 18's held-out TEST evaluation
+  silently re-run on the VAL set instead -- exactly the kind of leakage this
+  project's own frozen-split discipline exists to prevent. Verified fixed:
+  a real CPU dry-run of the corrected Arm-A wiring against the actual
+  checkpoint and BRATS_004 reproduced the exact already-published M2-B
+  numbers (complete: WT Dice 0.9186, missing_FLAIR: WT Dice 0.6417) through
+  the new code path.
 
 RECOVERY IF COLAB DISCONNECTS
   Just re-run the notebook top to bottom (Runtime > Run all) after
