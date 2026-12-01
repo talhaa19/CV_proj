@@ -4,15 +4,22 @@ Group G-18 (assigned topic: Tumor Detection). Multimodal brain MRI + whole-body 
 
 ## Status
 
-See [`docs/milestones/`](docs/milestones/) for gate reports. Currently: M2-B
-(CPU-first backend completion cycle) closed -- a real pretrained checkpoint
-acquired, a real CPU inference pipeline, a versioned FastAPI backend with
-SQLite persistence, 3D mesh export, measured baseline robustness/failure
-results, and a live end-to-end HTTP workflow test, all verified this cycle.
-94 tests passing as of commit `258f79e`. GPU training (faithful VAE
-reproduction, real feature-distillation training) remains deferred to a
-future Colab GPU cycle -- see [`docs/handoff/06_REMAINING_BLOCKERS.md`](docs/handoff/06_REMAINING_BLOCKERS.md).
-Full session report: [`docs/handoff/05_VERIFICATION_REPORT.md`](docs/handoff/05_VERIFICATION_REPORT.md).
+See [`docs/milestones/`](docs/milestones/) for gate reports. Currently: M2-C
+closed -- on top of M2-B's backend (real pretrained checkpoint, real CPU
+inference, versioned FastAPI + SQLite, 3D mesh export, measured baseline
+robustness results, live e2e HTTP test), this cycle added: a self-contained
+2.656GB GPU execution package + a fully-wired three-arm (baseline/control-
+student/distilled-student) Colab training notebook, a model-import
+mechanism so `improved`/`comparative` inference modes switch on
+automatically once a trained checkpoint lands, lesion/experiment DB
+persistence, and a real spacing/oblique-affine bug fix. GPU training itself
+(real feature-distillation training) is still deferred -- it requires you
+to actually run the notebook on a Colab GPU; see
+[`docs/handoff/06_REMAINING_BLOCKERS.md`](docs/handoff/06_REMAINING_BLOCKERS.md)
+and [`docs/handoff/OncoScope3D_GPU_Instructions.txt`](docs/handoff/OncoScope3D_GPU_Instructions.txt).
+Full session reports:
+[`docs/handoff/05_VERIFICATION_REPORT.md`](docs/handoff/05_VERIFICATION_REPORT.md) (M2-B),
+[`docs/handoff/SESSION_REPORT_m2c_gpu_package.md`](docs/handoff/SESSION_REPORT_m2c_gpu_package.md) (M2-C).
 
 ### Running the backend
 

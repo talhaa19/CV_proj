@@ -1,0 +1,120 @@
+OncoScope 3D -- GPU Execution Instructions (M2-C)
+==================================================
+
+WHAT YOU HAVE
+  1. OncoScope3D_Final_GPU_Package.zip   (2,655,922,122 bytes / 2.656 GB)
+     SHA-256: c6ab8c206865bfc8b3541d74f3916de7bfd149a3a3c6c1ed809dff17c91dfce4
+  2. OncoScope3D_Final_GPU_Training.ipynb
+  3. This file.
+
+All three were saved to C:\Users\Administrator\Desktop\ in this session.
+NOTE: that Desktop folder did not exist before this session (it was created
+for this purpose) -- this looks like a shared/remote machine, not
+necessarily the physical computer you are reading this on. If you cannot
+find these files on your own desktop, they are on whichever machine this
+Claude Code session actually ran on; retrieve them from there.
+
+WHAT'S INSIDE THE ZIP (verified -- see docs/handoff/SESSION_REPORT_m2c_gpu_package.md
+for the full evidence trail)
+  - 72 val + 73 test patients (ALL of each, the complete frozen split) +
+    123 of 339 train patients (a seeded, stratified-by-tumor-volume subset,
+    chosen to fit the 2-3GB budget -- documented in
+    data/manifests/m2c_gpu_package_subset_manifest.json inside the zip).
+  - The pretrained MONAI SegResNet checkpoint (Apache-2.0,
+    SHA-256 860ccb3f1c21c99d0410ad8a1ac4ef6b8fab60cec0a503b0ba42675741a750ae).
+  - Complete oncoscope/ source, configs, docs, scripts, the frozen manifests,
+    the M2-B robustness results, and this training notebook's own copy.
+  - dataset.json (carries the CC-BY-SA 4.0 license for the MSD data).
+
+STEP-BY-STEP: RUNNING THE NOTEBOOK
+  1. Go to https://colab.research.google.com and upload
+     OncoScope3D_Final_GPU_Training.ipynb (File > Upload notebook).
+  2. Runtime > Change runtime type > T4 GPU > Save.
+  3. Upload OncoScope3D_Final_GPU_Package.zip to your Google Drive, either
+     at "My Drive" (the root) or "My Drive/OncoScope3D/" -- the notebook's
+     Step 3 searches both locations automatically, no path editing needed.
+     This upload is the slow part (2.656 GB over your own connection);
+     everything after is fast once it's on Drive.
+  4. Runtime > Run all. The notebook will, in order:
+       - confirm a GPU is actually allocated (fails loudly if not)
+       - mount your Drive
+       - find and verify the zip (integrity + its own recorded hashes)
+       - extract it inside the Colab VM (not onto your Drive)
+       - install MONAI/nibabel/etc (torch itself is left as Colab's own
+         preinstalled CUDA build)
+       - verify the frozen split hash and a sample of file hashes
+       - verify the checkpoint hash and that it strictly loads
+       - profile three patch sizes on this actual GPU and pick one
+       - run a short smoke test on one real patient before spending budget
+       - train the control student (Arm B: augmentation, no distillation)
+         and the distilled student (Arm C: same augmentation + distillation),
+         each against an adjustable ~1.25-hour budget (edit
+         GPU_HOURS_BUDGET_B / GPU_HOURS_BUDGET_C in Steps 13/14 if you want
+         a different split of the ~2-3 total hours)
+       - compare Arms A (baseline) / B / C on val patients
+       - save checkpoints to your Drive continuously (survives a Colab
+         disconnect -- see RECOVERY below)
+       - export real CSV/JSON results and a comparison figure
+       - (only if you explicitly set FREEZE_CONFIRMED=True in Step 18,
+         AFTER you're done iterating) run the one-time held-out test
+         evaluation
+       - package everything trained/measured into
+         OncoScope3D_GPU_Results.zip on your Drive
+
+  WHAT THIS NOTEBOOK HAS NOT YET PROVEN (said plainly, not hidden): every
+  throughput number, VRAM measurement, and training-convergence outcome in
+  it is UNVERIFIED until you actually run it -- it was written and
+  correctness-tested on CPU with tiny synthetic patches in the authoring
+  session, which has no GPU. The first real numbers appear only once you
+  run this for real.
+
+WIRING STEP 15 (COMPARISON) -- ONE THING YOU WILL NEED TO FINISH BY HAND
+  Step 15's cell defines `evaluate_arm(...)` but leaves the three per-arm
+  `model_fn` callables (`arm_a_model_fn`/`arm_b_model_fn`/`arm_c_model_fn`)
+  for you to wire, because the corruption/loading plumbing they need
+  already exists verbatim in scripts/run_m2b_robustness_experiments.py
+  (inside the zip) and re-deriving it in the notebook would just be a
+  second, possibly-diverging copy. Import that script's `missing_modality_paths`,
+  `corrupt_gaussian_noise`, etc. helpers and call `run_inference(model=student_b.model, ...)`
+  / `run_inference(model=student_c.model, ...)` / `run_inference(checkpoint_path=CHECKPOINT_PATH, ...)`
+  for arms B/C/A respectively (the `model=` parameter was added specifically
+  for this -- see oncoscope/inference/predict.py). This is the one
+  deliberately-left integration point in an otherwise fully executable
+  notebook; everything else runs as-is.
+
+RECOVERY IF COLAB DISCONNECTS
+  Just re-run the notebook top to bottom (Runtime > Run all) after
+  reconnecting. Steps 13/14 check for an existing checkpoint at
+  /content/drive/MyDrive/OncoScope3D/m2c_checkpoints/{run_id}_last.pt before
+  training and resume from it automatically (epoch, optimizer, scheduler,
+  AMP scaler, and RNG state are all restored) -- it will NOT restart
+  finished training from scratch. If a save was interrupted mid-write, the
+  checkpoint file itself is never left corrupted (atomic temp-file-then-
+  rename), so the worst case is losing only the steps since the last
+  completed save, not the whole run.
+
+BRINGING RESULTS BACK TO THE LOCAL BACKEND
+  1. Download OncoScope3D_GPU_Results.zip from your Drive
+     (My Drive/OncoScope3D/OncoScope3D_GPU_Results.zip).
+  2. From the project root on your local machine:
+       .venv\Scripts\python.exe scripts\import_gpu_results.py path\to\OncoScope3D_GPU_Results.zip
+  3. That's it -- no other code change needed. The script verifies the
+     checkpoint strictly loads into the baseline architecture, registers it,
+     and from that point on:
+       - GET /api/v1/system/capabilities reports brain_mri_improved_inference
+         as "available"
+       - POST /api/v1/studies/{id}/jobs with {"mode": "improved"} or
+         {"mode": "comparative"} actually runs (previously always failed
+         with an explicit "no checkpoint" reason)
+       - GET /api/v1/research/model-provenance includes the imported
+         model's real training provenance (seed, patch size, split hash)
+
+IF YOU WANT THE FULL 484-PATIENT DATASET INSTEAD
+  A separate ~4.7GB package with ALL 484 labeled patients (no subsetting)
+  already exists: D:\Projects\TZ_CV_Proj_2\oncoscope3d_drive_training_package.zip,
+  paired with D:\Projects\TZ_CV_Proj_2\OncoScope3D_Drive_Training.ipynb. Use
+  that instead of the 2-3GB package if your Drive storage and upload time
+  allow it and you want every train patient available, not just the 123
+  included here. The two packages' experiment code is otherwise compatible
+  (same oncoscope/ source) -- this one trades dataset completeness for a
+  faster upload.

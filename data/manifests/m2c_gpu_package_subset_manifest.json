@@ -1,0 +1,2124 @@
+{
+  "parent_split_hash": "e0a597e6fb715d34ac3a288ebef16f48eb8bcaeaf7158f5f4b3dbcaa7997de7f",
+  "note": "This subset NEVER redefines train/val/test membership -- it only chooses which `train` patients are physically included in this one 2-3GB package. val and test are always included in full. See docs/handoff/ for the scientific results this package exists to extend (missing-FLAIR / Gaussian-noise findings).",
+  "dataset_license": "CC-BY-SA 4.0 (see dataset.json 'licence' field, included in this package)",
+  "val": [
+    {
+      "patient_id": "BRATS_004",
+      "split": "val",
+      "bytes": 9068207,
+      "sha256_image": "9cd5f587a60833ed752824d7c5bcbdca33eeaca2ec68851f9934744848bdae91",
+      "sha256_label": "992a3f2262e368729962ab0ca5bcc17224932f11594a59996996bbdcfba35ba7"
+    },
+    {
+      "patient_id": "BRATS_006",
+      "split": "val",
+      "bytes": 10156931,
+      "sha256_image": "2163ed9a007e2aa8a9db3829728f004526d808451f20e92915b681fea956e542",
+      "sha256_label": "60d4af4ec5fed10cf28a7bd6eae60154e5cb1eb754ab1c048dc741f54d69dc56"
+    },
+    {
+      "patient_id": "BRATS_007",
+      "split": "val",
+      "bytes": 11457862,
+      "sha256_image": "fcc55f808337dce12264e76adf84b4bef2bd3374726433bc69607cbdc09e9ba3",
+      "sha256_label": "ca44299002b1fc32c277c5a27d2112ef00d6a80bb08af59a994be3e51c98fb7a"
+    },
+    {
+      "patient_id": "BRATS_014",
+      "split": "val",
+      "bytes": 11649652,
+      "sha256_image": "840260365eb0ca4ae193b9500894cb66c7d5473162060bd5194940195db16822",
+      "sha256_label": "996aae663e2517ed4c5b8113db1132d6db85acd41242f5dcfeba06d228b12f5c"
+    },
+    {
+      "patient_id": "BRATS_021",
+      "split": "val",
+      "bytes": 8453634,
+      "sha256_image": "c927246de9549fb381da0c6798cd66dce9477193725675f560443d54a18ffc15",
+      "sha256_label": "48a550e2c88452cf31914d7ffa296ff81804bbe6a9240fe1d2fd8837b6f3c674"
+    },
+    {
+      "patient_id": "BRATS_028",
+      "split": "val",
+      "bytes": 8077776,
+      "sha256_image": "85947bb70c1924e0aad9f8149ea3a434672560e450b3f25f2a786b477285c5ad",
+      "sha256_label": "54ca090ce4dc6c1735f6b6ec1353fba6d7be56f37d665829453ca3396a332bbb"
+    },
+    {
+      "patient_id": "BRATS_030",
+      "split": "val",
+      "bytes": 8172776,
+      "sha256_image": "eac687fb33b9760add017ae28eb866cb5f452d42f97ce6882d6125dc787449da",
+      "sha256_label": "4aa3ca6865171692e02a6be1b4c4f821683eb32543f150455bf1cfd9eb7f0e63"
+    },
+    {
+      "patient_id": "BRATS_034",
+      "split": "val",
+      "bytes": 9589103,
+      "sha256_image": "b0843093f875aa84697d642928e35f221765e06002542e345bedb0f9493259c9",
+      "sha256_label": "60b7361868f427fdf57da5039cb17d45baa514b27f617a29766de83402cb7417"
+    },
+    {
+      "patient_id": "BRATS_042",
+      "split": "val",
+      "bytes": 9407352,
+      "sha256_image": "ada07e0d8dabe2256b535e207eb911f9e5214ea9393b695dd056c832785ec03c",
+      "sha256_label": "0af29afb8cd22d14618fb1fc7adc5c7264a5faf469372571d2198b158037fb6f"
+    },
+    {
+      "patient_id": "BRATS_046",
+      "split": "val",
+      "bytes": 8878027,
+      "sha256_image": "b80eb293128086ccb3c4959d27099921714749d93e3414db20bb1a00d5ffa029",
+      "sha256_label": "650fc2fb2878307f471a9d7875cbf08df907bdf1bbc8f4b84e2ab844a11d9dee"
+    },
+    {
+      "patient_id": "BRATS_047",
+      "split": "val",
+      "bytes": 9723606,
+      "sha256_image": "4219579e8ca9492ad02964b0537b0fcb95624da67c3864b0a124f4694e9193c9",
+      "sha256_label": "1ed05bbf5c44985d6e8070c74ebecb5ba8d325f45ef70c77dc0466cd95452647"
+    },
+    {
+      "patient_id": "BRATS_051",
+      "split": "val",
+      "bytes": 8550245,
+      "sha256_image": "0ff20381f2fafc1dcf1fdd1a5eda717a9bbbfc88fbd59b05287e32364426b434",
+      "sha256_label": "dbf2b98569251ea6e1890da609b06f7ee2b469db17df431119cda0795931f2db"
+    },
+    {
+      "patient_id": "BRATS_091",
+      "split": "val",
+      "bytes": 10598318,
+      "sha256_image": "26e4cce5202fdc0e7a5721ea433132d4ffc2c02ba7dfcde0177139a5de292c38",
+      "sha256_label": "c77c7d75cf57397739267c6328ec2ac0cf997a37d22182b27a3bb6a46fe743d3"
+    },
+    {
+      "patient_id": "BRATS_100",
+      "split": "val",
+      "bytes": 10122082,
+      "sha256_image": "fdcb50df78c1806982324a750551f3be3fc4f464a3930b30f8a42439ede42a15",
+      "sha256_label": "6fd70d8bf0d0b7779912567438288ff908f602baaf5a869685978a937563ff7c"
+    },
+    {
+      "patient_id": "BRATS_108",
+      "split": "val",
+      "bytes": 10263036,
+      "sha256_image": "2c8b4032941d7d7a6aa74dccb8141375dfcaf2c725283170636e4a8ff100f2d1",
+      "sha256_label": "2a1f3ceccc0907f1b81a4ab3116f68d4449fc6cafacb50fccacf3b09ffdc99aa"
+    },
+    {
+      "patient_id": "BRATS_109",
+      "split": "val",
+      "bytes": 8619609,
+      "sha256_image": "4873bc09872391983979b10cfccd3c5bb30b84ff2c824cb4130cb7a7dfb1f1ec",
+      "sha256_label": "d839d13f45e47eef48ce9d4a44f370ea5eb59d6cf0208281436e4ca8954be7da"
+    },
+    {
+      "patient_id": "BRATS_115",
+      "split": "val",
+      "bytes": 9641349,
+      "sha256_image": "8ce037ae170eb3b8cee5e653b17712628b207b280ba2a5e47f5319adcac943b4",
+      "sha256_label": "1e6e4e75a36c17a25a337d6f0032e07e88770e7908c7778bd3dfdc6aec973776"
+    },
+    {
+      "patient_id": "BRATS_116",
+      "split": "val",
+      "bytes": 9192920,
+      "sha256_image": "dcf8490afe1713f18930b217899692e513c67ca87b3f2c5664e2a42f27512c3a",
+      "sha256_label": "5e2dbcafb8255fa4eecb0b7f05483d652f2cd2f419f3a7d5041e93644b252e96"
+    },
+    {
+      "patient_id": "BRATS_117",
+      "split": "val",
+      "bytes": 9329840,
+      "sha256_image": "bcaefc168a498336dae700c1701ee2bbabbce790694a932e01e8d9977392a777",
+      "sha256_label": "ea1aaee167803a2edc1b5b7cedccc0c58c6111ed7be6b5ca5d152990ea818599"
+    },
+    {
+      "patient_id": "BRATS_118",
+      "split": "val",
+      "bytes": 10966876,
+      "sha256_image": "c79e11af75029c95481f519b453986f3f43b5bb6186bfc247a8e9183219a1eb8",
+      "sha256_label": "381573288d00fdf072918ff787b9171557cd91336cef70e7b15afa0dacd01860"
+    },
+    {
+      "patient_id": "BRATS_122",
+      "split": "val",
+      "bytes": 11093929,
+      "sha256_image": "7540337d58a5f5a2dc3e9d3d4555544e0606b734329dc73bb006b96a3cbefb6c",
+      "sha256_label": "3ee3e6b932c2ee16738b6ce4a3dce52d1ba3886f8e8c56fbdc3b6c96fe6b25aa"
+    },
+    {
+      "patient_id": "BRATS_126",
+      "split": "val",
+      "bytes": 9848150,
+      "sha256_image": "aa3bcbb44dab184adb805606d92a3f78b1932596e6e89857c7815ee2c3efe492",
+      "sha256_label": "2f9589c813fd974f6750a6639d449abc25c44ba9c466977bbeeb6d76d3e3604a"
+    },
+    {
+      "patient_id": "BRATS_129",
+      "split": "val",
+      "bytes": 9349711,
+      "sha256_image": "6c35241b05cfba4b1d9ccb902e7d0c315ea4df5d731383ec12a5bf1e45911fe3",
+      "sha256_label": "73eb023a7e3d86e8c83f993da22b6b6619721bab13ea6c4e161db35acbc2d924"
+    },
+    {
+      "patient_id": "BRATS_134",
+      "split": "val",
+      "bytes": 10119731,
+      "sha256_image": "9e5dbafa2ea401c612f99f5c201e9ba66316535d19205a76ad00de06c8eb1368",
+      "sha256_label": "7182f664bda6b8c1cc28e5e059f892ebad52dc309ca9c6f304664f777c235cc3"
+    },
+    {
+      "patient_id": "BRATS_136",
+      "split": "val",
+      "bytes": 9438700,
+      "sha256_image": "bac58ca576db0f22c561d6dc26151ab432c638e3f04ec21f2c7bc11e1c99aeed",
+      "sha256_label": "c37c3e9683805d2e7ab27eb98f0c8b4abe7ad18c85807de898fb28218e202d4d"
+    },
+    {
+      "patient_id": "BRATS_137",
+      "split": "val",
+      "bytes": 10712252,
+      "sha256_image": "8787a3472bfdfda9ba94e7e525a1b3943358e99d7572f16a68b391b98171e193",
+      "sha256_label": "d865375a8930c26839a73f8f73a7c511da51a3c2b2610b4e9061e044c3f446ad"
+    },
+    {
+      "patient_id": "BRATS_143",
+      "split": "val",
+      "bytes": 8704292,
+      "sha256_image": "bbdd09d5ef3b029f1e5efc929188d4955ea84364eb7667b36797971b9dd10d8b",
+      "sha256_label": "e56d5bf63ef4131b141869a36aad4b4bd288ba66def9e8f2d09bb7c9962f481b"
+    },
+    {
+      "patient_id": "BRATS_153",
+      "split": "val",
+      "bytes": 10394362,
+      "sha256_image": "dc9a307a9923e0f75f51e9b80db1ed9230db2b00ee4e2adeb42570271df19b45",
+      "sha256_label": "698878c7fb6cc70df0f1c1d84e905cd63a1c4952fa51eab5a4bf876f252bd5e4"
+    },
+    {
+      "patient_id": "BRATS_158",
+      "split": "val",
+      "bytes": 9855373,
+      "sha256_image": "4fb3df1e1097fdace6072a40a76fcec3f37f0459a22bd0c937d6315b5469ec1a",
+      "sha256_label": "70fd9f8a6a95914b83f193dc96e2c50504a48119e680400721d1148082a57657"
+    },
+    {
+      "patient_id": "BRATS_159",
+      "split": "val",
+      "bytes": 9276993,
+      "sha256_image": "28a8698e69c960f604621173aaaf17023c805e0b46b191a80800b6accd22ffb1",
+      "sha256_label": "c83f5644de1eae6f25280462fb7994192ea916a7d969dc3befff73bbb4519215"
+    },
+    {
+      "patient_id": "BRATS_166",
+      "split": "val",
+      "bytes": 10034011,
+      "sha256_image": "c4c9b765723bed1ea193f2807d77326206b67516a339234c04e5ed4e1b65c351",
+      "sha256_label": "9f88baaabd578429239efa1a4933dd2cd7ad71ae77dcaeb16402a5afe38928a1"
+    },
+    {
+      "patient_id": "BRATS_168",
+      "split": "val",
+      "bytes": 8766330,
+      "sha256_image": "8995ace78bf78d2920c53cc8dbc052055888991b054e5318253589c97a575752",
+      "sha256_label": "46dd3782c01135f5778bacae43492267c74dea981958e803377af9336d4f6abd"
+    },
+    {
+      "patient_id": "BRATS_186",
+      "split": "val",
+      "bytes": 10451093,
+      "sha256_image": "22b2390afb4c092431e6f47ac62cd39bc8dfa767d71b4551e40be0468bf2eb1f",
+      "sha256_label": "42107f73c162c27d73dbfc73b9f223ce4ab9829c1600db183e0867d8a275ce89"
+    },
+    {
+      "patient_id": "BRATS_200",
+      "split": "val",
+      "bytes": 9395376,
+      "sha256_image": "e7e629b4be5d6210a39f5298b0f678e57fbd82084fa12718fdce34cc62471469",
+      "sha256_label": "b6e301f9fc0e94c460374486e156a68a1a3e67bddac3144f67e4821aa3f4a6a7"
+    },
+    {
+      "patient_id": "BRATS_204",
+      "split": "val",
+      "bytes": 9330874,
+      "sha256_image": "c67cf176d80cb70f523e053a3e809b8bba6286769f31ca189ef0f6f09cab4863",
+      "sha256_label": "f7e81159f01f274ca1ceef6ae3c30c4ca43764bdcd6949b2221370f0c970f3af"
+    },
+    {
+      "patient_id": "BRATS_215",
+      "split": "val",
+      "bytes": 10493043,
+      "sha256_image": "183857bfd33f7c097ebbda8669de3b4e18883ac0b357a8b8897aff04bcc68d9e",
+      "sha256_label": "aaa8a4500617f75f5178c830bde5dcb17a56e552383bf28d53780d90823f1d27"
+    },
+    {
+      "patient_id": "BRATS_223",
+      "split": "val",
+      "bytes": 10542027,
+      "sha256_image": "209b5f4b2cd64e652a5fda2c664860dad18bd44f02f89fd59418d8ee2c8b13f4",
+      "sha256_label": "9e2f4d9375cf019abfc4985191c02419a7c4b7c694ea0ef1fffb699f22b7eccb"
+    },
+    {
+      "patient_id": "BRATS_231",
+      "split": "val",
+      "bytes": 7697341,
+      "sha256_image": "c6197b662cd56267c58929fcf49ca4e84eada5998edecf68c305ac2a2bdef98d",
+      "sha256_label": "6aa15b320f4f01f6160db57bfc607d7758b5debb5322ef1857b60c4321f2be7c"
+    },
+    {
+      "patient_id": "BRATS_249",
+      "split": "val",
+      "bytes": 10176424,
+      "sha256_image": "aebe7fdf2c5e69ceccbdc73785cbb4a4e343a29e90deacf4605d5220f375f8e0",
+      "sha256_label": "ee00b983fb42d90c69b2b2aa0a61efb582efc1ae745282edfcf7c3a2f0a6ba8e"
+    },
+    {
+      "patient_id": "BRATS_250",
+      "split": "val",
+      "bytes": 11073195,
+      "sha256_image": "40df51b2b23ff6d557eae90f6ffb1d42831556fa5870d462c1ce7eebbcdd00d3",
+      "sha256_label": "746f0cfc0f0c2e11a37bceddb49b4543a4422dce905b4f7b174e2cb58f1f35a9"
+    },
+    {
+      "patient_id": "BRATS_253",
+      "split": "val",
+      "bytes": 8429054,
+      "sha256_image": "c021a5e51e27d9b38e599dc785e0c203bb4a07a62c047d39ab9a97105f201d45",
+      "sha256_label": "31d5484aa750e9e8fe7fb800597d9da1761e138dc6f5b16dc29f218201ffcf71"
+    },
+    {
+      "patient_id": "BRATS_254",
+      "split": "val",
+      "bytes": 9242751,
+      "sha256_image": "a67d7e3c02b42960ee53272895c4c5fb06db2f188c254211a2b337ff9876465d",
+      "sha256_label": "f9942c527a51efc6e4f82ee9bc3b95fc178f933bd247fb0509dd4922d498a197"
+    },
+    {
+      "patient_id": "BRATS_255",
+      "split": "val",
+      "bytes": 10372459,
+      "sha256_image": "44925914aa45ab1fff66182c6035fbafcab66de1ec969e7dd876c08c1721ca1a",
+      "sha256_label": "4090b3b5c84945b8c381fb0dccac0286c313b856129aadb9751267814e67ae01"
+    },
+    {
+      "patient_id": "BRATS_268",
+      "split": "val",
+      "bytes": 10762597,
+      "sha256_image": "532106a0c7999bceef14645ca72c9f8eb8c0b2fc441c6bb0db2c6081b64dcc9f",
+      "sha256_label": "7b98f34356f8e9c7755da32b68d3e571a1e400ccebfd0a95b5e3c60a18a35c08"
+    },
+    {
+      "patient_id": "BRATS_272",
+      "split": "val",
+      "bytes": 9109573,
+      "sha256_image": "02cf9e4c5b8e392604de6852c331d37029f5fa0e1bb59f6579d59c56dc3b79d3",
+      "sha256_label": "cf7839cd171ebf924aae85b9025464d471d6ebc2b8b8abd4c60abe7c0b5a1201"
+    },
+    {
+      "patient_id": "BRATS_286",
+      "split": "val",
+      "bytes": 11659332,
+      "sha256_image": "3fa1c6773f9b792b049e1adbca01fce68a8c3b28afcfb95bb5b4d7f0895049e3",
+      "sha256_label": "8afb4511e5ffbffdb87fed748b90a2f9a24a79918d0477f01b7fb12cf8df3d6c"
+    },
+    {
+      "patient_id": "BRATS_290",
+      "split": "val",
+      "bytes": 11206634,
+      "sha256_image": "f0a04274607542315b4b610f0adfee4d7d05ca87fbbd33413ab59a4d690b7e75",
+      "sha256_label": "28e583087b37b0160dd8e3a5e0ebf1ecacb4a000a9e463d282bd216b2f1c0790"
+    },
+    {
+      "patient_id": "BRATS_293",
+      "split": "val",
+      "bytes": 11226911,
+      "sha256_image": "94328740549566027f076f15595e12a0529f307e5f77b0e3e369955ddb37571a",
+      "sha256_label": "0a74da9a804ce31a73b9f9a4d46bbcaf52ea33ff6f7b692e0385b8a2ea94a6a8"
+    },
+    {
+      "patient_id": "BRATS_304",
+      "split": "val",
+      "bytes": 8757907,
+      "sha256_image": "f4432a2843215865a24c1727b913521c146e834a4cf99b360da7a26e71c35b77",
+      "sha256_label": "6816061ec3b6f6ab47a31237adea065f90945ea4ce2250fbeab42a1708ffd644"
+    },
+    {
+      "patient_id": "BRATS_311",
+      "split": "val",
+      "bytes": 10487456,
+      "sha256_image": "1925136fc7d84012f14369555ac4b6de8b389a634d976a5fb24369d8bd4e8731",
+      "sha256_label": "4b8efbb3f2b3f55cb86aba718f4675f132d6cf304c9199816f6e16d02e662af3"
+    },
+    {
+      "patient_id": "BRATS_322",
+      "split": "val",
+      "bytes": 10800635,
+      "sha256_image": "3575f0079f5628d7bc7c2e1c5dfa7fc3b0e58246a9d2d51d88882484e8020baf",
+      "sha256_label": "b2a7e18292f87c7576e86e4c9a93ba7a2820d566fba41f1f4fc2df9fe8ede3f5"
+    },
+    {
+      "patient_id": "BRATS_374",
+      "split": "val",
+      "bytes": 8849636,
+      "sha256_image": "68312efc1d41682c800db1082c0dd4fb8a14ea065ca404c7ddc9fcb87117e6bc",
+      "sha256_label": "80d88d67cc5e38caaac46d3be8c7eb71ed2f614c8168bf354a7ce1be5d2ef870"
+    },
+    {
+      "patient_id": "BRATS_377",
+      "split": "val",
+      "bytes": 10327023,
+      "sha256_image": "2247fb96d9babcc18efefc342cd3f80ba860778e62b711ea15b73ec55955e648",
+      "sha256_label": "0c089da3a3fdba01277d208d4a491f39b1825c3a3b527006a8076975d44ff069"
+    },
+    {
+      "patient_id": "BRATS_389",
+      "split": "val",
+      "bytes": 11525770,
+      "sha256_image": "5fac90e518e1f9de235d382253ca15aba46d7393fc1874ed59e1ce5fe2fcf221",
+      "sha256_label": "274842ff7e884967154be15bb683474881ecf77244c9285ab7b162b06e52620e"
+    },
+    {
+      "patient_id": "BRATS_396",
+      "split": "val",
+      "bytes": 8231815,
+      "sha256_image": "b6dcef59a8c2cdf9c6602ded01d46a408f31fc43f2d4148fd64b78c8d5752677",
+      "sha256_label": "3ddcc94abcb74ae931525b158d0ca97e5e907bc01d7ca533240ccd52b012854a"
+    },
+    {
+      "patient_id": "BRATS_400",
+      "split": "val",
+      "bytes": 12034149,
+      "sha256_image": "6f29d617df79c802a4fdce757724c8f14ff11722649dd987ed4f6bdaeeb73ab9",
+      "sha256_label": "8b3a021515d1d98fb9e97a7c1632bb3487ebc13dd15fe2eb0aa0d3b6d5ed3a6d"
+    },
+    {
+      "patient_id": "BRATS_401",
+      "split": "val",
+      "bytes": 8682029,
+      "sha256_image": "63554ed2b0a4f5cb20ab13809f31296e101a2f48e9a9dfc8a5750f31c3205b75",
+      "sha256_label": "fda0c61bbb940645ca9b0e2c7b7c190295ee8f8901ed2a87fee5dec23a48282e"
+    },
+    {
+      "patient_id": "BRATS_407",
+      "split": "val",
+      "bytes": 8093046,
+      "sha256_image": "1d1a7e8ec7a845f21b95a78df79b4080d4974a00d647a66fe9c67439f688d8cb",
+      "sha256_label": "577e5db9f278506afff1972fe51d91fee027e9751fd08ef2c1df5687bb604b01"
+    },
+    {
+      "patient_id": "BRATS_417",
+      "split": "val",
+      "bytes": 9765732,
+      "sha256_image": "2e52b977d40c0a157360ee3bb8d0afdee41fd36caaba97ddeb53c4dcbd2e2d48",
+      "sha256_label": "ee4790494487afba7fd1466ed504a66a0b88b8893b3379943f7aef4014d67917"
+    },
+    {
+      "patient_id": "BRATS_427",
+      "split": "val",
+      "bytes": 9495250,
+      "sha256_image": "6bf24b007f0300cc7f8f684121b079b9f6be920a84a988a6ae884b5fa36d7cad",
+      "sha256_label": "f951ec4a7d85058b7821aa0a0b5becf0b6f919395b70189cb4b8b317ffc13763"
+    },
+    {
+      "patient_id": "BRATS_433",
+      "split": "val",
+      "bytes": 5960215,
+      "sha256_image": "19f312ca4c8f5806b736750763ad3502a52fd925632a2812abf7b80ac5dbd7b8",
+      "sha256_label": "e0479ccc9a47b06ec280229bc4cdb27354fd5f41ab70a70a60de85e9e25cc2b7"
+    },
+    {
+      "patient_id": "BRATS_434",
+      "split": "val",
+      "bytes": 9116334,
+      "sha256_image": "f4b7452ea4dd26a959701c90a78e7dbe7993ae56b4a047d6aadfdfc7a01ce61a",
+      "sha256_label": "22c6494a2810ee9694156fe8c64c42193e755a6ace7079f1ef5b61232ad72876"
+    },
+    {
+      "patient_id": "BRATS_435",
+      "split": "val",
+      "bytes": 12620829,
+      "sha256_image": "b241ef79e7605559802d6463f36611f41842c3ce4f58f617c01231c6d4928d5f",
+      "sha256_label": "98938871dffcf24544990e6ccf7403ece349f9976879f8e8fb715fdefb2199ad"
+    },
+    {
+      "patient_id": "BRATS_436",
+      "split": "val",
+      "bytes": 9689737,
+      "sha256_image": "637234dc63af2e108aaeaed6dab7bb8ee21316bd6563ce2b9f327312e534e0b1",
+      "sha256_label": "3120de8d8e3d39500edfa14b9b1f2bca2aa2fe4e42a974a8bc66ce4571f2c318"
+    },
+    {
+      "patient_id": "BRATS_444",
+      "split": "val",
+      "bytes": 8375766,
+      "sha256_image": "1150fe08ed7c87799a18046467aaf1402b0e4ff576612fc5f6f47dced1f28fd1",
+      "sha256_label": "42518dcf3f7570f9926fc10c34b152b1f8622063c1fbf30414933f6f81b18309"
+    },
+    {
+      "patient_id": "BRATS_447",
+      "split": "val",
+      "bytes": 8450971,
+      "sha256_image": "1e5096b8e3afafbf9dc714f7f90da06378e517ffe7b9c28f21da706c329ec246",
+      "sha256_label": "2c447ea22e47a07969a1c39ee75032680ac2edd201d5da479aa156239de90285"
+    },
+    {
+      "patient_id": "BRATS_452",
+      "split": "val",
+      "bytes": 9172657,
+      "sha256_image": "0be592a0e85c28aed3953002f2b4adf8b5cfadbfcd6e0e8e03059bea5876cb3b",
+      "sha256_label": "e7d3704f75e498841734dc8a15476e143857993f206733bf0e9cd308de045947"
+    },
+    {
+      "patient_id": "BRATS_453",
+      "split": "val",
+      "bytes": 11405014,
+      "sha256_image": "48a4d981eacb958b9861a04e859caa32c617847e5ecbc0f514fe870ccc393b31",
+      "sha256_label": "f74b02093bc12e5c2522c1618bac6d74bf6fa075c585b01c15df464155bb1a11"
+    },
+    {
+      "patient_id": "BRATS_459",
+      "split": "val",
+      "bytes": 8895223,
+      "sha256_image": "cf5d5fc21f51396ae520fc3e8c7c39f1c67ced1464763c558d09f1f4c346e075",
+      "sha256_label": "c13e9d17ec10878dbfebf397036cc727bc9fc930d8eb16005402f651a4a51219"
+    },
+    {
+      "patient_id": "BRATS_460",
+      "split": "val",
+      "bytes": 11618052,
+      "sha256_image": "eeb6ac62e61c51666f435bda19e1675bc68a45049d44914c1e068b0446ff2285",
+      "sha256_label": "c6e0a4bbf5d41a92828ce010b34c65a881461545e28e3e3803cdf711782d4b31"
+    },
+    {
+      "patient_id": "BRATS_464",
+      "split": "val",
+      "bytes": 8178467,
+      "sha256_image": "268c4a2c75777f2b33f72874dd28c9e704d1909a66a605c2148dec595fea080a",
+      "sha256_label": "5468f4685d3a4b6e43a0e6a48931f63db08713530a1bcad9e972ead35593a011"
+    },
+    {
+      "patient_id": "BRATS_471",
+      "split": "val",
+      "bytes": 10803884,
+      "sha256_image": "21de8f460f91306e2c1ae78fcdbadb8d6e7255bb648bb66db193514a1533cdd0",
+      "sha256_label": "ac1606dbab6848e80bb8bbbd4b81b02146a602de990483b18bc88eddd1fddafa"
+    }
+  ],
+  "test": [
+    {
+      "patient_id": "BRATS_015",
+      "split": "test",
+      "bytes": 12297764,
+      "sha256_image": "a615600dac44e4384d792113932581663dae092a8af98c9d5942e0e300df6337",
+      "sha256_label": "dc1693eaf2d49c1b00a30f074fe34385d82517256455daa6e6f6e130ed77a8cd"
+    },
+    {
+      "patient_id": "BRATS_018",
+      "split": "test",
+      "bytes": 9141648,
+      "sha256_image": "6425f3c22b50b8ce6d8e65afd5b2648c61f8ac75cb0783e48ebd3215ac0f56a8",
+      "sha256_label": "c34e8d3186ca4a7a329fef4abc4b2335994fd5ac9b36a98aa5b00f745783614d"
+    },
+    {
+      "patient_id": "BRATS_019",
+      "split": "test",
+      "bytes": 8846344,
+      "sha256_image": "9afd9b539aa34b7ff54fb2f98af3e22e750504012e7a771497766fd24843446f",
+      "sha256_label": "63333b710319ca367bb930847fc1432598913fa90158c143043cbd2f6fb5c3f9"
+    },
+    {
+      "patient_id": "BRATS_023",
+      "split": "test",
+      "bytes": 10711328,
+      "sha256_image": "95e48bee9a5da7fa202c213b5830f1af74a480e139b36d2f4c3216ece931d629",
+      "sha256_label": "8c4f38d5dbc3296001272929792b74e2aa65b7e609845b83118299af8e16a85c"
+    },
+    {
+      "patient_id": "BRATS_024",
+      "split": "test",
+      "bytes": 10458202,
+      "sha256_image": "e1d8fb03ee3806d9952f85536e8fc0773259dc1cc52ef686a94430465f99cd91",
+      "sha256_label": "7b7e6910adad5e7116eb00a1bd700e2a735707eabde4b55a9509608cd0f96f84"
+    },
+    {
+      "patient_id": "BRATS_025",
+      "split": "test",
+      "bytes": 9503678,
+      "sha256_image": "f3763040c0c636796b85eb3483c4894f3c6458e613728dfaca5dd80a1afeeb06",
+      "sha256_label": "09395495e89c1e13fff1c54ec545a83fa84fa3d14d22298bd92f334d94c6e8f0"
+    },
+    {
+      "patient_id": "BRATS_033",
+      "split": "test",
+      "bytes": 9614075,
+      "sha256_image": "1a58ef61b7badfc9271ee59d11ae781f581e14f2259291ee165affd3be143bb7",
+      "sha256_label": "de1e099c2d8f627c2c25e23645eff28497b4647aefab8bb2ec6d93e9800d3c0b"
+    },
+    {
+      "patient_id": "BRATS_035",
+      "split": "test",
+      "bytes": 9260242,
+      "sha256_image": "0a98e3cef5736a8cc5728b1bec47c063ac2d70fa7d667ebcf6e39995ab6de4ac",
+      "sha256_label": "564c55ff025f86b03e5dad566e5db4cd0ee06cafe6de2d7ee410e9ad88be40d4"
+    },
+    {
+      "patient_id": "BRATS_036",
+      "split": "test",
+      "bytes": 8237111,
+      "sha256_image": "cdb6cdc8690f899682a9f5bb56f1b3dd416a1f4876fb3d88d00c735bfb836868",
+      "sha256_label": "a268ce22c957bc62452aa07df726959aabea97ea663487acbadb3a5c70a63b2b"
+    },
+    {
+      "patient_id": "BRATS_060",
+      "split": "test",
+      "bytes": 10452868,
+      "sha256_image": "49c6d1ca0eb98c66f07502e9e608530ff6cf55adaf1d83a6f88d56cc6523ce87",
+      "sha256_label": "b1caf57ca08dced128c1d019d2407d0e402e4d7a7cbfa7503b1fa3f5577a52d4"
+    },
+    {
+      "patient_id": "BRATS_063",
+      "split": "test",
+      "bytes": 10388159,
+      "sha256_image": "293b7dc111a382473ed9e1bbd0e5f099c30393d91f10f464a3b51a8dca7d71ec",
+      "sha256_label": "8f90b9610a11ef41a19647f775bcc855e3ffb69f564106ceda8ae6953fac0b6a"
+    },
+    {
+      "patient_id": "BRATS_066",
+      "split": "test",
+      "bytes": 13441138,
+      "sha256_image": "5dac439f118c2fb8ecb54e4f62199231ab3d852e35a8743b2745dc11aedec1b5",
+      "sha256_label": "4104ba920c996ef4b0ff1529cc86a2f183cd55ac8988c75f3881bcf27c0e1a67"
+    },
+    {
+      "patient_id": "BRATS_070",
+      "split": "test",
+      "bytes": 8875149,
+      "sha256_image": "12e0b942a8a83beb37a296ef8cddb870bff6bd7f415ea7723277485b8d86ad6f",
+      "sha256_label": "ba90486c03710da18bfea54b70cc7360e39d72923710a1afee175a382819ad9d"
+    },
+    {
+      "patient_id": "BRATS_071",
+      "split": "test",
+      "bytes": 9441270,
+      "sha256_image": "964ba0b2165f370c29b135a7e1f695d4b056fb798f15b3877a028438fcffadca",
+      "sha256_label": "ea504722d65cb990924f19c50bde7ab4b1071b74e459cc919ee43d57404f00bf"
+    },
+    {
+      "patient_id": "BRATS_075",
+      "split": "test",
+      "bytes": 11108453,
+      "sha256_image": "c7d9af18283a3e9b7c34c27d946f3fcc9e63190e07ab66bc3d1240aaa73281dc",
+      "sha256_label": "dc18b23c38afeee634548e6c6dfab9d6991d2b47476a1248e5a836f3350d278d"
+    },
+    {
+      "patient_id": "BRATS_078",
+      "split": "test",
+      "bytes": 8683312,
+      "sha256_image": "3d13b1bb63195d67b82b44b5c75895c27980908273db1a0d148722af5a9bd1c3",
+      "sha256_label": "6da7fbb783092fb1ec039d4203cfaf55424ad8dcdb032d3e50e075398a858bee"
+    },
+    {
+      "patient_id": "BRATS_079",
+      "split": "test",
+      "bytes": 10378881,
+      "sha256_image": "ff57e684bc52bbf3e090b8a9279d6d2015d31403ef52ec9aacfa4d7f77b33557",
+      "sha256_label": "804b1281406915ef347f2a2c27926a98390fdf46e625f2137f32e18099547963"
+    },
+    {
+      "patient_id": "BRATS_084",
+      "split": "test",
+      "bytes": 8931312,
+      "sha256_image": "211173f023535b64448d459d14e81784a9ba158d3619257b0dc078472f6081c0",
+      "sha256_label": "17538f646385b1e8b4b639583dadeb180fbba32ce0e10d75f9624ed092423069"
+    },
+    {
+      "patient_id": "BRATS_085",
+      "split": "test",
+      "bytes": 8379844,
+      "sha256_image": "6936502d5655944883e886822f1bcd75511896b1005fecc35517639b868277a5",
+      "sha256_label": "a5b1dcb5c0bc27d1d1dde287681b6064e7a2f51d4503a5c7a00d7747f8817dd1"
+    },
+    {
+      "patient_id": "BRATS_090",
+      "split": "test",
+      "bytes": 11328234,
+      "sha256_image": "90bb96bc9d56801b2a51b821b6f882ba998bfe0afbb73456edef405f73db1b03",
+      "sha256_label": "84cee5d3f3bb006738358260a19bb12e3e4c530734325ac080cd7e70d71ffa38"
+    },
+    {
+      "patient_id": "BRATS_094",
+      "split": "test",
+      "bytes": 10822185,
+      "sha256_image": "a74e0676d4789e25b2a4eeaac8ec998147e1feee6bd6616411f349bbb0b4baa6",
+      "sha256_label": "cc7c9cdd6a37ee68b335231f21cee559d077460ebe5f9b5af6ef0346b61524a1"
+    },
+    {
+      "patient_id": "BRATS_095",
+      "split": "test",
+      "bytes": 12001478,
+      "sha256_image": "126b605c4d59e7b39554c4e6e62797710af8ac1779fcd3f0a5feef072b142288",
+      "sha256_label": "15b956a812bd419124687c8cb49fa07eaf1b85e93feec043452674038d4182af"
+    },
+    {
+      "patient_id": "BRATS_103",
+      "split": "test",
+      "bytes": 9585712,
+      "sha256_image": "eb46ae39218be09862b541b1624e0639f6d6907f25fd9b7006b35c121fbcab02",
+      "sha256_label": "cb65cda23afb2b70821f148a3789ee20aaafc68570610117d29aafd5dcb4b8ab"
+    },
+    {
+      "patient_id": "BRATS_128",
+      "split": "test",
+      "bytes": 10731664,
+      "sha256_image": "6fec3b62a71f83d0f8766242fdde9342748292ae8f3f706eda145f35f817048a",
+      "sha256_label": "98c972ade8309ed7689d89affa5cfd39935b0e04a41a1ac85fb0ba216380d035"
+    },
+    {
+      "patient_id": "BRATS_141",
+      "split": "test",
+      "bytes": 11073910,
+      "sha256_image": "801ecfcfd5caf8586265355ee983af14d38c3dc08ce84089bc49427fb81904ac",
+      "sha256_label": "13cf8f80f9224dd525b2adcd98ffbbb4307e642dd05a9ad52144e0cc793252ca"
+    },
+    {
+      "patient_id": "BRATS_146",
+      "split": "test",
+      "bytes": 11124966,
+      "sha256_image": "f1628f1e7ef18ca0c6cdefb722a761c032e0f230b64d885e5e4fde61d06aecbc",
+      "sha256_label": "cf9a5f82176b6d95b9451a01c7c84cca238ec59550c97fb5fc39720f2883b6be"
+    },
+    {
+      "patient_id": "BRATS_155",
+      "split": "test",
+      "bytes": 10053489,
+      "sha256_image": "392a0f29149c0c293f7b8d47375ecf12fe1d2247bcc08cb46eb13b26e10e7011",
+      "sha256_label": "478735e95f09078442fca88bdd51f83fb48c8f958aac16353df1b419f6a212a4"
+    },
+    {
+      "patient_id": "BRATS_156",
+      "split": "test",
+      "bytes": 12167374,
+      "sha256_image": "c24c9abc617fd9d5f1817544da06f601985929461c06a382e3843a89baacd9e1",
+      "sha256_label": "31aa24d0ef9668ead451584a831e8fb8beb0262b58cd017dc6354b8aa41d0d4a"
+    },
+    {
+      "patient_id": "BRATS_157",
+      "split": "test",
+      "bytes": 12048758,
+      "sha256_image": "f5722bc4cd537b1394710396cb0b9636d2f2265bfadb640b44c72b4d193a74ba",
+      "sha256_label": "60edca71788a99b259316ac9d2454155c394bdb301c1430c7c2f8871180fa3be"
+    },
+    {
+      "patient_id": "BRATS_162",
+      "split": "test",
+      "bytes": 10360801,
+      "sha256_image": "40bff92718da204bcf7397a44a3fff527ba22ad053e583f69b4ab0acd07a73ac",
+      "sha256_label": "a93beb3cf8d986d6de5f0129dc7866c12f1e89c9c2a6fa9c3224c2c9985b70e4"
+    },
+    {
+      "patient_id": "BRATS_163",
+      "split": "test",
+      "bytes": 10398303,
+      "sha256_image": "6f6168d1065ce35750c6aee3b14f70e4651097bc303ce9758104a00f30d80694",
+      "sha256_label": "c2aa2b59db1e9c76579939baa30d2078e5605694e83c6dd76bac7e82d0a09dc7"
+    },
+    {
+      "patient_id": "BRATS_164",
+      "split": "test",
+      "bytes": 9651306,
+      "sha256_image": "0b8c4ce8ce1fd39f76583cb53f0e2b9be97e561befb65de0bf746ea132156ae4",
+      "sha256_label": "a41a4d0d35ef5c809f2c3f9fc54d5fb1055e609a6009a3233d238fea6c4a52d7"
+    },
+    {
+      "patient_id": "BRATS_165",
+      "split": "test",
+      "bytes": 10235540,
+      "sha256_image": "80e1531b1aa1e820fabf052e148349b6977884da4264c72e10d73e183cf09d32",
+      "sha256_label": "ab962eebd3464786baf8721b53f9a90fea6d4c79dc0574356aba8e10eb191952"
+    },
+    {
+      "patient_id": "BRATS_169",
+      "split": "test",
+      "bytes": 11792337,
+      "sha256_image": "a94a2dc283114073ece5900502437a7bb045d748e4b5c29796bb6d395b4922f5",
+      "sha256_label": "353b4ea4f621dab5f05de309def12ffb0c308e4e6229b1fb1469b92914335895"
+    },
+    {
+      "patient_id": "BRATS_173",
+      "split": "test",
+      "bytes": 10061065,
+      "sha256_image": "a3f7d1b2ce4f49df897e8456cdbce251f30373169e6a801c35e1de5fd5b3da54",
+      "sha256_label": "95e32f828f8f16dc5db65750afaf17939e8ead1352be541b5b91c2334750be2a"
+    },
+    {
+      "patient_id": "BRATS_175",
+      "split": "test",
+      "bytes": 10184363,
+      "sha256_image": "93cd8ae351b7fbd8f40b51b14d9b7b18852c168fb107e002c159bd447d5aa6c5",
+      "sha256_label": "516ad550ebba4f0d34c19369847ab68948645b63e86a6eb23b537524fd281b71"
+    },
+    {
+      "patient_id": "BRATS_183",
+      "split": "test",
+      "bytes": 10650221,
+      "sha256_image": "c0907da8846d7cfb105c83425b9cea2cab6078cf30347ddf4510731a658c8aa6",
+      "sha256_label": "05556a2b37dde487f844b59d021f6eb9f76a97d13c6bc473995e6968067add66"
+    },
+    {
+      "patient_id": "BRATS_184",
+      "split": "test",
+      "bytes": 10648585,
+      "sha256_image": "38c55090ed36144fc25ee720a0d52a9ed3d38f625c5a137bdfe0593acd6856a3",
+      "sha256_label": "246cb96369a181bca700fc87c32131ef43a9c206e4c4c9784d9b3dc611bc28e7"
+    },
+    {
+      "patient_id": "BRATS_185",
+      "split": "test",
+      "bytes": 10489370,
+      "sha256_image": "322620db50c187eb8faa3243e87c69a5e3b23d0ec9e5634faa1166799370ddf8",
+      "sha256_label": "0946520742f1431f6f2de58e9af1341f51ac05b80e186d2b4e3c803f99a9ca38"
+    },
+    {
+      "patient_id": "BRATS_187",
+      "split": "test",
+      "bytes": 10486939,
+      "sha256_image": "ae0e8457ccde35fd7fbee207fafcc3bb1562cf9fa3c6d0dc5ff33ad57208548c",
+      "sha256_label": "476bee7afda6639ec94ba2d14603fe08e49a4ae3346a3a96d4e2b75f8d3561e4"
+    },
+    {
+      "patient_id": "BRATS_190",
+      "split": "test",
+      "bytes": 7538532,
+      "sha256_image": "d31899c6cd142e8a765bf20a38c0cdee44c757546af97dac452df415e700f0fa",
+      "sha256_label": "5f7c575e593d0d14159cdf407582922761071a73084cda7774b136d4d93c62ee"
+    },
+    {
+      "patient_id": "BRATS_199",
+      "split": "test",
+      "bytes": 11957475,
+      "sha256_image": "b4d9b0f6b3c3784c9f54457a6d1cb3cda19d69eef93ca6b418bfbef25cbdfc08",
+      "sha256_label": "fccf4e44b149c431ff6543483b46154fd18418b6dcecbe8d6d78dd12820ec244"
+    },
+    {
+      "patient_id": "BRATS_202",
+      "split": "test",
+      "bytes": 8902687,
+      "sha256_image": "87b7016fbdcf2de016ea0b7b814513c8c9fdc7d1fb06c662519e60aaafdf024a",
+      "sha256_label": "4fc30077b0dce3decdf510535ffbf5a14acb84d8f58838151e91207007db9f2d"
+    },
+    {
+      "patient_id": "BRATS_203",
+      "split": "test",
+      "bytes": 8950380,
+      "sha256_image": "877ac88bcad3ce6f689f147070dee85ebc558d585e03192a832d2a9256f81aa0",
+      "sha256_label": "45b396a00188658c58556235f00af4715d2266415ed0c6b39ebb7bc234e2d7a9"
+    },
+    {
+      "patient_id": "BRATS_210",
+      "split": "test",
+      "bytes": 10347390,
+      "sha256_image": "32eb40f832262d867a59964f12c9e94ed31e95c9994630fffcdba792ad9a1aa8",
+      "sha256_label": "8365ab274a0558e900a2cb91caf1682e6dc4acf0c3d048ca78b3cedb2519f212"
+    },
+    {
+      "patient_id": "BRATS_219",
+      "split": "test",
+      "bytes": 8728734,
+      "sha256_image": "60dcf38c9a2fb91dcbf11259bb195f6085b10e730855459ec8652c3b02fbeffd",
+      "sha256_label": "447ef1dbb31ce447a4dd1dceaac1878add724650e2a05dca1c976b239dbfe63a"
+    },
+    {
+      "patient_id": "BRATS_224",
+      "split": "test",
+      "bytes": 9379037,
+      "sha256_image": "d39fcc28cf620763eba543d94f12392917b9f1a29d5a10aa7f952f62a02b544e",
+      "sha256_label": "02e86f9d742032e92901628d21b044d788dd2e99fc13d8843b7e0c8311288bd5"
+    },
+    {
+      "patient_id": "BRATS_226",
+      "split": "test",
+      "bytes": 11236506,
+      "sha256_image": "ed50660f0aee231da556574846bab08f4ac1af21fa7ee6118b59733bd6a121b6",
+      "sha256_label": "23aee2154e8b265eb86e82c3383076c8b6b519759f7ea0de74478cfdb6f3d221"
+    },
+    {
+      "patient_id": "BRATS_300",
+      "split": "test",
+      "bytes": 9875119,
+      "sha256_image": "2bb7c5e87095a4b7437530ac54011d5c2eef2b9ed3cccb8b4c0a20332c1300ca",
+      "sha256_label": "72c5a6561fe770044932b22dadc5dcebf074ed3a44b6633312612a38adb00485"
+    },
+    {
+      "patient_id": "BRATS_303",
+      "split": "test",
+      "bytes": 9048873,
+      "sha256_image": "8bdf876b1fceb7574b2d8995902d0f5d7ed712a735f54f1201f065ba58d07fa2",
+      "sha256_label": "1f8de054e4736032bc9ae0f1a5e7ad1e4bd0583c2c5e36686505291b110d1fe1"
+    },
+    {
+      "patient_id": "BRATS_325",
+      "split": "test",
+      "bytes": 10587078,
+      "sha256_image": "e205d2411502bfc64957462541122a3a1d7a19e3066e0cfa06da1a5012da7afd",
+      "sha256_label": "1783d22613d3e186c980fb76259bcbb3edce92a4d7a793b7a7dcfa209e119c0a"
+    },
+    {
+      "patient_id": "BRATS_327",
+      "split": "test",
+      "bytes": 8546332,
+      "sha256_image": "bed2932bbd5a016c84d2cdef4b77065ebbd25b66288bd93df2df12da93d0b68a",
+      "sha256_label": "22984fd85cbb34576971f007c4ef86a97d019836dd5a7df8e6842590965cf145"
+    },
+    {
+      "patient_id": "BRATS_333",
+      "split": "test",
+      "bytes": 8707440,
+      "sha256_image": "2dfcec8979093443e3adc5986c20c6258ae65d0601884d4b1b459a7ff386c498",
+      "sha256_label": "1c1adeae216ee10138af33d74028b2b37cb8ff7acb23f52a653025b863736cfc"
+    },
+    {
+      "patient_id": "BRATS_337",
+      "split": "test",
+      "bytes": 11398295,
+      "sha256_image": "a5b2697b96ce93fc1154c3d37545b1fdcb4082da431e4789f9fe55ead47fce92",
+      "sha256_label": "83232d8d689e1b1065bb4afcc0a0bc5720dacfccdfc332704efbb0b04ed58b83"
+    },
+    {
+      "patient_id": "BRATS_339",
+      "split": "test",
+      "bytes": 10118266,
+      "sha256_image": "d5901d5a1f7a19b8c793c48abb53291eeb198888552d0be1386b163c111639c5",
+      "sha256_label": "b4ba641d9c66843b748d965c9562ee2737ba98987b16bcbc954027ad3564c8fd"
+    },
+    {
+      "patient_id": "BRATS_341",
+      "split": "test",
+      "bytes": 11267358,
+      "sha256_image": "19b61399ead96bb32b076b45b1847e1b91458e2f22c0b4cb34f8498a00fadba3",
+      "sha256_label": "de359e9017725bf3726e3bf743f804f731d1427c80bf931bd801de88cdaf9199"
+    },
+    {
+      "patient_id": "BRATS_353",
+      "split": "test",
+      "bytes": 8913795,
+      "sha256_image": "e0b345d934b3934f48e7cc3f4d48ec75ff098b513797c77a5f659f3a3ca2cc12",
+      "sha256_label": "5debd4a9a4c2d7aa3101a98bae5a8b1bff60648edcfc9093da4b10f6192ebc11"
+    },
+    {
+      "patient_id": "BRATS_378",
+      "split": "test",
+      "bytes": 10664708,
+      "sha256_image": "73b18c7da68e962d55c5b382e44684eef6af825de2971239243f32203509381f",
+      "sha256_label": "da1dff8bab010edecdf5a05e4114b95d583fcde849f41bce102b3a2ccf7f63ed"
+    },
+    {
+      "patient_id": "BRATS_386",
+      "split": "test",
+      "bytes": 11079487,
+      "sha256_image": "e5420bc50bc1d0ecc4cd30de63edf44c38c0c20ea7f88bfe96877c062697a0d8",
+      "sha256_label": "0738ab5de32c8638104479ea663ed3e290e06058651e04308e3a3f21a4960d2f"
+    },
+    {
+      "patient_id": "BRATS_406",
+      "split": "test",
+      "bytes": 8578534,
+      "sha256_image": "9b14b103ed78c2e739f2ed2f51a9f518ff297ff0172c37ebb0c1d4f00dc09617",
+      "sha256_label": "7dfe3f6bc83ed6847615cd4eec15991cd0bddcc3e5ab5802e8b6650bdac966f3"
+    },
+    {
+      "patient_id": "BRATS_409",
+      "split": "test",
+      "bytes": 8735664,
+      "sha256_image": "74a4d182237e887ba5ec58b5fc4762c3b7913388d3122d1285525aacf9eeead2",
+      "sha256_label": "a4c0573207472dc2a9cd334d36aee31dd555a28de5ad301bbcdaeac89ecf021e"
+    },
+    {
+      "patient_id": "BRATS_416",
+      "split": "test",
+      "bytes": 11357914,
+      "sha256_image": "0c4a73948f9288e7ed3f9b737dbcca5f942437869235a0af7df9f9d11955c0d2",
+      "sha256_label": "6b25c316aed73d47dbb68571547f09fe28eeb2434a55321673bac77638d3a9c1"
+    },
+    {
+      "patient_id": "BRATS_423",
+      "split": "test",
+      "bytes": 10653294,
+      "sha256_image": "518256a6f003f9acc0d29317f278dff28acd87867e7408ed032eceb190b79d7b",
+      "sha256_label": "38317cdf7e112b82ac24be3d34a68ce4143d2c73f17c4f9c7cb5e0cef8d00500"
+    },
+    {
+      "patient_id": "BRATS_437",
+      "split": "test",
+      "bytes": 8931437,
+      "sha256_image": "f14dcf1488833ee7f2119ef7db510994351f400993ef8aa49f157f5f823bb48a",
+      "sha256_label": "6968bc8693f33a9bc5c8084b9074ef619797a0f8ad2181322cc6c24d43c1580b"
+    },
+    {
+      "patient_id": "BRATS_443",
+      "split": "test",
+      "bytes": 8373106,
+      "sha256_image": "8695737faf675eb1313bb0b3ff5666f9bb9e9e05012851e549e723c2557a7f65",
+      "sha256_label": "c35501e3d050daad5c135638e40bc65402111334c4624fca1e4d9791f32de3c1"
+    },
+    {
+      "patient_id": "BRATS_454",
+      "split": "test",
+      "bytes": 12948372,
+      "sha256_image": "8e16693ee1d2bc0f0f9655842b67960d33ca9beb41ae0052c28bc35936ba9b68",
+      "sha256_label": "02673dbfaa00636cdf8a31663ac8c60a16f864857eec0a37895536f09d82ee09"
+    },
+    {
+      "patient_id": "BRATS_457",
+      "split": "test",
+      "bytes": 9915707,
+      "sha256_image": "9860667a745293f449e0885e95fc5627f4f65efd52597ff7d1c41801c9bc34fc",
+      "sha256_label": "ab30e8774ef7a679531eb95dec3adb8aa9aef0e109c0207eb4d435da184c4249"
+    },
+    {
+      "patient_id": "BRATS_461",
+      "split": "test",
+      "bytes": 8382497,
+      "sha256_image": "062b60653b2d44ff46d17e971f0980366862e45a6c747a5da6d57b47de156a29",
+      "sha256_label": "d4a6398a97f4ee4978f3c4119d02aa211efac01cb9c4340927d1784ad766b622"
+    },
+    {
+      "patient_id": "BRATS_463",
+      "split": "test",
+      "bytes": 8739137,
+      "sha256_image": "56400c5555bdd28a94610d7e50361aa7160f80dbed0b6516f7ed3ac2b51363fd",
+      "sha256_label": "629e4df1e4694d39c9846be0e2fe287170caa7174c7c043bec561d709e2b6a10"
+    },
+    {
+      "patient_id": "BRATS_470",
+      "split": "test",
+      "bytes": 8837113,
+      "sha256_image": "8df41adad5c541de4a91a664cab7970a83cefefab3db4a27f6082f1a24e971b3",
+      "sha256_label": "fdb88078360867f9e93938a897ef440f4932ac23b13810fbfdb6bf12ac7b230d"
+    },
+    {
+      "patient_id": "BRATS_478",
+      "split": "test",
+      "bytes": 7269003,
+      "sha256_image": "8f57ee5a7ede5edb4cc2b40d9bbbf6b841501d2b3271dff0bc92ad3c69f9d6f8",
+      "sha256_label": "fed0df71b5a0a9eb3b40e0a8b050206642ae7951d4a182968df368d6f363a5a1"
+    },
+    {
+      "patient_id": "BRATS_480",
+      "split": "test",
+      "bytes": 10011521,
+      "sha256_image": "645aad465d8e069fb20beed91dda667f8f56ba8e2367d9ed41ec44982635d598",
+      "sha256_label": "ad83564cc700e564179177e3b524bd1a93b74de239e5f730a6f5d0b6aab8b99a"
+    },
+    {
+      "patient_id": "BRATS_481",
+      "split": "test",
+      "bytes": 10623060,
+      "sha256_image": "abe7a2d36aea037569d1850e191631e45fe3aecbc22aedcfdcc66a6cd9676c7c",
+      "sha256_label": "a356f4bdae65c47192440af8c5a32707572d72cd9a956fcbe6a0a15d7c1f5ac8"
+    }
+  ],
+  "train_included": [
+    {
+      "patient_id": "BRATS_005",
+      "split": "train",
+      "bytes": 10984597,
+      "sha256_image": "23a44c0bdeafbe8a23c6db0c85b5eb70bed21d1a9201b1df00caece1fa7cf02d",
+      "sha256_label": "22e8c0f29154ef644dcc49b7c8ec777aa655a476c672d8f1d51e0925d17784c8"
+    },
+    {
+      "patient_id": "BRATS_008",
+      "split": "train",
+      "bytes": 11743794,
+      "sha256_image": "b73405995f577f6a942e8cde7ff31f97f3fddc12f3bc1ff865222421654f03bf",
+      "sha256_label": "5f30bf7fb218a6c4823159f4b0e5112c675d40e4a926dc03b679eebebbc7c15d"
+    },
+    {
+      "patient_id": "BRATS_010",
+      "split": "train",
+      "bytes": 11286011,
+      "sha256_image": "46a2334cbaf60783b8c93413a9b7d041baf5f618465495a0a326386df58d8124",
+      "sha256_label": "cbd7ea97d2ef29a1202530f96f3717dfe1db757d3400acbf7c7048c187435352"
+    },
+    {
+      "patient_id": "BRATS_039",
+      "split": "train",
+      "bytes": 8483223,
+      "sha256_image": "1967c912d0ab9014e1b1789c95b97d70f7466167fce70f278ad23f426dcdb800",
+      "sha256_label": "1ae200ecbd56f87fc1b7ce5fa6c9b3e76283d69bd629420e3f7d2b9ea52dcb52"
+    },
+    {
+      "patient_id": "BRATS_041",
+      "split": "train",
+      "bytes": 9590683,
+      "sha256_image": "2415ba7003879a5889facd0906869b1d603c68da0245bd4c5031f22a12df45b3",
+      "sha256_label": "731542de7a45334a701a0f1c2776f23357b0e2460e04fa997b2f14e86f1d612c"
+    },
+    {
+      "patient_id": "BRATS_043",
+      "split": "train",
+      "bytes": 10936287,
+      "sha256_image": "bc212502ca21fc4a3e79c8e5d62c5b0a36551e264221ea4c032779b9451ad816",
+      "sha256_label": "90fe690681e584ce3c3f30a00d4cac14534ea0b38e061dcfdb2cb756c73998a6"
+    },
+    {
+      "patient_id": "BRATS_044",
+      "split": "train",
+      "bytes": 8647673,
+      "sha256_image": "6345567d935374e262ccec74a0efd37de48f32bd409872248a038d0290672714",
+      "sha256_label": "cdf1cd1defcf969fae608e06e838037c373f4ef0e9b42b2e90292e44e977c507"
+    },
+    {
+      "patient_id": "BRATS_048",
+      "split": "train",
+      "bytes": 9363247,
+      "sha256_image": "dc95dc03e5f67eeea7ddaa5738b669c808fb453f57b8e4d8b4bc371fd193ff58",
+      "sha256_label": "34dfc9e5382057cb58a3b635252927a362b99081ab0bbe8f6837bc7663e57d6e"
+    },
+    {
+      "patient_id": "BRATS_050",
+      "split": "train",
+      "bytes": 8852795,
+      "sha256_image": "f14c27ff381b6e4cb4bdeec8475aa5b64ff2152e3434261ef753c5fe74c744db",
+      "sha256_label": "c1655f6571eca4face6830bbe7d0bbd68835cc4021c9b80001c33d8b47a775a5"
+    },
+    {
+      "patient_id": "BRATS_052",
+      "split": "train",
+      "bytes": 8628482,
+      "sha256_image": "797261e6e9f10c4df5dd58f115b01613d18b842a27adc7779b99fc61cce589b5",
+      "sha256_label": "de42342580b70a02f46487c85ae69bf907d2d256921c4cad91978265491b9413"
+    },
+    {
+      "patient_id": "BRATS_053",
+      "split": "train",
+      "bytes": 8401808,
+      "sha256_image": "8eafb4c4310f3c3e88cc392bae417f21ef2d8b32a0294e62713287f176203f69",
+      "sha256_label": "c3412f93ec51415c90679514f5f7dec68d0d59095b7d81d0c10e94330f5cde08"
+    },
+    {
+      "patient_id": "BRATS_054",
+      "split": "train",
+      "bytes": 8223788,
+      "sha256_image": "ec712708490c804f1036e1fdc6be0e317a544b4f816842f578196dda8bc16305",
+      "sha256_label": "68ac7206df7b29f10fb3b0855ec51d037c2303c34be90b796b48181edcf92fa2"
+    },
+    {
+      "patient_id": "BRATS_064",
+      "split": "train",
+      "bytes": 10229973,
+      "sha256_image": "6c1d09efb7af3406e4dfc27a550ccf53c977c8331375522e6350007cf510bae6",
+      "sha256_label": "bcd8e69f1e6ec7d09dd39f50f15890a2526fc2e1530cc98e1bb060d1ae2d5139"
+    },
+    {
+      "patient_id": "BRATS_065",
+      "split": "train",
+      "bytes": 12385809,
+      "sha256_image": "3f304f4f0aa1542854dd21e24bc633f841daa705d66f2b437320594284a1301f",
+      "sha256_label": "eac492421927325bd9459d8ac13d47cf27669bc74076d28323f22d708f71c3ae"
+    },
+    {
+      "patient_id": "BRATS_077",
+      "split": "train",
+      "bytes": 9176809,
+      "sha256_image": "04da36a018e3250bbc64b61c5c4681a5bb0e0d03b100822c32b918713db9a3b7",
+      "sha256_label": "c26bf58df4a2e346154dbdacd365488de6e7e8a65bca291d91ef8f529cd7c538"
+    },
+    {
+      "patient_id": "BRATS_080",
+      "split": "train",
+      "bytes": 9748069,
+      "sha256_image": "e4f5d6d3a07fdcaca38bb67c840fc04a74ada3dfbcc93fb66fd6c1645b10cc66",
+      "sha256_label": "42311f79d971730ae83aac5be4148f1a3e6c8738852912db897000bb75c22297"
+    },
+    {
+      "patient_id": "BRATS_081",
+      "split": "train",
+      "bytes": 9615481,
+      "sha256_image": "76f6e1b97227f42ba9a44ed838408daced34ed05a1ae1203ce695b3f763cc1ea",
+      "sha256_label": "d5b7a631c479d3b3e147e818dade639d997ab3c2ca3e19e148ccb4a61d59f990"
+    },
+    {
+      "patient_id": "BRATS_083",
+      "split": "train",
+      "bytes": 10359094,
+      "sha256_image": "cc88f2beb1e390f8b06b0a9a15eef8b1738ffb91e2fe4d0ebea1be73ee9e4082",
+      "sha256_label": "1fe56834f06376fc260047af7b8d2056f16ff63d973b492c16f3326c84899c63"
+    },
+    {
+      "patient_id": "BRATS_089",
+      "split": "train",
+      "bytes": 9162227,
+      "sha256_image": "bcb48beb7eb80be7bb24044e840aab76318a646849db8a82255b628871eca893",
+      "sha256_label": "dbed759591b18452ea5572d6dfb5e0fe9057139f5f561c10c568397864d5f4dd"
+    },
+    {
+      "patient_id": "BRATS_093",
+      "split": "train",
+      "bytes": 9289712,
+      "sha256_image": "e2a830d21bc1cf079b91ab78c97052359022a05a42bf58e4d48484d5d66a343f",
+      "sha256_label": "88ade0236c521970a01633b7e0f1a2cff99c2b3aa670b268873cd55c43192029"
+    },
+    {
+      "patient_id": "BRATS_099",
+      "split": "train",
+      "bytes": 10118712,
+      "sha256_image": "14406ca13514a8d920aadb1a538ffb75967fd9ec8f4b8f77e41660c0b6f627c8",
+      "sha256_label": "a7d9e4141a44a678d2ae91c4be652979ba504aad4f8116d926290747d1764dbc"
+    },
+    {
+      "patient_id": "BRATS_101",
+      "split": "train",
+      "bytes": 10025269,
+      "sha256_image": "39c044ab38f5b122f0a823f0fdcec61393fb2399d4533654f45ccc52a2f38761",
+      "sha256_label": "677f4d678b4bfb0eef07466eab0c185cf62526729481ed728f17962f28f9d61e"
+    },
+    {
+      "patient_id": "BRATS_110",
+      "split": "train",
+      "bytes": 11563091,
+      "sha256_image": "55c138d74dafa598110660e7d4d04fefa666179cc25ccb0b8a41e494c84e3697",
+      "sha256_label": "41f6f161d0bb512723db07d6b5735cfbab0326a2b03aad8f2d19fba4211af0d5"
+    },
+    {
+      "patient_id": "BRATS_121",
+      "split": "train",
+      "bytes": 10964921,
+      "sha256_image": "fe927cd9385c020ba1bd7e2683f44fe8824b0244ff952ac80bdf41fb16ca935d",
+      "sha256_label": "b445429f9d8fca98256a13362e7b291ceeab509d0149b4a896621ec066284ede"
+    },
+    {
+      "patient_id": "BRATS_123",
+      "split": "train",
+      "bytes": 11001562,
+      "sha256_image": "6935f373fbee97db8f807d145185b662bb79551f6284beed15a423f28f13d15c",
+      "sha256_label": "cf4d51bc58035823d8b901d66957cbd001b29bf0444f02429bc636268ac2181b"
+    },
+    {
+      "patient_id": "BRATS_127",
+      "split": "train",
+      "bytes": 7257677,
+      "sha256_image": "78339865ac2732489897521d3174b3f8275e3effb8ddff6228ec3ad371f52069",
+      "sha256_label": "6605852e2e41f42c19f89a4381cd4f9f86a60db1b5865f0b0e7e69bb4b382796"
+    },
+    {
+      "patient_id": "BRATS_135",
+      "split": "train",
+      "bytes": 10512918,
+      "sha256_image": "5404b9fbf1e07c345d64b3aed40ef2f154656b2ae1e05468c824d974df1078ab",
+      "sha256_label": "bde1fc337c5e4b82b1a292fabbdee14f1bd5d90a721f002c2a45f2e0f6ece526"
+    },
+    {
+      "patient_id": "BRATS_138",
+      "split": "train",
+      "bytes": 10857265,
+      "sha256_image": "4d334b659ad7199bc585c5a0d80386eb0dcc0937bf0673f6dd7e3479400b30d3",
+      "sha256_label": "d006a96fb8785158deab2d5bc985b2cd7fff1146ed2dc9e452c82490aee11a7c"
+    },
+    {
+      "patient_id": "BRATS_139",
+      "split": "train",
+      "bytes": 10927666,
+      "sha256_image": "85ec87be3dbf5b44d04c839e242d77363aa0d9af99f30499855a4bc60d861c0c",
+      "sha256_label": "96e74efa2f984966f1fc6ddc6d6fe224aa2f0899e2a91d1059cc9ba0f53f2de6"
+    },
+    {
+      "patient_id": "BRATS_142",
+      "split": "train",
+      "bytes": 8993520,
+      "sha256_image": "3a9196f005ee5363fed32e0f44e878a743a6357024bd9e1d2c54ba2975890015",
+      "sha256_label": "27ef817bf633dd4208a9cabb492ccba53c918a47525468b141072cd68e395c71"
+    },
+    {
+      "patient_id": "BRATS_148",
+      "split": "train",
+      "bytes": 9620097,
+      "sha256_image": "adae02da1b2fdbb265b5b005c344734311e4831915f046a9a38e30b13be213b7",
+      "sha256_label": "4b2f4cf77dbb563db2ad68023b193f05b0db003af780ee25603227f898049511"
+    },
+    {
+      "patient_id": "BRATS_167",
+      "split": "train",
+      "bytes": 8744955,
+      "sha256_image": "5aa61b8770d3df15d86b3f7203c3c6742659ba3bf47274ccee1959dc3e73ef01",
+      "sha256_label": "667005270edcca6d465863c851978e6591e1808509642f2bef86ea313a01b297"
+    },
+    {
+      "patient_id": "BRATS_172",
+      "split": "train",
+      "bytes": 8652898,
+      "sha256_image": "c4b9ae964ee8d423fc2e2423320a6beace5ce26774e59f98ce11c1379b520167",
+      "sha256_label": "9e5df08904793c4478df1d60bb150516b04466766636af3b480af1274598e094"
+    },
+    {
+      "patient_id": "BRATS_176",
+      "split": "train",
+      "bytes": 9943420,
+      "sha256_image": "8f1197580ab34c14d52426fa2d48389b9345c2dfcb9683a9608b28e9a9794801",
+      "sha256_label": "7c3dda51de84dae657fa7853a32ce82a337910ec0ce100ea6834dfb4cc1c3dd2"
+    },
+    {
+      "patient_id": "BRATS_180",
+      "split": "train",
+      "bytes": 10571116,
+      "sha256_image": "236c9935bce894295ca99d2d291f7da684e14e58e58473f38d8341ba0ab30800",
+      "sha256_label": "f12b36d7437151f52191d5122f4b7e7abb3254f149a384b8552b1b7046683ab6"
+    },
+    {
+      "patient_id": "BRATS_181",
+      "split": "train",
+      "bytes": 10715308,
+      "sha256_image": "eacaf302ca3559a4eb45f8d01b292f29afbb220b1b0a7ee43444de9aa9116f52",
+      "sha256_label": "a469281721e5136d873665e307c4bbf79908389262365397bad80598e30474d8"
+    },
+    {
+      "patient_id": "BRATS_189",
+      "split": "train",
+      "bytes": 10623497,
+      "sha256_image": "6bc50dcd91d8fb3200cd68273fb28def3d8435006f1d6f1e4a4d0cfcd73800f4",
+      "sha256_label": "18d9a629db40626667507fdc0583044f155cc8c9a1d85c21b4367819cecdd006"
+    },
+    {
+      "patient_id": "BRATS_192",
+      "split": "train",
+      "bytes": 9849645,
+      "sha256_image": "8ad761a042e68dbd2360829e1787c197175ab11211d515c468b71073aab87696",
+      "sha256_label": "ce78d51516148dbe2c43efcbc37cb7091b52bf1a6b84906511f30590b8082b2c"
+    },
+    {
+      "patient_id": "BRATS_195",
+      "split": "train",
+      "bytes": 10222180,
+      "sha256_image": "80e8b2513a1cb5c08a5f889346b0a0330a9022c00ed49621b747e80515724fb3",
+      "sha256_label": "60508d3578c753d899580c122be8dfb7143938f043fd0858486dda96970d9b55"
+    },
+    {
+      "patient_id": "BRATS_196",
+      "split": "train",
+      "bytes": 10946210,
+      "sha256_image": "b873f0990bfd85c642a4eacefc807e5e94b7848babda93bb41d130873293103a",
+      "sha256_label": "859a9cc764813e016992aad49a9ae0a71b3e05cc779536658373cea4f096828a"
+    },
+    {
+      "patient_id": "BRATS_207",
+      "split": "train",
+      "bytes": 10123152,
+      "sha256_image": "3107df832fe6ce7adfcf21727ff54ee99c5e6392db843ab09b04a17c0235f6d0",
+      "sha256_label": "242805ae2924469807dcfa77b21838cfddcad7ee6500860bbf74273d56ebfb46"
+    },
+    {
+      "patient_id": "BRATS_208",
+      "split": "train",
+      "bytes": 9453492,
+      "sha256_image": "35b0c45673c5396c58c49cd3aa6f6297a55ebe9ab8b8c7c8224821a789675203",
+      "sha256_label": "719bdd913ef204954f985fbf3d9e3a1cb81240bd1201169ad9f99d018ce56d12"
+    },
+    {
+      "patient_id": "BRATS_213",
+      "split": "train",
+      "bytes": 9461283,
+      "sha256_image": "288920b52ab2e692d62f713077f3d42bf28b9e2f471a79b30bdaf7cccd6e8be0",
+      "sha256_label": "91b4b1058d7e260ed051f0e01b67a58bd294736a0f6bbf140c49d2ac9d191071"
+    },
+    {
+      "patient_id": "BRATS_217",
+      "split": "train",
+      "bytes": 9902409,
+      "sha256_image": "bff41433e2632059e606aaed506d994cebb13da40e4f2356f871358ef5ecd006",
+      "sha256_label": "f5bd7f92b114d1281095458d3ff6114f4334de9fec460c1d1c060f5147be12ef"
+    },
+    {
+      "patient_id": "BRATS_222",
+      "split": "train",
+      "bytes": 9778171,
+      "sha256_image": "64414dfe584da192a80b97229d33b7412ef276e2eba8a10a239285286fb7286a",
+      "sha256_label": "84a630cf18873e0504b9d731f5ac2671d1cef5d397191a36b48e054440d8c24e"
+    },
+    {
+      "patient_id": "BRATS_227",
+      "split": "train",
+      "bytes": 9078667,
+      "sha256_image": "0ffdaa5aa9c1bc41d0221fab97968b3e077bc4d7dd1ae5b2c523678247f1000c",
+      "sha256_label": "14bbe81735e58c3bbaea6f4a96ae67b40a0829e112acd9af41ccd746289009ab"
+    },
+    {
+      "patient_id": "BRATS_229",
+      "split": "train",
+      "bytes": 8728427,
+      "sha256_image": "40d9f7c21435bcdb725e726487f96fc85f298d01bce01aa589ba1cfcb9c9eaf9",
+      "sha256_label": "7ec0edcdb04287d5156256e2e2cabce40c0d1af9b079590826f6b2530abe98a0"
+    },
+    {
+      "patient_id": "BRATS_233",
+      "split": "train",
+      "bytes": 10142248,
+      "sha256_image": "35dd79a62e9683c866b0b616994192d89456acdf491db84c3d1bb4205e50e355",
+      "sha256_label": "5ecf45fe6ae1d03aac4a893ed990bd85c89f1bdc91f883df9b517174d32e7657"
+    },
+    {
+      "patient_id": "BRATS_235",
+      "split": "train",
+      "bytes": 8531236,
+      "sha256_image": "df73f22cd3fa791c7a21fa564888cdc3294879d665913f1c01528ca75c1dc939",
+      "sha256_label": "e9ed24daa63caf5e8139837138193bf53fd5be6af3a0b4d6bc7c48737e31b1d8"
+    },
+    {
+      "patient_id": "BRATS_236",
+      "split": "train",
+      "bytes": 10848676,
+      "sha256_image": "25b147639804c4955e71f9fcc0384ee446505de5e29bd119ee06a44a76f66293",
+      "sha256_label": "fbab72ba9645249dd5ecd8b721569ad80c903a84e9efbc55ce5c0082ef3f7d24"
+    },
+    {
+      "patient_id": "BRATS_237",
+      "split": "train",
+      "bytes": 9462079,
+      "sha256_image": "8bef33d764cc90081a7107739b20fa6632f9a99c8bef2ee01dc895e71d281968",
+      "sha256_label": "f9ce617f08026ff381f6aa8f1f2c7cf4944eb0ee5574bb4b421cfa5d30c0b155"
+    },
+    {
+      "patient_id": "BRATS_238",
+      "split": "train",
+      "bytes": 10015996,
+      "sha256_image": "ee34379aa2d667e0e4e901038bb8394b0cc5621ef6c6c5fb396441652aca23ed",
+      "sha256_label": "a56884586ca04e5c94182cb429b7191242a62b560426aa13da12f1f37a1490a6"
+    },
+    {
+      "patient_id": "BRATS_239",
+      "split": "train",
+      "bytes": 9079724,
+      "sha256_image": "74a676d5eb67789d9e7744bc2fa853866aef68b0b2505e40881cd4ec83a13122",
+      "sha256_label": "da8fe727f7417e6fe390ab009e7473ffa9b139bf7c959c72527ed274bd9ddee1"
+    },
+    {
+      "patient_id": "BRATS_242",
+      "split": "train",
+      "bytes": 9234197,
+      "sha256_image": "57b4e01536113184308e41e6505e68d3deaf892b8f55bca5e3c3fa8c026b7a91",
+      "sha256_label": "bf11f68ca7df37df9bbc649dbf3647101223fab146320b2190a9fa20af8caf56"
+    },
+    {
+      "patient_id": "BRATS_243",
+      "split": "train",
+      "bytes": 10921376,
+      "sha256_image": "0bfc259a5abaaf2360b4a217d2ef20387d04e96c3d0b618ecc7503e263e084ce",
+      "sha256_label": "92ffb226e813710f14ebd186917b1cc50823a397d0ae7ba0a213b014dac65f2e"
+    },
+    {
+      "patient_id": "BRATS_247",
+      "split": "train",
+      "bytes": 10370558,
+      "sha256_image": "3da51080372de66d1dfa6bf43ba6d994a2b7ac626de88235fe625ee5fb7f2474",
+      "sha256_label": "7be6c165bdbb64114143a542122a9edad604747add8e2410a9b81dae0129d88e"
+    },
+    {
+      "patient_id": "BRATS_259",
+      "split": "train",
+      "bytes": 10025971,
+      "sha256_image": "6fbd1363187ce6e57e37acdf986b6a668c07172b43aa7c1b6fc31d905ae3dba4",
+      "sha256_label": "f37a7b80de38515d4ee1c998ad8c485647ed42d3b12546c3e12c88f873ed13dc"
+    },
+    {
+      "patient_id": "BRATS_262",
+      "split": "train",
+      "bytes": 10467234,
+      "sha256_image": "d170ae2c193ae5bf58b40da2dcabe6e59df0f6c80b6960b0f085e5e21d187213",
+      "sha256_label": "571b39fd4ef193c4790fa51ef82fc989b8112dcdfff39117268d9bd39277cb29"
+    },
+    {
+      "patient_id": "BRATS_264",
+      "split": "train",
+      "bytes": 8603514,
+      "sha256_image": "2d759c511e11a668acae9957ae0d38e7bda675ff890b8024187126db9bcd596a",
+      "sha256_label": "85465d8500a3ac9a3b51af63e0ef29515d8ae3c9e5b413b08e6f30959e330f22"
+    },
+    {
+      "patient_id": "BRATS_265",
+      "split": "train",
+      "bytes": 9280983,
+      "sha256_image": "5a2dc54b729b9fe17a04fdf6ce7971f78beeb14b2e6b7e35d16f0733ab775d9b",
+      "sha256_label": "75e94a8ce34cdb79ef4c5d3b5ff37542b9d5bbf71d0650ab3b2084da721948b7"
+    },
+    {
+      "patient_id": "BRATS_266",
+      "split": "train",
+      "bytes": 11430739,
+      "sha256_image": "248317f8899b31b853a8d28adf2a041bbce0c9031ec0860f664f7d75f0ff3a06",
+      "sha256_label": "20d10f1714a13b8c894e19cf5a5c4f5d24a84c9709fb50d360d3941c6fc09c87"
+    },
+    {
+      "patient_id": "BRATS_267",
+      "split": "train",
+      "bytes": 9221847,
+      "sha256_image": "0131b406d8814c5653e49ef74017d87f76526abb3eb80784cc61317a7c08d12a",
+      "sha256_label": "58653256cce5d181821d1947cc6a02dea2ce4dafeab70f3b4def5358bf4b369b"
+    },
+    {
+      "patient_id": "BRATS_269",
+      "split": "train",
+      "bytes": 10856511,
+      "sha256_image": "f791e7820b82ec8d6ee90853248b2582aab99486072d812d3958fd9186844ed4",
+      "sha256_label": "8a7bb815d4358600e89e56dedfa8b960df05914e1da6634930e72bf1247146e1"
+    },
+    {
+      "patient_id": "BRATS_270",
+      "split": "train",
+      "bytes": 8665076,
+      "sha256_image": "d7f328cc6b229d6d258520b80f3e442a8b6af557ce4c3b48df216ab79597bb78",
+      "sha256_label": "9d0fde3e8e304d53ff7cf1ddc481c8a55bcbf8f978519245a6ade59ac3a11ec4"
+    },
+    {
+      "patient_id": "BRATS_273",
+      "split": "train",
+      "bytes": 7686799,
+      "sha256_image": "a5dc0f6003f08aa2f9a6417abc52cecf5ea80daec7eaec4ec67a22f1a5170d53",
+      "sha256_label": "3a6f58ef734822bfbfe162f2ac0a1106937a13cfac84c98729a9c8a731c13a44"
+    },
+    {
+      "patient_id": "BRATS_277",
+      "split": "train",
+      "bytes": 8588388,
+      "sha256_image": "dcb6b0d6dbaf19256773c8203eb893acbd84641315f47f9c1a9ed5fd9f73d0be",
+      "sha256_label": "19328619f714f8f2e3c5205ed2833b55754913dbae36b58a40c6821e0f620152"
+    },
+    {
+      "patient_id": "BRATS_279",
+      "split": "train",
+      "bytes": 11596177,
+      "sha256_image": "01e88a88fffbf96befb6a6fb2d7e88afc867f5d1dd59306c09cccde9b909ced9",
+      "sha256_label": "7f7ea6cda36a76837f4f67a7f94c09b352efaeb0f48f1caa16922fddb41be831"
+    },
+    {
+      "patient_id": "BRATS_284",
+      "split": "train",
+      "bytes": 9037613,
+      "sha256_image": "e30b861c125bad1e4fbb5192607a99cade3b41ddbbf3c25c53b77a21f3b52ab4",
+      "sha256_label": "85e4544770307ea0f05834f1f28a937666056261174c1bd2614b597662bad135"
+    },
+    {
+      "patient_id": "BRATS_285",
+      "split": "train",
+      "bytes": 8824479,
+      "sha256_image": "a8cf91543f17d57163507399bba037e10fe8f9069ff386a0968674de369d01ee",
+      "sha256_label": "802e56f3dcace58cb3dabba752ee4e532eba19e234453216cc651a3921da88a1"
+    },
+    {
+      "patient_id": "BRATS_287",
+      "split": "train",
+      "bytes": 10806677,
+      "sha256_image": "50b6493c47d3896f83ae54cdcdacb9d55fb7a3b50e3558cccf5efec8a37dc6fc",
+      "sha256_label": "07ac2f85941d18e5f634eecad3d2048c1c57be17a19e44b59208f96b7007c22e"
+    },
+    {
+      "patient_id": "BRATS_289",
+      "split": "train",
+      "bytes": 9093215,
+      "sha256_image": "37719aa2cdcb6488a33c7568103bed2f52461cdd48b95cfd67628151fdf3ce38",
+      "sha256_label": "26eb0317ee61b59950735acb5b8e589974a442d8799087d4f8030dab33b9b6f8"
+    },
+    {
+      "patient_id": "BRATS_294",
+      "split": "train",
+      "bytes": 9510451,
+      "sha256_image": "04aa2397188f7b09e837ff1682b45f15ac252bfec5ede9bd3dc453ac78ed437a",
+      "sha256_label": "41ccaa7c172e644f7bc5753c21d8fc6b0fb21c4cc5dce453371b57993f495ec6"
+    },
+    {
+      "patient_id": "BRATS_295",
+      "split": "train",
+      "bytes": 8733319,
+      "sha256_image": "5e0f9e20a44d8c78d250ebed09db437561088445de2b205ac698aefbab98524d",
+      "sha256_label": "9d1930b89826d4e5660b4533ef676757f99a0f4672cf9a3159b918d642380ae3"
+    },
+    {
+      "patient_id": "BRATS_301",
+      "split": "train",
+      "bytes": 9231683,
+      "sha256_image": "6459dd640cf918da819eb2084e5fe241be547baccb6cdf25baf2aed59a6b8848",
+      "sha256_label": "0ecc4d557481352d8f7b4f90cbc91e2ae58c2bbf1aa7ec93a89610c1807e84f8"
+    },
+    {
+      "patient_id": "BRATS_302",
+      "split": "train",
+      "bytes": 10791281,
+      "sha256_image": "ca84ebd97b53acf070d8316b9dec6b2edb297c6b120fb365aeec9d564ad1b426",
+      "sha256_label": "768c50c84c70344054203a55165335f986f6d4e5168edc9496e57f0ccf0736aa"
+    },
+    {
+      "patient_id": "BRATS_305",
+      "split": "train",
+      "bytes": 11266106,
+      "sha256_image": "a75ffb6dcc938e345862b94e44ffebd8fea9f544bdcfc47a752e0e1285217fa1",
+      "sha256_label": "0444fe9a6933975c5b1a338270b148f02324aaa580a431b067afc2e37a02a3ab"
+    },
+    {
+      "patient_id": "BRATS_309",
+      "split": "train",
+      "bytes": 11129717,
+      "sha256_image": "81b9c4ae7c8c94be168fc7b7d43b6e5f3ef928ded0fd0cc6d16bbd2c4f13fe1c",
+      "sha256_label": "07fa9aa8c4bb22452a1c88e9d50efa0390f6ba5234191b1f782e7d6eba82bee1"
+    },
+    {
+      "patient_id": "BRATS_310",
+      "split": "train",
+      "bytes": 9962427,
+      "sha256_image": "5a248a61090ea554a02dca9ded13655d9a4f642b47ae897b999e13932ab84764",
+      "sha256_label": "fe407fd1cc4aa6e16c5e870a7be00d59190c1d5d8d18c49ea7896846da95e32b"
+    },
+    {
+      "patient_id": "BRATS_312",
+      "split": "train",
+      "bytes": 8846144,
+      "sha256_image": "b1acf05addde3152dcb333ed58f5fdebfa9537fc608a7851d827c56c1bb8d0a9",
+      "sha256_label": "f653455c3529d76dec48d36aec0ed514234a9208d58520798b2e458c8654a5a4"
+    },
+    {
+      "patient_id": "BRATS_313",
+      "split": "train",
+      "bytes": 8785601,
+      "sha256_image": "6de298179445bbb19d656b5e8d4ba00044a4d1e53d977d5ce018338c558423ef",
+      "sha256_label": "f57ad141e1b4d45a29b2267fa0d6502eaf91442b2c771b569901135f9a1ee888"
+    },
+    {
+      "patient_id": "BRATS_319",
+      "split": "train",
+      "bytes": 8591308,
+      "sha256_image": "e0a33b578d1cf546ab2eb15794a0c7064131973519f62f4e776e0af0dc1965d5",
+      "sha256_label": "bdc1e65dbee77c1c545eec6f5eb313649d5f0510ba520402c935223ffbfa706c"
+    },
+    {
+      "patient_id": "BRATS_321",
+      "split": "train",
+      "bytes": 9936100,
+      "sha256_image": "6ac323ea1e2f0859cdee72feea7ca22719ff30560131e04986dde29909a152eb",
+      "sha256_label": "0a8992cfd55389b95a1d75d889035e4e119dade25e2036b4540ca54bee87692a"
+    },
+    {
+      "patient_id": "BRATS_324",
+      "split": "train",
+      "bytes": 10358076,
+      "sha256_image": "4a82f96053a2f2f0bc9da756fbab15d8c284531e303f57791cf20ae25462d49a",
+      "sha256_label": "1d29e8e345f7fbcdc20fc1e493906e61581b6961f841a7885e706b55c89332ed"
+    },
+    {
+      "patient_id": "BRATS_326",
+      "split": "train",
+      "bytes": 8953792,
+      "sha256_image": "796e910755e91147523bba2ec8c5c70ed65854e19e793ac179d1d3e5ce178dbf",
+      "sha256_label": "c97e0ff7b315a4cc88425ddf04e66366ce6bcc46ac844fa98296c118362a14e4"
+    },
+    {
+      "patient_id": "BRATS_328",
+      "split": "train",
+      "bytes": 8464873,
+      "sha256_image": "23ddfcf6e637f20821ccebb901c4ead267755f0665fbf48cd3275e7136481624",
+      "sha256_label": "f769e93fb2a697b8358a84e3bf568e9b5261d62efa2ac929127b6bd6a97a173b"
+    },
+    {
+      "patient_id": "BRATS_330",
+      "split": "train",
+      "bytes": 9554861,
+      "sha256_image": "f0a153626879d3eeec40b6056084d0556bda0f0ae1d0f8653b5d5e2a01f423ae",
+      "sha256_label": "549f78ed78126406adeb2df71014ee7ed28d7edc543d61e1a26fcc035a532cf2"
+    },
+    {
+      "patient_id": "BRATS_334",
+      "split": "train",
+      "bytes": 12471524,
+      "sha256_image": "b28963c603ea09ad1b74bc9acf70c6a5fa3e8a72b30eb876d46ca8e93082906e",
+      "sha256_label": "91909fd6993015d98e6145bd85514ccc89c37979c1148d06f0cc5258f43d9eba"
+    },
+    {
+      "patient_id": "BRATS_336",
+      "split": "train",
+      "bytes": 10197300,
+      "sha256_image": "bc302865447f8146d62a4ae4fb9b974d01b44422ad1ca74315a581b16b4acb9e",
+      "sha256_label": "29301e6914519f3aa46053e06cab5dc7fe4253aaabfdc2d84d49c6e8e281c7fe"
+    },
+    {
+      "patient_id": "BRATS_338",
+      "split": "train",
+      "bytes": 11092369,
+      "sha256_image": "9c4dcbb92313639a0f8dc529248add2f370a880b54c97f9cc025d4acd6e91cc3",
+      "sha256_label": "5038e90ffa03331e05951a9fc29e0e7e8e416f5da4d3c79d95af41e6fe01b9d4"
+    },
+    {
+      "patient_id": "BRATS_343",
+      "split": "train",
+      "bytes": 11045820,
+      "sha256_image": "dbd74b81d56126e2c65d5400ec127c270463bee645ca97a9f317f3b04cfc227d",
+      "sha256_label": "f43931c43c911079b67ca7814f1720bd654471f4c847e84f774ea578ab08f5a5"
+    },
+    {
+      "patient_id": "BRATS_347",
+      "split": "train",
+      "bytes": 11691355,
+      "sha256_image": "c90ff956cb343e4cd6eca2bd2c4c02a64b264e9d68d36605ce89e7453e14a487",
+      "sha256_label": "4fdbfec717173f98ba872fe87ebbd593693a281da70c9e914c1b41ff1f7d4a9e"
+    },
+    {
+      "patient_id": "BRATS_348",
+      "split": "train",
+      "bytes": 9543902,
+      "sha256_image": "25fe3423f9eb9281394c3747de2dc4a40200f4e977ad9e5768d851d7cf1ca5c8",
+      "sha256_label": "3c6faf422c2e12e053b29f6e69fd206b6a0574b06f4b7d97b2aa64f43eef6a94"
+    },
+    {
+      "patient_id": "BRATS_350",
+      "split": "train",
+      "bytes": 7999496,
+      "sha256_image": "9505800623cfd2e8e7ceaa44f6e4167338cc6513904131c31222eb1d4e1d6751",
+      "sha256_label": "4e32dedc567c8a85756563981f553279ed79ea96c7a927d27b9d6d4a7f8d3416"
+    },
+    {
+      "patient_id": "BRATS_352",
+      "split": "train",
+      "bytes": 9943524,
+      "sha256_image": "9587fc0876026da0d037527224aa619956dae08fa0ec9f6d00ad6eb0d3231202",
+      "sha256_label": "cc9182e887d6dc6db204e4cdf8feb450e6021e3564c5db057082400c934b3d52"
+    },
+    {
+      "patient_id": "BRATS_355",
+      "split": "train",
+      "bytes": 9555724,
+      "sha256_image": "a8eb8fb593a013e3422b26a3390a2fe7e1a41cbbbbe3edc71a6c9a3680b46fc9",
+      "sha256_label": "07e615fa7ba0db58b904d4588b30eb0984b6cafa6f7fbfc9d7fd305fe6690d52"
+    },
+    {
+      "patient_id": "BRATS_358",
+      "split": "train",
+      "bytes": 8821426,
+      "sha256_image": "1aec28f1e458b02c861307639483581fb9c7297518566fe0c6cb89ee7f2af84a",
+      "sha256_label": "9416fe0c0d715695bb588404b3d771e678d4cc70367685d83df4322d76d15e22"
+    },
+    {
+      "patient_id": "BRATS_360",
+      "split": "train",
+      "bytes": 9792503,
+      "sha256_image": "16978eac3f31124c18d2f22bd63726f2a655696ae76d43e8f93d8129ed23f06f",
+      "sha256_label": "b23f41b4d22cbd199558b0ce2bcfedf8c24ef745b5bab52c8cd45863c1792c20"
+    },
+    {
+      "patient_id": "BRATS_363",
+      "split": "train",
+      "bytes": 8898736,
+      "sha256_image": "4ac4cf819fa7727970a8cff349e60c01bb25ed6cf942078f08c9f71f3fd4d65f",
+      "sha256_label": "cd478a52be8ca42ec5ab4085b4529a6a07c49678127fda06fce96763f7b585c2"
+    },
+    {
+      "patient_id": "BRATS_366",
+      "split": "train",
+      "bytes": 9233405,
+      "sha256_image": "d6e5410463fd09fc32cac43a14f7e56e738b0c2facb7c4f6af925f9b1c6ef3fe",
+      "sha256_label": "d26f127f95ad9f21ed99c8fa02db294cc39abaef5b0b2721c4eaf6e5aba73e0e"
+    },
+    {
+      "patient_id": "BRATS_367",
+      "split": "train",
+      "bytes": 9802151,
+      "sha256_image": "a877f51d8e4ae5bc6c34dc6634e7cfddafa69d60d26c83d4151e855b0d9fd46b",
+      "sha256_label": "bad6d0b387a8a1ce74f690f4dbd2eb40393c1ae4c5755b9fcee74c26f9f60d95"
+    },
+    {
+      "patient_id": "BRATS_368",
+      "split": "train",
+      "bytes": 10223311,
+      "sha256_image": "c467555f52518bdac94913e93fa5200d2cfe487fc30d001cdd4913f535bef643",
+      "sha256_label": "b9f8b62a06c858df2a1871f4e1b00f0ed89a4db798c7848e02726cd3090b0e3c"
+    },
+    {
+      "patient_id": "BRATS_371",
+      "split": "train",
+      "bytes": 8629532,
+      "sha256_image": "b88923dda53c84f5e058e630e62ee16f7a4c3b7fc13f15bf71d3b6ea77cb15a2",
+      "sha256_label": "632663756675827ec6c7338fa0c1d0b02532e669f8a1de7a0eb82238a569de8a"
+    },
+    {
+      "patient_id": "BRATS_372",
+      "split": "train",
+      "bytes": 10635584,
+      "sha256_image": "c585bcf182f7c85671182a358bca37ea9cc05b1ea87a75c548611ea8c7de9611",
+      "sha256_label": "a06e9cb3a1a8bd0d9aa54d5154601c8750c21a30a7f34873ca0a7ab07d403e51"
+    },
+    {
+      "patient_id": "BRATS_373",
+      "split": "train",
+      "bytes": 8971395,
+      "sha256_image": "c21b717eb1872af91615573d74c482004d142bdc85fceda100c9875cffdf517e",
+      "sha256_label": "4645fa437736e8b832db82b7b6c53a524a52d6c60e2339fc9e20661e1eeb2d61"
+    },
+    {
+      "patient_id": "BRATS_375",
+      "split": "train",
+      "bytes": 10359881,
+      "sha256_image": "4afe51984258240bd904ddd062d06efc8dcb7b6d8ece531ca6ab20882f168032",
+      "sha256_label": "e232f7f28c2bd48d5fb027d11d853fec43e5cad1a9b0ce2fd01060e4be386efa"
+    },
+    {
+      "patient_id": "BRATS_379",
+      "split": "train",
+      "bytes": 10882490,
+      "sha256_image": "7793b24357c8bbdd9ab3e3fcdd751ffd0deccd05749e99e3188ae46a9003e1b1",
+      "sha256_label": "871a08d5639eb41f38e0745164d76c99471d7de9e3c788379db3bfa0b680be0a"
+    },
+    {
+      "patient_id": "BRATS_383",
+      "split": "train",
+      "bytes": 9713716,
+      "sha256_image": "38eccd744f44aeb39182a0f3e0f715ce3a16c169507a35af6523c7a0ca292e78",
+      "sha256_label": "f532f71659d007c2e29d15cc6d7691c16b6331cad203f548115eaec0572cb3b0"
+    },
+    {
+      "patient_id": "BRATS_384",
+      "split": "train",
+      "bytes": 8945963,
+      "sha256_image": "7d050724a9590435ebf5942711f8e595f9a0bde89106e4cbce1cc77dd4d07f74",
+      "sha256_label": "6afd8789560b62ee1ac3ad69542587ed32714647760ed07990ba9cdbd099d213"
+    },
+    {
+      "patient_id": "BRATS_388",
+      "split": "train",
+      "bytes": 7177558,
+      "sha256_image": "a0e12fa43c6225b105b0770179b4421520267a6bfb0321bface8864c4da4de7d",
+      "sha256_label": "eeafb2a80b9c1b2b0d500567ea651abad75ff409901e6cd0a86e8abdfc3f0fc6"
+    },
+    {
+      "patient_id": "BRATS_393",
+      "split": "train",
+      "bytes": 9002481,
+      "sha256_image": "fcca5eb14da4db7f5bc099b815fedefd434c76d8d744a8057b49110d4808ecf3",
+      "sha256_label": "f70972ba9c52d8c37ad11d9600d94a2c1e0cf546bfbbd485da64074b0a079801"
+    },
+    {
+      "patient_id": "BRATS_398",
+      "split": "train",
+      "bytes": 10115975,
+      "sha256_image": "d637db95c991d97606a62643336766bcda6c01e3b508e726275f597374253108",
+      "sha256_label": "76db36c36005797576a81aa341219a93c5b8f93e50959e67a085e826eb40a416"
+    },
+    {
+      "patient_id": "BRATS_399",
+      "split": "train",
+      "bytes": 10099335,
+      "sha256_image": "7a046235dd5f50851566c9d0fe04d4206bd4719c3a4fb63555559edb6abe128e",
+      "sha256_label": "b03f38f3781c45fd4c0180d558678ee860098e87ef662c126daab9ef4a75c50f"
+    },
+    {
+      "patient_id": "BRATS_403",
+      "split": "train",
+      "bytes": 10716563,
+      "sha256_image": "4de58518e4fcf7028ea5bc77d6a931b179a77cc234a41ddb494ea5471e7d7f1d",
+      "sha256_label": "061121f103d68307923ed55184b243ea522fed002331c3ec4390412892e82e7c"
+    },
+    {
+      "patient_id": "BRATS_410",
+      "split": "train",
+      "bytes": 10383790,
+      "sha256_image": "45d16625d673beda34b92d78981d66bda42d9b01e7b99ae2bd0f0261bf6a6617",
+      "sha256_label": "4878cc3cb739129e87f6349a07b25a668355544d5ad758140b8705f6d45351a3"
+    },
+    {
+      "patient_id": "BRATS_424",
+      "split": "train",
+      "bytes": 10971931,
+      "sha256_image": "20a106242b41ed488339aca0a3e965ecfc7551e801281c99bbd9e50a906a186f",
+      "sha256_label": "90dca798ae32c0e226d2bcabe07b4aedb8d5c5709e751961b1c57699fc7f9cd9"
+    },
+    {
+      "patient_id": "BRATS_425",
+      "split": "train",
+      "bytes": 6926055,
+      "sha256_image": "28d716a02ec2a2006ff05cea4dad96fabcf079dfa655a6909abcfcfdaefc5adc",
+      "sha256_label": "9c18bd2ef50de0e4cd7f9172884b775fc1c73c015e26ebb4b3b9dba07c1b17b6"
+    },
+    {
+      "patient_id": "BRATS_438",
+      "split": "train",
+      "bytes": 9228762,
+      "sha256_image": "c484a59b1a87fbce42ee5a2ecf1826e22d3d0c6ba6512b6f1737ba1049baa901",
+      "sha256_label": "521d56b05004a64cad47838a84c7f03cad30ec10bcae2ee61f4669d121d399b1"
+    },
+    {
+      "patient_id": "BRATS_439",
+      "split": "train",
+      "bytes": 10168071,
+      "sha256_image": "1a085254506b26111bf6957b66517c08947a068455f7a8c65a1c968eaea8d685",
+      "sha256_label": "c574f679fffac6b8c7c8811dc7ff5aedcec0259dcb7b8f5b58152deabe4cbe7d"
+    },
+    {
+      "patient_id": "BRATS_448",
+      "split": "train",
+      "bytes": 10472231,
+      "sha256_image": "dd0d5604b3aa2f70384e546af1f3d9f59e01c71eabc01da0054d3ab11d0d1aaf",
+      "sha256_label": "dc3b143add8968e72fea24ee99363891a058289865349228de0d759c4efbc7a6"
+    },
+    {
+      "patient_id": "BRATS_450",
+      "split": "train",
+      "bytes": 7203625,
+      "sha256_image": "6a6ffc93c72a75fb9b9dd4cf84ff61c241275ca84ce0e96e177aa4283ecac645",
+      "sha256_label": "82665bc5bedfa6d4785c38d1886e406c360727093aeec621c57e79fff268a039"
+    },
+    {
+      "patient_id": "BRATS_455",
+      "split": "train",
+      "bytes": 9203961,
+      "sha256_image": "13e52eaee31e9457e85dbaeedb2c98782eca2911f859ec3b0c4cd3a0a6df08d0",
+      "sha256_label": "3b488c6835217697ff0c47b286526098e4813b0d02debb03b3f50ea5904ba597"
+    },
+    {
+      "patient_id": "BRATS_458",
+      "split": "train",
+      "bytes": 9526838,
+      "sha256_image": "2ac4b85b79b6980b25e5a3c86de696fa2c45f8908883fd68248ea5e92d59bf73",
+      "sha256_label": "79b2c7f3c6db8d14e2415541fc8f0a9854348ec0c51b4dd5a980c7b02d49f28a"
+    },
+    {
+      "patient_id": "BRATS_467",
+      "split": "train",
+      "bytes": 9708819,
+      "sha256_image": "9c6d81b13ba8fe825caf401864e5349e9fc454999f9734449e7995900fd83074",
+      "sha256_label": "7d8bec36030f4582bcbfb805e8a613135627023fc6f9ceb9fa1a8a3126163c25"
+    }
+  ],
+  "train_excluded_count": 216,
+  "train_excluded_ids": [
+    "BRATS_001",
+    "BRATS_002",
+    "BRATS_003",
+    "BRATS_009",
+    "BRATS_011",
+    "BRATS_012",
+    "BRATS_013",
+    "BRATS_016",
+    "BRATS_017",
+    "BRATS_020",
+    "BRATS_022",
+    "BRATS_026",
+    "BRATS_027",
+    "BRATS_029",
+    "BRATS_031",
+    "BRATS_032",
+    "BRATS_037",
+    "BRATS_038",
+    "BRATS_040",
+    "BRATS_045",
+    "BRATS_049",
+    "BRATS_055",
+    "BRATS_056",
+    "BRATS_057",
+    "BRATS_058",
+    "BRATS_059",
+    "BRATS_061",
+    "BRATS_062",
+    "BRATS_067",
+    "BRATS_068",
+    "BRATS_069",
+    "BRATS_072",
+    "BRATS_073",
+    "BRATS_074",
+    "BRATS_076",
+    "BRATS_082",
+    "BRATS_086",
+    "BRATS_087",
+    "BRATS_088",
+    "BRATS_092",
+    "BRATS_096",
+    "BRATS_097",
+    "BRATS_098",
+    "BRATS_102",
+    "BRATS_104",
+    "BRATS_105",
+    "BRATS_106",
+    "BRATS_107",
+    "BRATS_111",
+    "BRATS_112",
+    "BRATS_113",
+    "BRATS_114",
+    "BRATS_119",
+    "BRATS_120",
+    "BRATS_124",
+    "BRATS_125",
+    "BRATS_130",
+    "BRATS_131",
+    "BRATS_132",
+    "BRATS_133",
+    "BRATS_140",
+    "BRATS_144",
+    "BRATS_145",
+    "BRATS_147",
+    "BRATS_149",
+    "BRATS_150",
+    "BRATS_151",
+    "BRATS_152",
+    "BRATS_154",
+    "BRATS_160",
+    "BRATS_161",
+    "BRATS_170",
+    "BRATS_171",
+    "BRATS_174",
+    "BRATS_177",
+    "BRATS_178",
+    "BRATS_179",
+    "BRATS_182",
+    "BRATS_188",
+    "BRATS_191",
+    "BRATS_193",
+    "BRATS_194",
+    "BRATS_197",
+    "BRATS_198",
+    "BRATS_201",
+    "BRATS_205",
+    "BRATS_206",
+    "BRATS_209",
+    "BRATS_211",
+    "BRATS_212",
+    "BRATS_214",
+    "BRATS_216",
+    "BRATS_218",
+    "BRATS_220",
+    "BRATS_221",
+    "BRATS_225",
+    "BRATS_228",
+    "BRATS_230",
+    "BRATS_232",
+    "BRATS_234",
+    "BRATS_240",
+    "BRATS_241",
+    "BRATS_244",
+    "BRATS_245",
+    "BRATS_246",
+    "BRATS_248",
+    "BRATS_251",
+    "BRATS_252",
+    "BRATS_256",
+    "BRATS_257",
+    "BRATS_258",
+    "BRATS_260",
+    "BRATS_261",
+    "BRATS_263",
+    "BRATS_271",
+    "BRATS_274",
+    "BRATS_275",
+    "BRATS_276",
+    "BRATS_278",
+    "BRATS_280",
+    "BRATS_281",
+    "BRATS_282",
+    "BRATS_283",
+    "BRATS_288",
+    "BRATS_291",
+    "BRATS_292",
+    "BRATS_296",
+    "BRATS_297",
+    "BRATS_298",
+    "BRATS_299",
+    "BRATS_306",
+    "BRATS_307",
+    "BRATS_308",
+    "BRATS_314",
+    "BRATS_315",
+    "BRATS_316",
+    "BRATS_317",
+    "BRATS_318",
+    "BRATS_320",
+    "BRATS_323",
+    "BRATS_329",
+    "BRATS_331",
+    "BRATS_332",
+    "BRATS_335",
+    "BRATS_340",
+    "BRATS_342",
+    "BRATS_344",
+    "BRATS_345",
+    "BRATS_346",
+    "BRATS_349",
+    "BRATS_351",
+    "BRATS_354",
+    "BRATS_356",
+    "BRATS_357",
+    "BRATS_359",
+    "BRATS_361",
+    "BRATS_362",
+    "BRATS_364",
+    "BRATS_365",
+    "BRATS_369",
+    "BRATS_370",
+    "BRATS_376",
+    "BRATS_380",
+    "BRATS_381",
+    "BRATS_382",
+    "BRATS_385",
+    "BRATS_387",
+    "BRATS_390",
+    "BRATS_391",
+    "BRATS_392",
+    "BRATS_394",
+    "BRATS_395",
+    "BRATS_397",
+    "BRATS_402",
+    "BRATS_404",
+    "BRATS_405",
+    "BRATS_408",
+    "BRATS_411",
+    "BRATS_412",
+    "BRATS_413",
+    "BRATS_414",
+    "BRATS_415",
+    "BRATS_418",
+    "BRATS_419",
+    "BRATS_420",
+    "BRATS_421",
+    "BRATS_422",
+    "BRATS_426",
+    "BRATS_428",
+    "BRATS_429",
+    "BRATS_430",
+    "BRATS_431",
+    "BRATS_432",
+    "BRATS_440",
+    "BRATS_441",
+    "BRATS_442",
+    "BRATS_445",
+    "BRATS_446",
+    "BRATS_449",
+    "BRATS_451",
+    "BRATS_456",
+    "BRATS_462",
+    "BRATS_465",
+    "BRATS_466",
+    "BRATS_468",
+    "BRATS_469",
+    "BRATS_472",
+    "BRATS_473",
+    "BRATS_474",
+    "BRATS_475",
+    "BRATS_476",
+    "BRATS_477",
+    "BRATS_479",
+    "BRATS_482",
+    "BRATS_483",
+    "BRATS_484"
+  ],
+  "summary": {
+    "val_count": 72,
+    "test_count": 73,
+    "train_included_count": 123,
+    "train_excluded_count": 216,
+    "train_included_bytes": 1200011244,
+    "guaranteed_val_test_bytes": 1436670545,
+    "strata_sizes_full_train": {
+      "low": 113,
+      "mid": 113,
+      "high": 113
+    },
+    "strata_included_counts": {
+      "low": 41,
+      "mid": 41,
+      "high": 41
+    }
+  }
+}

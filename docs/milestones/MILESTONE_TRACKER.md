@@ -33,6 +33,44 @@
 - Full requirements traceability, API contract, and remaining-blockers documentation in
   `docs/handoff/`.
 
+## M2-C closure evidence (VERIFIED, not claimed)
+
+- Built and fully verified `OncoScope3D_Final_GPU_Package.zip`: 2,655,922,122
+  bytes (2.656GB), SHA-256 `c6ab8c206865bfc8b3541d74f3916de7bfd149a3a3c6c1ed809dff17c91dfce4`.
+  All 72 val + 73 test patients (full, unmodified frozen split), plus 123/339
+  train patients (seeded, stratified by the split's own tumor-volume
+  tertiles, never by measured performance). Verified by zip-integrity test,
+  extraction into a clean temp directory outside the repo, re-hashing the
+  checkpoint from the extracted copy (matched), and hashing 8 randomly
+  sampled patients across all three splits against the subset manifest
+  (8/8 matched).
+- `notebooks/OncoScope3D_Final_GPU_Training.ipynb`: 41 cells, valid
+  nbformat, every CPU-checkable import confirmed to resolve (`pyflakes`).
+  Two real bugs found and fixed before any GPU time could be spent on
+  them: a missing `run_distillation_training` import, and a materially
+  more important one -- the training-time pipeline was missing the
+  MSD-to-checkpoint channel reordering (fixed at the source in
+  `oncoscope/preprocessing/transforms.py`, with a regression test against
+  real patient data, not papered over in notebook code).
+- `oncoscope/inference/model_registry.py` + `scripts/import_gpu_results.py`:
+  improved/comparative inference modes verified to switch on automatically
+  once a checkpoint is imported -- tested end-to-end (before-import
+  failure -> after-import success on the identical request) with a
+  fake-but-structurally-valid checkpoint, never a real trained one.
+- Real bug found and fixed while wiring the GPU notebook's evaluation step:
+  `get_measurements`/`get_mesh` computed voxel spacing from only the
+  affine's diagonal, silently wrong for a rotated affine. Fixed
+  (column-norm) with all three geometry endpoints now explicitly
+  rejecting (422) genuinely oblique geometry.
+- Lesion/experiment DB persistence implemented (previously known gaps);
+  an additive schema migration verified against the session's own real
+  pre-existing dev database (1 row preserved, column added live).
+- 125/125 tests passing (up from 94 at M2-B close).
+- Whole-body PET/CT: rechecked via live web search (not just GitHub code
+  search); still BLOCKED, one new unverified checkpoint lead recorded for
+  a future session (`docs/research/whole_body_pet_ct_status_m2c.md`).
+- Full report: `docs/handoff/SESSION_REPORT_m2c_gpu_package.md`.
+
 ## M1 closure evidence (VERIFIED, not claimed)
 
 - 484/484 labeled patients (imagesTr + labelsTr) processed by `scripts/run_m1_data_pipeline.py`. 266 unlabeled imagesTs entries never touched.

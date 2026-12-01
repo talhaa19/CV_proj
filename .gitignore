@@ -37,3 +37,7 @@ Thumbs.db
 
 # runtime app DB/uploads -- not research provenance, regenerable
 data/app_storage/
+
+# built GPU-package zip (multi-GB, rebuildable via scripts/build_final_gpu_package.py,
+# the real deliverable is the Desktop copy, not a git-tracked one)
+artifacts/m2c/
