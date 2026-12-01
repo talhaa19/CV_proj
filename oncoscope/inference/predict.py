@@ -112,21 +112,33 @@ def _resource_peak_rss_mb() -> Optional[float]:
 
 
 def run_inference(
-    checkpoint_path: Path,
+    checkpoint_path: Optional[Path] = None,
     image_path: Optional[Path] = None,
     modality_paths: Optional[dict[str, Path]] = None,
     missing_modality_fill: str = "zeros",
     roi_size: tuple[int, int, int] = (96, 96, 96),
     sw_batch_size: int = 1,
     overlap: float = 0.25,
+    model: Optional[torch.nn.Module] = None,
 ) -> InferenceResult:
     """Run real sliding-window inference on one patient.
 
     Exactly one of `image_path` (single 4D NIfTI) or `modality_paths`
     (dict of modality name -> 3D NIfTI path) must be given.
-    """
+
+    Exactly one of `checkpoint_path` (loaded/cached via CheckpointRegistry
+    -- the baseline-reference-checkpoint path used throughout M2-B) or
+    `model` (an already-constructed, already-loaded nn.Module, e.g. a
+    trained distillation student's `.model` from
+    oncoscope.models.improved.distillation.FeatureExtractingSegResNet) must
+    be given -- added so the M2-C GPU notebook can evaluate the trained
+    students with the exact same sliding-window/geometry-restoration
+    pipeline as the baseline, rather than a second, separately-written
+    evaluation path for trained models."""
     if (image_path is None) == (modality_paths is None):
         raise ValueError("pass exactly one of image_path or modality_paths")
+    if (checkpoint_path is None) == (model is None):
+        raise ValueError("pass exactly one of checkpoint_path or model")
 
     t0 = time.perf_counter()
 
@@ -155,13 +167,15 @@ def run_inference(
     tensor = NormalizeIntensity(nonzero=True, channel_wise=True)(tensor[0]).unsqueeze(0)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = CheckpointRegistry.get(checkpoint_path).to(device)
+    net = CheckpointRegistry.get(checkpoint_path) if model is None else model
+    net = net.to(device)
+    net.eval()
     tensor = tensor.to(device)
 
     inferer = SlidingWindowInferer(roi_size=roi_size, sw_batch_size=sw_batch_size, overlap=overlap, mode="gaussian")
 
     with torch.no_grad():
-        logits = inferer(tensor, model)
+        logits = inferer(tensor, net)
         probs = torch.sigmoid(logits)[0].cpu().numpy().astype(np.float32)  # (3, H, W, D), multi-label
 
     binary = (probs >= 0.5).astype(np.uint8)

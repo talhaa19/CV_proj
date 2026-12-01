@@ -7,12 +7,25 @@ from __future__ import annotations
 import numpy as np
 import torch
 
+from pathlib import Path
+
+import pytest
+
 from oncoscope.preprocessing.transforms import (
     MONAI_BUNDLE_MODALITY_ORDER,
     MSD_BRAIN_MODALITY_ORDER,
     ConvertMSDBrainLabeld,
+    ReorderChannelsd,
+    build_distillation_training_transforms,
     convert_msd_brain_label_to_tc_wt_et,
     reorder_channels,
+)
+
+_REAL_PATIENT_IMAGE = Path("data/raw/msd_task01/Task01_BrainTumour/imagesTr/BRATS_004.nii.gz")
+_REAL_PATIENT_LABEL = Path("data/raw/msd_task01/Task01_BrainTumour/labelsTr/BRATS_004.nii.gz")
+_requires_real_data = pytest.mark.skipif(
+    not (_REAL_PATIENT_IMAGE.exists() and _REAL_PATIENT_LABEL.exists()),
+    reason="real MSD dataset not present in this checkout",
 )
 
 
@@ -68,3 +81,43 @@ def test_convert_msd_brain_labeld_handles_leading_channel_dim():
     result = transform({"label": label, "other": "untouched"})
     assert result["label"].shape == (3, 2, 2, 2)
     assert result["other"] == "untouched"
+
+
+def test_reorder_channelsd_dict_wrapper_matches_plain_function():
+    image = torch.stack([torch.full((2, 2, 2), float(i)) for i in range(4)])
+    out = ReorderChannelsd(MSD_BRAIN_MODALITY_ORDER, MONAI_BUNDLE_MODALITY_ORDER)({"image": image, "other": "kept"})
+    expected = reorder_channels({"image": image}, MSD_BRAIN_MODALITY_ORDER, MONAI_BUNDLE_MODALITY_ORDER)["image"]
+    assert torch.equal(out["image"], expected)
+    assert out["other"] == "kept"
+
+
+@_requires_real_data
+def test_training_pipeline_prefix_reorders_channels_before_patch_sampling():
+    """Regression test for a real bug caught while wiring the M2-C
+    distillation notebook: standard_preprocessing() alone leaves channels
+    in MSD's native FLAIR/T1w/T1gd/T2w order, but the pretrained checkpoint
+    (and therefore the distillation teacher, which loads that checkpoint)
+    expects T1gd/T1w/T2w/FLAIR -- training against the un-reordered order
+    would silently feed every channel to the wrong input slot. Checks the
+    LoadImaged -> EnsureChannelFirstd -> ReorderChannelsd prefix (the part
+    that actually moves data between channels) against the same raw file
+    read directly with nibabel and reordered with the already-verified
+    plain `reorder_channels` function -- exact voxel-for-voxel equality,
+    since no resampling/cropping has happened yet at this point in the
+    pipeline."""
+    import nibabel as nib
+    import numpy as np
+    from monai.transforms import Compose, EnsureChannelFirstd, LoadImaged
+
+    prefix = Compose([
+        LoadImaged(keys=["image"]),
+        EnsureChannelFirstd(keys=["image"], channel_dim=-1),
+        ReorderChannelsd(MSD_BRAIN_MODALITY_ORDER, MONAI_BUNDLE_MODALITY_ORDER),
+    ])
+    out = prefix({"image": str(_REAL_PATIENT_IMAGE)})
+    pipeline_image = np.asarray(out["image"])
+
+    raw = np.asarray(nib.load(str(_REAL_PATIENT_IMAGE)).dataobj, dtype=np.float32)  # (H, W, D, 4), MSD order
+    for bundle_i, modality in enumerate(MONAI_BUNDLE_MODALITY_ORDER):
+        msd_i = MSD_BRAIN_MODALITY_ORDER.index(modality)
+        assert np.allclose(pipeline_image[bundle_i], raw[..., msd_i]), f"channel {bundle_i} ({modality}) does not match raw MSD channel {msd_i}"

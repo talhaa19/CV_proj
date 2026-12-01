@@ -68,3 +68,32 @@ def test_missing_modality_fill_produces_valid_output(tmp_path):
     result = run_inference(checkpoint_path=CHECKPOINT, modality_paths=modality_paths)
     assert result.missing_modalities == ["T1gd"]
     assert result.probabilities.shape[0] == 3
+
+
+def test_run_inference_accepts_a_preloaded_model_for_evaluating_trained_students():
+    """The M2-C GPU notebook evaluates trained distillation students (in-memory
+    nn.Module, not a checkpoint path on disk) through this same sliding-window
+    pipeline -- added for that, exercised here against the baseline
+    architecture itself (same net, loaded a different way) to prove the
+    `model=` path produces the same result as the `checkpoint_path=` path."""
+    CheckpointRegistry.clear()
+    via_checkpoint = run_inference(checkpoint_path=CHECKPOINT, image_path=VAL_PATIENT_IMAGE)
+
+    from oncoscope.models.baseline.segresnet_reference import build_reference_segresnet
+    import torch
+
+    net = build_reference_segresnet()
+    net.load_state_dict(torch.load(CHECKPOINT, map_location="cpu", weights_only=True), strict=True)
+    via_model = run_inference(model=net, image_path=VAL_PATIENT_IMAGE)
+
+    assert np.allclose(via_checkpoint.probabilities, via_model.probabilities)
+
+
+def test_run_inference_rejects_both_or_neither_of_checkpoint_path_and_model():
+    import pytest as _pytest
+
+    with _pytest.raises(ValueError):
+        run_inference(image_path=VAL_PATIENT_IMAGE)  # neither given
+    with _pytest.raises(ValueError):
+        from oncoscope.models.baseline.segresnet_reference import build_reference_segresnet
+        run_inference(checkpoint_path=CHECKPOINT, model=build_reference_segresnet(), image_path=VAL_PATIENT_IMAGE)  # both given

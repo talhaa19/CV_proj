@@ -78,6 +78,60 @@ class ConvertMSDBrainLabeld:
         return d
 
 
+class ReorderChannelsd:
+    """Dict-transform wrapper around reorder_channels -- reorders the
+    "image" key's channel axis (dim 0, after EnsureChannelFirstd) from
+    `from_order` to `to_order`.
+
+    This was previously only done as imperative numpy code inside
+    oncoscope.inference.predict.run_inference, never in the dict-transform
+    Compose pipeline used for training. standard_preprocessing() alone
+    leaves images in MSD's native FLAIR/T1w/T1gd/T2w order; the pretrained
+    MONAI checkpoint (and therefore the distillation teacher, which is
+    that same checkpoint) expects T1gd/T1w/T2w/FLAIR
+    (MONAI_BUNDLE_MODALITY_ORDER). Training against the untransposed order
+    would silently feed every channel to the wrong input slot -- caught
+    while wiring the M2-C training pipeline, before any GPU time was spent
+    on it; see test_reorder_channelsd_matches_bundle_order."""
+
+    def __init__(self, from_order: list[str], to_order: list[str], key: str = "image"):
+        self.from_order = from_order
+        self.to_order = to_order
+        self.key = key
+
+    def __call__(self, data: dict) -> dict:
+        d = dict(data)
+        reordered = reorder_channels({"image": d[self.key]}, self.from_order, self.to_order)
+        d[self.key] = reordered["image"]
+        return d
+
+
+def build_distillation_training_transforms(patch_size: int = 96, spacing: tuple = (1.0, 1.0, 1.0)) -> Compose:
+    """The real training-time pipeline for the M2-C distillation notebook:
+    load -> channel-first -> reorder to the checkpoint's expected modality
+    order -> orient/resample/normalize (standard_preprocessing's steps,
+    inlined rather than composed-of-a-Compose so ReorderChannelsd can sit
+    between EnsureChannelFirstd and Orientationd) -> MSD label -> TC/WT/ET
+    -> tumor-aware patch sampling. One Compose, so a caller gets the exact
+    sequence the checkpoint/teacher/student actually need without having
+    to assemble it by hand in notebook code."""
+    from monai.transforms import LoadImaged
+
+    return Compose(
+        [
+            LoadImaged(keys=["image", "label"]),
+            EnsureChannelFirstd(keys=["image"], channel_dim=-1),  # MSD stores the 4D image channel-last
+            EnsureChannelFirstd(keys=["label"], channel_dim="no_channel"),  # label is a plain 3D int volume
+            ReorderChannelsd(MSD_BRAIN_MODALITY_ORDER, MONAI_BUNDLE_MODALITY_ORDER, key="image"),
+            Orientationd(keys=["image", "label"], axcodes="RAS"),
+            Spacingd(keys=["image", "label"], pixdim=spacing, mode=("bilinear", "nearest")),
+            NormalizeIntensityd(keys="image", nonzero=True, channel_wise=True),
+            ConvertMSDBrainLabeld(keys=("label",)),
+            tumor_aware_patch_sampling(roi_size=(patch_size, patch_size, patch_size)),
+        ]
+    )
+
+
 def tumor_aware_patch_sampling(
     roi_size: tuple = (224, 224, 144), pos: float = 1, neg: float = 1, num_samples: int = 1
 ) -> RandCropByPosNegLabeld:

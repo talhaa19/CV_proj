@@ -26,7 +26,7 @@ from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from oncoscope.evaluation.tumor_analytics import connected_components, physical_dimensions_mm, total_volume_mm3
+from oncoscope.evaluation.tumor_analytics import connected_components, is_axis_aligned, physical_dimensions_mm, spacing_from_affine, total_volume_mm3
 from oncoscope.inference.predict import CheckpointRegistry, REQUIRED_MODALITIES, run_inference, save_segmentation_nifti
 from oncoscope.storage import db as dbmod
 from oncoscope.storage.files import (
@@ -84,6 +84,14 @@ RESEARCH_DIR = PROJECT_ROOT / "artifacts" / "m2b"
 
 REGIONS = ["TC", "WT", "ET"]
 REGION_CHANNEL = {"TC": 0, "WT": 1, "ET": 2}
+
+_OBLIQUE_AFFINE_DETAIL = (
+    "this study's affine is oblique (rotated/sheared) -- the axial/sagittal/coronal plane "
+    "convention, and the per-axis-spacing physical measurements, this API uses assume array "
+    "axes map directly onto R/A/S with no rotation, which does not hold here. Real multi-planar "
+    "reformation (resampling onto R/A/S-aligned axes first) is not implemented; proceeding "
+    "anyway would silently report wrong geometry rather than erroring."
+)
 
 _jobs_lock = threading.Lock()
 
@@ -455,6 +463,8 @@ def get_slice(job_id: str, plane: str, index: int, region: str = "WT") -> dict:
     session = dbmod.get_session()
     try:
         data, affine = _load_job_mask(session, job_id)
+        if not is_axis_aligned(affine):
+            raise HTTPException(status_code=422, detail=_OBLIQUE_AFFINE_DETAIL)
         channel = REGION_CHANNEL[region]
         vol = data[..., channel]
         axis = {"axial": 2, "coronal": 1, "sagittal": 0}[plane]
@@ -489,7 +499,9 @@ def get_measurements(job_id: str) -> dict:
     session = dbmod.get_session()
     try:
         data, affine = _load_job_mask(session, job_id)
-        spacing = tuple(float(abs(affine[i, i])) for i in range(3))
+        if not is_axis_aligned(affine):
+            raise HTTPException(status_code=422, detail=_OBLIQUE_AFFINE_DETAIL)
+        spacing = spacing_from_affine(affine)
         voxel_volume = spacing[0] * spacing[1] * spacing[2]
         out = {}
         for region, channel in REGION_CHANNEL.items():
@@ -527,7 +539,9 @@ def get_mesh(job_id: str, region: str, format: str = "glb") -> FileResponse:
     session = dbmod.get_session()
     try:
         data, affine = _load_job_mask(session, job_id)
-        spacing = tuple(float(abs(affine[i, i])) for i in range(3))
+        if not is_axis_aligned(affine):
+            raise HTTPException(status_code=422, detail=_OBLIQUE_AFFINE_DETAIL)
+        spacing = spacing_from_affine(affine)
         mask = data[..., REGION_CHANNEL[region]]
         try:
             mesh = extract_mesh(mask, spacing=spacing)
