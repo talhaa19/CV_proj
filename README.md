@@ -4,7 +4,23 @@ Group G-18 (assigned topic: Tumor Detection). Multimodal brain MRI + whole-body 
 
 ## Status
 
-See [`docs/milestones/`](docs/milestones/) for gate reports. Currently: M1 in progress (data acquisition; autoPET deferred to M2 by explicit approval, MSD brain MRI pilot proceeding). 36 tests passing as of commit `c7ea49b`.
+See [`docs/milestones/`](docs/milestones/) for gate reports. Currently: M2-B
+(CPU-first backend completion cycle) closed -- a real pretrained checkpoint
+acquired, a real CPU inference pipeline, a versioned FastAPI backend with
+SQLite persistence, 3D mesh export, measured baseline robustness/failure
+results, and a live end-to-end HTTP workflow test, all verified this cycle.
+94 tests passing as of commit `258f79e`. GPU training (faithful VAE
+reproduction, real feature-distillation training) remains deferred to a
+future Colab GPU cycle -- see [`docs/handoff/06_REMAINING_BLOCKERS.md`](docs/handoff/06_REMAINING_BLOCKERS.md).
+Full session report: [`docs/handoff/05_VERIFICATION_REPORT.md`](docs/handoff/05_VERIFICATION_REPORT.md).
+
+### Running the backend
+
+```powershell
+.venv\Scripts\python.exe -m uvicorn oncoscope.api.main:app --host 127.0.0.1 --port 8000
+```
+
+See [`docs/handoff/02_API_CONTRACT.md`](docs/handoff/02_API_CONTRACT.md) for the endpoint inventory and [`docs/handoff/openapi.json`](docs/handoff/openapi.json) for the real exported schema.
 
 ## Research references
 

@@ -4,7 +4,33 @@
 |---|---|---|---|
 | M0 | Environment inspection, research/source verification, acquisition planning | Complete | (delivered in-session 2026-11-27, not yet saved as a file — ask if you want it added here) |
 | M1 | Real data acquisition (budget-capped), integrity validation, splits, backend skeleton, Colab prep | **VERIFIED complete** (2026-11-27) | `docs/milestones/M1_gate_report.md` (to be added if requested) |
-| M2-A | GPU pilot prep: faithful-baseline audit, CPU QA, Colab execution package, compute-feasibility benchmark design, autoPET prep | In progress | `docs/milestones/M2A_GPU_PILOT.md` |
+| M2-A | GPU pilot prep: faithful-baseline audit, CPU QA, Colab execution package, compute-feasibility benchmark design, autoPET prep | Prep complete, GPU execution itself still pending (external, needs the user to run Colab) | `docs/milestones/M2A_GPU_PILOT.md` |
+| M2-B | CPU-first backend completion: pretrained checkpoint acquisition, real CPU inference, bounded robustness experiments, distillation scaffold, full FastAPI backend + DB + mesh + exports, live e2e test | **Closed** (2026-12-01) | `docs/handoff/05_VERIFICATION_REPORT.md` |
+
+## M2-B closure evidence (VERIFIED, not claimed)
+
+- Acquired MONAI `brats_mri_segmentation` pretrained SegResNet checkpoint (Apache-2.0, SHA-256
+  `860ccb3f1c21c99d0410ad8a1ac4ef6b8fab60cec0a503b0ba42675741a750ae`), strict state_dict load
+  (zero missing/unexpected keys). M3AE and autoPET confirmed BLOCKED -- no downloadable
+  checkpoint exists in either repo. See `docs/research/checkpoint_acquisition_m2b.md`.
+- Real CPU sliding-window inference implemented and run on val-split patients (never test).
+  Overlap-uncertain with the checkpoint's own training data -- disclosed, not hidden.
+- 12 real-inference robustness experiment (2 val patients x 6 conditions): missing-FLAIR is
+  the most severe, most patient-dependent measured failure (WT Dice drops 28-58 points);
+  simulated bias field had negligible effect (genuine negative result). See
+  `docs/handoff/07_EXPERIMENTAL_RESULTS.md`.
+- Teacher/student feature-distillation scaffold implemented, gradient-correctness-verified
+  (4/4 tests) -- no training run executed (training-free cycle by explicit scope).
+- Versioned FastAPI backend (`/api/v1/`), SQLite persistence (restart-recovery verified for
+  both 'running' and 'queued' orphaned jobs), real marching-cubes mesh export (GLB), real
+  tumor measurements, NIfTI/JSON export. Live end-to-end HTTP workflow against an actually
+  running server passed, after finding and fixing 2 real bugs no unit test had caught.
+- Whole-body PET/CT: architectural seam only, explicitly marked unavailable (503) -- no
+  data/checkpoint acquired, consistent with the deferred-to-M2 decision already on record.
+- 94/94 tests passing (up from 54 at M1 close). True session-cumulative real-inference
+  wall-clock: ~40 minutes of the approved 60-minute budget.
+- Full requirements traceability, API contract, and remaining-blockers documentation in
+  `docs/handoff/`.
 
 ## M1 closure evidence (VERIFIED, not claimed)
 

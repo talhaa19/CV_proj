@@ -170,12 +170,12 @@ def test_submit_job_success_path_returns_queued(monkeypatch):
     assert body["status"] == "queued"
     job_id = body["job_id"]
 
-    for _ in range(20):
+    for _ in range(100):
         r3 = client.get(f"/api/v1/jobs/{job_id}")
-        if r3.json()["status"] != "queued":
+        if r3.json()["status"] not in ("queued", "running"):
             break
-        time.sleep(0.05)
-    assert r3.json()["status"] == "failed"
+        time.sleep(0.1)
+    assert r3.json()["status"] == "failed", f"job stuck in {r3.json()['status']} -- thread scheduling delay exceeded 10s"
     assert "stubbed" in r3.json()["error_detail"]
 
 
