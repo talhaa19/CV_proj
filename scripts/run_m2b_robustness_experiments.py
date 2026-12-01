@@ -5,6 +5,20 @@ new inference calls once the remaining budget would be exceeded.
 
 Real experiment, real data, real checkpoint -- no synthetic segmentation
 masks. Results are overlap-uncertain (see docs/research/checkpoint_acquisition_m2b.md).
+
+NOTE on PRIOR_SESSION_INFERENCE_SECONDS: an earlier run of this script (hosted
+in a Claude Code process that was externally terminated mid-run, not by this
+script) completed 16 real inferences across BRATS_004/006/007 before dying.
+Because the original version of this script only wrote CSV/JSON at the very
+end of the loop, none of those 16 results were persisted -- they are real
+compute that was spent but produced no usable evidence. This version writes
+each row to disk immediately after it's computed specifically so this can't
+happen again. PRIOR_SESSION_INFERENCE_SECONDS records that lost wall-clock
+(measured from this project's own timestamped artifacts: corrupted-input
+file mtimes span 08:49:xx-09:13:xx, see artifacts/m2b/corrupted_inputs/,
+plus ~168s of separate manual/pytest inference runs earlier in the same
+session) so this run's self-stop budget check reflects TRUE session-
+cumulative inference compute, not just this process's own clock.
 """
 from __future__ import annotations
 
@@ -17,7 +31,7 @@ import nibabel as nib
 import numpy as np
 import torch
 
-from oncoscope.evaluation.metrics import dice_per_channel, false_positive_volume, hausdorff95_per_channel, safe_mean
+from oncoscope.evaluation.metrics import dice_per_channel, hausdorff95_per_channel
 from oncoscope.inference.predict import CheckpointRegistry, MSD_BRAIN_MODALITY_ORDER, run_inference
 from oncoscope.preprocessing.transforms import convert_msd_brain_label_to_tc_wt_et
 
@@ -27,11 +41,13 @@ IMAGES_DIR = ROOT / "data" / "raw" / "msd_task01" / "Task01_BrainTumour" / "imag
 LABELS_DIR = ROOT / "data" / "raw" / "msd_task01" / "Task01_BrainTumour" / "labelsTr"
 OUT_DIR = ROOT / "artifacts" / "m2b"
 BUDGET_SECONDS = 60 * 60
+PRIOR_SESSION_INFERENCE_SECONDS = 1608  # ~26.8 min; see module docstring
 
-# First 3 val-split patients (data/manifests/msd_task01_splits.json), chosen
-# for coverage: smallest-ID-first deterministic pick within the val set,
-# documented here rather than cherry-picked for favorable results.
-VAL_SUBSET = ["BRATS_004", "BRATS_006", "BRATS_007"]
+# Reduced from the original 3-patient plan to 2 patients given
+# PRIOR_SESSION_INFERENCE_SECONDS already consumed -- disclosed, not hidden.
+# First 2 val-split patients (data/manifests/msd_task01_splits.json),
+# smallest-ID-first deterministic pick within the val set.
+VAL_SUBSET = ["BRATS_004", "BRATS_006"]
 
 REGIONS = ["TC", "WT", "ET"]
 
@@ -43,11 +59,13 @@ def load_label(patient_id: str) -> np.ndarray:
 
 
 def corrupt_gaussian_noise(image_path: Path, tmp_dir: Path, sigma: float = 25.0) -> Path:
+    out = tmp_dir / f"{image_path.stem}_noisy.nii.gz"
+    if out.exists():
+        return out  # reuse artifact from the earlier (interrupted) run -- same seed, deterministic
     img = nib.load(str(image_path))
     data = np.asarray(img.dataobj, dtype=np.float32)
     rng = np.random.default_rng(42)
     noisy = data + rng.normal(0, sigma, size=data.shape).astype(np.float32)
-    out = tmp_dir / f"{image_path.stem}_noisy.nii.gz"
     nib.save(nib.Nifti1Image(noisy, img.affine), str(out))
     return out
 
@@ -55,13 +73,15 @@ def corrupt_gaussian_noise(image_path: Path, tmp_dir: Path, sigma: float = 25.0)
 def corrupt_bias_field(image_path: Path, tmp_dir: Path) -> Path:
     """Simple multiplicative low-frequency bias field -- a smooth gradient
     ramp, not a clinically-fitted field. Labeled as a simulated artifact."""
+    out = tmp_dir / f"{image_path.stem}_biasfield.nii.gz"
+    if out.exists():
+        return out
     img = nib.load(str(image_path))
     data = np.asarray(img.dataobj, dtype=np.float32)
     h, w, d, c = data.shape
     xx, yy, zz = np.meshgrid(np.linspace(0.7, 1.3, h), np.linspace(0.7, 1.3, w), np.linspace(0.7, 1.3, d), indexing="ij")
     field = (xx * yy * zz) ** (1 / 3)
     biased = data * field[..., None]
-    out = tmp_dir / f"{image_path.stem}_biasfield.nii.gz"
     nib.save(nib.Nifti1Image(biased.astype(np.float32), img.affine), str(out))
     return out
 
@@ -69,6 +89,9 @@ def corrupt_bias_field(image_path: Path, tmp_dir: Path) -> Path:
 def corrupt_reduced_resolution(image_path: Path, tmp_dir: Path, factor: int = 2) -> Path:
     """Simulated reduced resolution: downsample then upsample (nearest) each
     modality independently, producing real blocky resampling artifacts."""
+    out = tmp_dir / f"{image_path.stem}_lowres.nii.gz"
+    if out.exists():
+        return out
     img = nib.load(str(image_path))
     data = np.asarray(img.dataobj, dtype=np.float32)
     down = data[::factor, ::factor, ::factor, :]
@@ -77,20 +100,23 @@ def corrupt_reduced_resolution(image_path: Path, tmp_dir: Path, factor: int = 2)
     if up.shape != data.shape:
         pad = [(0, data.shape[i] - up.shape[i]) for i in range(3)] + [(0, 0)]
         up = np.pad(up, pad, mode="edge")
-    out = tmp_dir / f"{image_path.stem}_lowres.nii.gz"
     nib.save(nib.Nifti1Image(up.astype(np.float32), img.affine), str(out))
     return out
 
 
 def missing_modality_paths(image_path: Path, drop: list[str], tmp_dir: Path) -> dict[str, Path]:
-    img = nib.load(str(image_path))
-    data = np.asarray(img.dataobj, dtype=np.float32)
+    img = None
+    data = None
     paths = {}
     for i, name in enumerate(MSD_BRAIN_MODALITY_ORDER):
         if name in drop:
             continue
         p = tmp_dir / f"{image_path.stem}_{name}.nii.gz"
-        nib.save(nib.Nifti1Image(data[..., i], img.affine), str(p))
+        if not p.exists():
+            if img is None:
+                img = nib.load(str(image_path))
+                data = np.asarray(img.dataobj, dtype=np.float32)
+            nib.save(nib.Nifti1Image(data[..., i], img.affine), str(p))
         paths[name] = p
     return paths
 
@@ -121,10 +147,19 @@ def evaluate(result, gt_multichannel: np.ndarray, voxel_volume_mm3: float) -> di
     return out
 
 
+FIELDNAMES = (
+    ["patient", "condition", "missing_modalities", "latency_s"]
+    + [f"{r}_{m}" for r in REGIONS for m in ("dice", "hd95_mm", "iou", "precision", "recall", "fp_volume_mm3", "fn_volume_mm3")]
+)
+
+
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     tmp_dir = OUT_DIR / "corrupted_inputs"
     tmp_dir.mkdir(exist_ok=True)
+
+    csv_path = OUT_DIR / "robustness_baseline_results.csv"
+    json_path = OUT_DIR / "robustness_baseline_results.json"
 
     budget_start = time.perf_counter()
     rows = []
@@ -138,40 +173,59 @@ def main():
         ("reduced_resolution", lambda img, tmp: {"image_path": corrupt_reduced_resolution(img, tmp)}),
     ]
 
-    for patient_id in VAL_SUBSET:
-        image_path = IMAGES_DIR / f"{patient_id}.nii.gz"
-        gt = load_label(patient_id)
-        voxel_volume_mm3 = 1.0  # msd_task01_patient_manifest.json: spacing (1,1,1)
+    csv_file = open(csv_path, "w", newline="")
+    writer = csv.DictWriter(csv_file, fieldnames=FIELDNAMES)
+    writer.writeheader()
+    csv_file.flush()
 
-        for cond_name, make_kwargs in conditions:
-            elapsed = time.perf_counter() - budget_start
-            if elapsed > BUDGET_SECONDS - 90:  # leave margin for one more run
-                print(f"STOPPING: {elapsed:.0f}s elapsed, within 90s of {BUDGET_SECONDS}s budget. "
-                      f"Skipping remaining conditions.")
-                break
+    stopped_early = False
+    try:
+        for patient_id in VAL_SUBSET:
+            image_path = IMAGES_DIR / f"{patient_id}.nii.gz"
+            gt = load_label(patient_id)
+            voxel_volume_mm3 = 1.0  # msd_task01_patient_manifest.json: spacing (1,1,1)
 
-            CheckpointRegistry.clear()
-            kwargs = make_kwargs(image_path, tmp_dir)
-            result = run_inference(checkpoint_path=CHECKPOINT, **kwargs)
-            metrics = evaluate(result, gt, voxel_volume_mm3)
-            metrics.update({"patient": patient_id, "condition": cond_name, "missing_modalities": ",".join(result.missing_modalities)})
-            rows.append(metrics)
-            print(patient_id, cond_name, "WT_dice=", metrics["WT_dice"], "latency_s=", metrics["latency_s"])
-        else:
-            continue
-        break
+            for cond_name, make_kwargs in conditions:
+                elapsed_this_run = time.perf_counter() - budget_start
+                true_cumulative = PRIOR_SESSION_INFERENCE_SECONDS + elapsed_this_run
+                if true_cumulative > BUDGET_SECONDS - 90:  # leave margin for one more run
+                    print(f"STOPPING: true cumulative inference time {true_cumulative:.0f}s "
+                          f"(prior session {PRIOR_SESSION_INFERENCE_SECONDS}s + this run {elapsed_this_run:.0f}s) "
+                          f"is within 90s of the {BUDGET_SECONDS}s budget. Skipping remaining conditions.")
+                    stopped_early = True
+                    raise StopIteration
 
-    total_elapsed = time.perf_counter() - budget_start
-    print(f"\nTotal inference-experiment wall-clock: {total_elapsed:.1f}s of {BUDGET_SECONDS}s budget")
+                CheckpointRegistry.clear()
+                kwargs = make_kwargs(image_path, tmp_dir)
+                t0 = time.perf_counter()
+                result = run_inference(checkpoint_path=CHECKPOINT, **kwargs)
+                metrics = evaluate(result, gt, voxel_volume_mm3)
+                metrics.update({"patient": patient_id, "condition": cond_name, "missing_modalities": ",".join(result.missing_modalities)})
+                rows.append(metrics)
+                writer.writerow(metrics)
+                csv_file.flush()  # persist this row immediately -- a crash must not lose completed work again
+                json_path.write_text(json.dumps(
+                    {"rows": rows, "elapsed_this_run_seconds": time.perf_counter() - budget_start,
+                     "prior_session_inference_seconds": PRIOR_SESSION_INFERENCE_SECONDS,
+                     "budget_seconds": BUDGET_SECONDS, "val_subset": VAL_SUBSET, "complete": False}, indent=2))
+                print(patient_id, cond_name, "WT_dice=", metrics["WT_dice"], "latency_s=", metrics["latency_s"],
+                      f"(this-run elapsed {time.perf_counter() - budget_start:.0f}s, step took {time.perf_counter() - t0:.0f}s)")
+    except StopIteration:
+        pass
+    finally:
+        csv_file.close()
 
-    csv_path = OUT_DIR / "robustness_baseline_results.csv"
-    json_path = OUT_DIR / "robustness_baseline_results.json"
-    if rows:
-        with open(csv_path, "w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-            writer.writeheader()
-            writer.writerows(rows)
-    json_path.write_text(json.dumps({"rows": rows, "total_wall_clock_seconds": total_elapsed, "budget_seconds": BUDGET_SECONDS, "val_subset": VAL_SUBSET}, indent=2))
+    elapsed_this_run = time.perf_counter() - budget_start
+    true_cumulative = PRIOR_SESSION_INFERENCE_SECONDS + elapsed_this_run
+    print(f"\nThis run's wall-clock: {elapsed_this_run:.1f}s. "
+          f"True session-cumulative inference wall-clock: {true_cumulative:.1f}s of {BUDGET_SECONDS}s budget.")
+
+    json_path.write_text(json.dumps(
+        {"rows": rows, "elapsed_this_run_seconds": elapsed_this_run,
+         "prior_session_inference_seconds": PRIOR_SESSION_INFERENCE_SECONDS,
+         "true_cumulative_inference_seconds": true_cumulative,
+         "budget_seconds": BUDGET_SECONDS, "val_subset": VAL_SUBSET,
+         "stopped_early_for_budget": stopped_early, "complete": True}, indent=2))
     print(f"wrote {csv_path} and {json_path}")
 
 
