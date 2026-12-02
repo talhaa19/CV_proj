@@ -1,4 +1,5 @@
-import RobustnessChart from "./robustness-chart";
+import TrainingHistory from "./training-history";
+import Evidence, { collectRows } from "./evidence";
 import { useState } from "react";
 import { useApi, type RecordData } from "./api";
 import { DataView, ErrorBox, Heading, State } from "./ui";
@@ -121,8 +122,7 @@ export default function Research({
                     </select>
                   </label>
                 </div>
-                <RobustnessChart rows={filtered} />
-                <DataView data={filtered} />
+                <Evidence rows={filtered} />
               </>
             ) : (
               <State
@@ -144,7 +144,16 @@ export default function Research({
             {dataset.error ? (
               <ErrorBox error={dataset.error} />
             ) : (
-              <DataView data={dataset.data} />
+              <>
+                <p className="muted">
+                  {String(dataset.data?.patient_count ?? "�")} patients � frozen
+                  patient-level train / validation / test split.
+                </p>
+                <details>
+                  <summary>Inspect dataset and split provenance</summary>
+                  <DataView data={dataset.data} />
+                </details>
+              </>
             )}
           </section>
           <section className="panel">
@@ -152,7 +161,10 @@ export default function Research({
             {provenance.error ? (
               <ErrorBox error={provenance.error} />
             ) : (
-              <DataView data={provenance.data} />
+              <details>
+                <summary>Inspect complete checkpoint provenance</summary>
+                <DataView data={provenance.data} />
+              </details>
             )}
           </section>
         </>
@@ -220,7 +232,14 @@ export default function Research({
           ) : detail.isPending ? (
             <State title="Loading experiment…" />
           ) : (
-            <DataView data={detail.data} />
+            <>
+              <Evidence rows={collectRows(detail.data)} />
+              <TrainingHistory data={detail.data} />
+              <details>
+                <summary>Complete supplied experiment artifact</summary>
+                <DataView data={detail.data} />
+              </details>
+            </>
           )}
         </section>
       )}

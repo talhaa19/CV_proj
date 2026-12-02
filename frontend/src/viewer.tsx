@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import Anatomy from "./anatomy";
+import { expectedHash, demo } from "./identity";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Niivue, NVImage } from "@niivue/niivue";
+import { NVImage } from "@niivue/niivue";
 import {
   Maximize,
   Minimize,
@@ -21,14 +23,47 @@ import {
   type Job,
   type Result,
   type Measurements,
+  type Study,
 } from "./api";
 import { DataView, ErrorBox, State, Status } from "./ui";
 const planes = ["axial", "coronal", "sagittal"] as const;
-const channel: Record<string, number> = { TC: 0, WT: 1, ET: 2 };
+
 export default function Viewer({ compare = false }: { compare?: boolean }) {
   const { id = "" } = useParams();
   const job = useApi<Job>(`/jobs/${id}`, true, 3000);
   const completed = job.data?.status === "completed";
+  const knownDemo = (
+    demo.verified_jobs as Record<string, { name: string; study_id: string }>
+  )[id];
+  const library = useApi<{ items: Study[] }>(
+    "/studies?limit=100&offset=0",
+    completed,
+  );
+  const [studyName, setStudyName] = useState(
+    knownDemo?.name || "Research analysis",
+  );
+  useEffect(() => {
+    let active = true;
+    const locate = async () => {
+      if (knownDemo) {
+        setStudyName(knownDemo.name);
+        return;
+      }
+      for (const study of library.data?.items || []) {
+        const detail = (await fetch(`${base}/studies/${study.id}`).then((r) =>
+          r.json(),
+        )) as Study;
+        if (detail.jobs?.some((j) => j.id === id)) {
+          if (active) setStudyName(detail.name);
+          break;
+        }
+      }
+    };
+    if (library.data) void locate().catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [id, library.data, knownDemo]);
   const result = useApi<Result>(`/jobs/${id}/result`, completed, false);
   const [region, setRegion] = useState("WT");
   const [variant, setVariant] = useState("improved");
@@ -101,6 +136,39 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
     completed && compare && job.data?.mode === "comparative",
     false,
   );
+  const position = useMemo(
+    () => [slice.sagittal, slice.coronal, slice.axial],
+    [slice.sagittal, slice.coronal, slice.axial],
+  );
+  const onPosition = useCallback(
+    (xyz: number[]) =>
+      setSlice((previous) => {
+        const next = { sagittal: xyz[0], coronal: xyz[1], axial: xyz[2] };
+        return Object.keys(next).every(
+          (k) => next[k as keyof typeof next] === previous[k],
+        )
+          ? previous
+          : next;
+      }),
+    [],
+  );
+  const focusTumor = () => {
+    const lesions = measurements.data?.[region as keyof Measurements]?.lesions;
+    if (!lesions?.length) return;
+    const largest = lesions.reduce((a, b) =>
+      a.volume_mm3 > b.volume_mm3 ? a : b,
+    );
+    onPosition(largest.centroid.map(Math.round));
+  };
+  useEffect(() => {
+    const lesions = measurements.data?.[region as keyof Measurements]?.lesions;
+    if (lesions?.length) {
+      const largest = lesions.reduce((a, b) =>
+        a.volume_mm3 > b.volume_mm3 ? a : b,
+      );
+      onPosition(largest.centroid.map(Math.round));
+    }
+  }, [measurements.data, region, onPosition]);
   const save = async (path: string, name: string) => {
     setActionError(undefined);
     try {
@@ -165,7 +233,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
             {compare ? "MODEL COMPARISON" : "IMAGING WORKSTATION"}
           </p>
           <h1>
-            Analysis <span className="mono">{id.slice(0, 8)}</span>
+            {studyName} <span className="mono">{job.data?.mode}</span>
           </h1>
         </div>
         <Status value="completed" />
@@ -202,6 +270,14 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
             <option value="baseline">Baseline prediction</option>
           </select>
         )}
+        <button
+          onClick={focusTumor}
+          disabled={
+            !measurements.data?.[region as keyof Measurements]?.lesions.length
+          }
+        >
+          Focus Tumor
+        </button>
         <span className="toolbar-label">
           Segmentation masks · native voxel grid
         </span>
@@ -262,67 +338,97 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                 ))}
               </div>
               <div
-                className={`viewport-grid ${expanded ? "has-expanded" : ""} ${compare ? "comparison-grid" : ""}`}
+                className={`viewport-grid ${source && !compare ? "anatomy-layout" : ""} ${expanded ? "has-expanded" : ""} ${compare ? "comparison-grid" : ""}`}
               >
-                {(compare ? ["baseline", "improved"] : [""]).flatMap((v) =>
-                  planes
-                    .filter((p) => !compare || p === "axial")
-                    .map((plane) => (
-                      <div
-                        key={v + plane}
-                        className={`viewport ${expanded === v + plane ? "expanded" : ""} ${tab === plane ? "mobile-active" : ""}`}
-                      >
-                        <div className="viewport-title">
-                          <span>
-                            {v &&
-                              `${v === "improved" ? "Distilled" : "Baseline"} · `}
-                            {plane}
-                          </span>
-                          <span>{region} · MASK ONLY</span>
-                          <button
-                            aria-label={`Expand ${v} ${plane}`}
-                            onClick={() =>
-                              setExpanded(
-                                expanded === v + plane ? "" : v + plane,
-                              )
-                            }
-                          >
-                            {expanded === v + plane ? (
-                              <Minimize size={15} />
-                            ) : (
-                              <Maximize size={15} />
-                            )}
-                          </button>
-                        </div>
-                        <Slice
-                          id={id}
-                          plane={plane}
-                          index={slice[plane]}
-                          region={region}
-                          variant={v || variant}
-                          onStep={(delta) =>
-                            changeSlice(plane, slice[plane] + delta)
-                          }
-                        />
-                        <div className="slice-control">
-                          <span>
-                            {slice[plane] + 1} / {dimension(plane) ?? "—"}
-                          </span>
-                          <input
-                            type="range"
-                            aria-label={`${v} ${plane} slice`}
-                            min={0}
-                            max={Math.max(0, (dimension(plane) || 1) - 1)}
-                            disabled={!mask.data}
-                            value={slice[plane]}
-                            onChange={(e) =>
-                              changeSlice(plane, +e.target.value)
+                {source && !compare && mask.data && (
+                  <div
+                    className={`anatomy-viewport ${tab !== "3d" ? "mobile-active" : ""} ${expanded === "anatomy" ? "expanded" : ""}`}
+                  >
+                    <button
+                      className="anatomy-expand"
+                      aria-label="Expand anatomical MRI"
+                      onClick={() =>
+                        setExpanded(expanded === "anatomy" ? "" : "anatomy")
+                      }
+                    >
+                      <Maximize size={15} />
+                    </button>
+                    <Anatomy
+                      file={source}
+                      modality={modality}
+                      mask={
+                        variant === "baseline" ? undefined : mask.data.buffer
+                      }
+                      region={region}
+                      opacity={opacity}
+                      expected={expectedHash(id, modality)}
+                      position={position}
+                      onPosition={onPosition}
+                      plane={tab}
+                      reset={reset}
+                    />
+                  </div>
+                )}
+                {(!source || compare) &&
+                  (compare ? ["baseline", "improved"] : [""]).flatMap((v) =>
+                    planes
+                      .filter((p) => !compare || p === "axial")
+                      .map((plane) => (
+                        <div
+                          key={v + plane}
+                          className={`viewport ${expanded === v + plane ? "expanded" : ""} ${tab === plane ? "mobile-active" : ""}`}
+                        >
+                          <div className="viewport-title">
+                            <span>
+                              {v &&
+                                `${v === "improved" ? "Distilled" : "Baseline"} · `}
+                              {plane}
+                            </span>
+                            <span>{region} · MASK ONLY</span>
+                            <button
+                              aria-label={`Expand ${v} ${plane}`}
+                              onClick={() =>
+                                setExpanded(
+                                  expanded === v + plane ? "" : v + plane,
+                                )
+                              }
+                            >
+                              {expanded === v + plane ? (
+                                <Minimize size={15} />
+                              ) : (
+                                <Maximize size={15} />
+                              )}
+                            </button>
+                          </div>
+                          <Slice
+                            id={id}
+                            plane={plane}
+                            index={slice[plane]}
+                            region={region}
+                            variant={v || variant}
+                            onStep={(delta) =>
+                              changeSlice(plane, slice[plane] + delta)
                             }
                           />
+                          <div className="slice-control">
+                            <span>
+                              {slice[plane] + 1} / {dimension(plane) ?? "—"}
+                            </span>
+                            <input
+                              type="range"
+                              aria-label={`${v} ${plane} slice`}
+                              min={0}
+                              max={Math.max(0, (dimension(plane) || 1) - 1)}
+                              disabled={!mask.data}
+                              value={slice[plane]}
+                              onChange={(e) =>
+                                changeSlice(plane, +e.target.value)
+                              }
+                            />
+                          </div>
                         </div>
-                      </div>
-                    )),
-                )}
+                      )),
+                  )}
                 <div
                   className={`viewport mesh-viewport ${expanded === "3d" ? "expanded" : ""} ${tab === "3d" ? "mobile-active" : ""}`}
                 >
@@ -390,13 +496,12 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                     onChange={(e) => setOpacity(+e.target.value)}
                   />
                 </label>
-                <SourceVolume
-                  file={source}
-                  modality={modality}
-                  mask={variant === "baseline" ? undefined : mask.data?.buffer}
-                  region={region}
-                  opacity={opacity}
-                />
+                <span className="muted">
+                  Source identity:{" "}
+                  {expectedHash(id, modality)
+                    ? "SHA-256 verification required"
+                    : "operator confirmation required"}
+                </span>
               </>
             )}
           </section>
@@ -458,6 +563,22 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
               Centroids and bounding boxes: voxel coordinates. Dimensions: mm.
               Volume: mm³.
             </p>
+            <div className="lesion-navigation">
+              {measurements.data?.[region as keyof Measurements]?.lesions.map(
+                (lesion) => (
+                  <button
+                    key={lesion.component_index}
+                    onClick={() => onPosition(lesion.centroid.map(Math.round))}
+                  >
+                    <strong>Component {lesion.component_index}</strong>
+                    <span>
+                      {(lesion.volume_mm3 / 1000).toFixed(3)} mL � voxel{" "}
+                      {lesion.centroid.map((v) => v.toFixed(1)).join(", ")}
+                    </span>
+                  </button>
+                ),
+              )}
+            </div>
             <DataView
               data={measurements.data?.[region as keyof Measurements]?.lesions}
             />
@@ -528,147 +649,6 @@ function Slice({
       ) : (
         <span className="canvas-message">Loading mask…</span>
       )}
-    </div>
-  );
-}
-function SourceVolume({
-  file,
-  mask,
-  modality,
-  region,
-  opacity,
-}: {
-  file: File;
-  mask?: ArrayBuffer;
-  modality: string;
-  region: string;
-  opacity: number;
-}) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const nv = useRef<Niivue | undefined>(undefined);
-  const settings = useRef({ modality, region, opacity });
-  settings.current = { modality, region, opacity };
-  const [error, setError] = useState<unknown>();
-  const [message, setMessage] = useState("Loading local NIfTI…");
-  useEffect(() => {
-    if (!canvas.current) return;
-    let stopped = false;
-    let viewer: Niivue;
-    const init = async () => {
-      try {
-        viewer = new Niivue({
-          backColor: [0.025, 0.045, 0.05, 1],
-          show3Dcrosshair: true,
-          isResizeCanvas: true,
-        });
-        nv.current = viewer;
-        await viewer.attachToCanvas(canvas.current!);
-        if (stopped) {
-          viewer.cleanup();
-          return;
-        }
-        for (const [name, [r, g, b]] of Object.entries({
-          WT: [89, 183, 161],
-          TC: [217, 167, 93],
-          ET: [179, 129, 188],
-        }))
-          viewer.addColormap(name.toLowerCase(), {
-            R: [0, r],
-            G: [0, g],
-            B: [0, b],
-            A: [0, 255],
-            I: [0, 255],
-          });
-        const source = await NVImage.loadFromFile({ file });
-        if (stopped) return;
-        const frames = source.hdr?.dims[4] || 1;
-        if (frames !== 1 && frames !== 4)
-          throw new Error(
-            `Expected 3D or four-channel 4D MRI; received ${frames} frames.`,
-          );
-        viewer.addVolume(source);
-        if (mask) {
-          const segmentation = await NVImage.loadFromUrl({
-            url: mask.slice(0),
-            name: "mask.nii.gz",
-            colormap: settings.current.region.toLowerCase(),
-            opacity: 0.45,
-          });
-          if (stopped) return;
-          const a = source.hdr!,
-            b = segmentation.hdr!;
-          if (
-            !a.dims.slice(1, 4).every((x, i) => x === b.dims[i + 1]) ||
-            !a.affine.every((row, i) =>
-              row.every((x, j) => Math.abs(x - b.affine[i][j]) < 0.001),
-            )
-          ) {
-            setMessage(
-              "Overlay disabled: source and mask geometry do not match. Anatomy only.",
-            );
-          } else {
-            viewer.addVolume(segmentation);
-            viewer.setFrame4D(
-              segmentation.id,
-              channel[settings.current.region],
-            );
-            viewer.setOpacity(1, settings.current.opacity);
-            setMessage(
-              "Geometry verified: native dimensions and affine match. TC / WT / ET are separate binary channels.",
-            );
-          }
-        } else
-          setMessage(
-            "Anatomy only. Variant-aligned segmentation export unavailable.",
-          );
-        if (!stopped) {
-          viewer.setSliceType(3);
-          viewer.setFrame4D(
-            source.id,
-            frames === 4
-              ? ["FLAIR", "T1w", "T1gd", "T2w"].indexOf(
-                  settings.current.modality,
-                )
-              : 0,
-          );
-        }
-      } catch (e) {
-        if (!stopped) setError(e);
-      }
-    };
-    setError(undefined);
-    void init();
-    return () => {
-      stopped = true;
-      nv.current = undefined;
-      viewer?.cleanup();
-    };
-  }, [file, mask]);
-  useEffect(() => {
-    const viewer = nv.current;
-    if (!viewer?.volumes[0]) return;
-    viewer.setFrame4D(
-      viewer.volumes[0].id,
-      (viewer.volumes[0].hdr?.dims[4] || 1) === 4
-        ? ["FLAIR", "T1w", "T1gd", "T2w"].indexOf(modality)
-        : 0,
-    );
-    if (viewer.volumes[1]) {
-      viewer.setColormap(viewer.volumes[1].id, region.toLowerCase());
-      viewer.setFrame4D(viewer.volumes[1].id, channel[region]);
-      viewer.setOpacity(1, opacity);
-    }
-  }, [modality, region, opacity]);
-  return (
-    <div className="local-volume">
-      {!!error && <ErrorBox error={error} />}
-      <p className="muted">{message}</p>
-      <div className="nifti-canvas">
-        <canvas
-          ref={canvas}
-          aria-label="Local original MRI with geometry-checked segmentation"
-        />
-      </div>
     </div>
   );
 }

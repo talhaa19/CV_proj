@@ -71,3 +71,5 @@ createRoot(document.getElementById("root")!).render(
     </Boundary>
   </React.StrictMode>,
 );
+
+import "./enhancements.css";

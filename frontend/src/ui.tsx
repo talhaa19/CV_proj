@@ -38,10 +38,25 @@ export function ErrorBox({
   error: unknown;
   retry?: () => void;
 }) {
+  const message = error instanceof Error ? error.message : String(error);
+  const technical = /[A-Z]:\\|scripts\/|docs\/|\.py\b|\/data\//.test(message);
   return (
     <div className="error" role="alert">
       <AlertCircle size={18} />
-      <span>{error instanceof Error ? error.message : String(error)}</span>
+      <span>
+        {technical ? (
+          <>
+            <strong>The requested operation is unavailable.</strong>
+            <p>Check the selected files and available research capabilities.</p>
+            <details className="diagnostic">
+              <summary>Technical diagnostic</summary>
+              {message}
+            </details>
+          </>
+        ) : (
+          message
+        )}
+      </span>
       {retry && <button onClick={retry}>Retry</button>}
     </div>
   );

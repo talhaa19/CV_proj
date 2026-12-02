@@ -4,7 +4,7 @@ import hooks from "eslint-plugin-react-hooks";
 export default tseslint.config(
   {
     ignores: [
-      "dist/**",
+      "dist/**", "vendor/**", "src/visual-kit/webgl/**",
       "node_modules/**",
       "artifacts/**",
       "test-results/**",

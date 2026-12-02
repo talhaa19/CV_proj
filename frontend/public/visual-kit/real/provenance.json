@@ -1,0 +1,71 @@
+{
+  "patient": "BRATS_004",
+  "split": "validation",
+  "image_sha256": "9cd5f587a60833ed752824d7c5bcbdca33eeaca2ec68851f9934744848bdae91",
+  "mask_sha256": "10d4776f270050565a2b77433ad6982c0dfa54624b54db12a705d679a3a64b15",
+  "split_manifest_sha256": "2d9f9cbbcd01a11f0250a76bb1887a5bfde964e3276a940243a0ccc0725c075b",
+  "source": "MSD Task01 BrainTumour; use dataset license CC BY-SA 4.0 and verify attribution",
+  "modality_order": [
+    "FLAIR",
+    "T1w",
+    "T1gd",
+    "T2w"
+  ],
+  "mask_channel_order": [
+    "TC",
+    "WT",
+    "ET"
+  ],
+  "mask_identity": "Operator must verify job belongs to this source study; affine alone does not establish patient identity.",
+  "axial_slice": 94,
+  "layer_indices": [
+    85,
+    88,
+    91,
+    94,
+    97,
+    100,
+    103
+  ],
+  "spacing_mm": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "files": {
+    "flair-prediction-overlay.png": "ec499755aabf3ff6870b336b5de573c49c5c43d30f5b67b35c788619fb203815",
+    "layer-00.png": "0eb1f533acd830a02cb96176dc4dd22487371fbb70e1465119bc99a0bb8e3be5",
+    "layer-01.png": "743cfb07a8582234522bd1a6e91ce3c1e2f10129c64f401a525f80bb4b71e7ab",
+    "layer-02.png": "e4cfcf03c040cdb61e7fe9d9b6440bac8758f80cd6b2443a7a279f942b640362",
+    "layer-03.png": "1ea846170245f8d2aee99e59357f7a2d1bcbf9b97e8e0f5546ed3e3d320359d9",
+    "layer-04.png": "ff18d2226adce954d34a66d150bdf8fe875dc14bf7fbfb261d906f5223e2cf24",
+    "layer-05.png": "b130c55b18424888116e6aa9be808669153e9ed26dff33795524e7093e5592e5",
+    "layer-06.png": "f6c97102f15dc944d25baa0457b968b99ff39d1e156251e38352213d785bd3bc",
+    "modality-FLAIR.png": "8f95364b57431d39e888a9f9cd42449b37dcde0b6bd47af907f1835421776a29",
+    "modality-T1gd.png": "fd0afe876e02891069d39e9af55139025367c589231b031f744762f460bb73c5",
+    "modality-T1w.png": "c963e828a7b7e650cc24d142cb4f933d073c513af86df3f67824b04f8ca2d5f4",
+    "modality-T2w.png": "d87df10711d7ee7f637dc9c4350eaa2ff9b8b46d7081de19a1e62aa748aba5d3"
+  },
+  "job_id": "e4d271fb-de3e-417a-8c3c-f95a22d7539c",
+  "study_id": "5d06395b-bccd-4422-ad26-889ee064c175",
+  "identity_verified": true,
+  "identity_method": "SHA-256 of actual study upload equals authorized original; prediction retrieved by this study job ID",
+  "renderer": "Texture-based axial slice stack; exploded spacing is illustrative, not volumetric ray casting",
+  "verified_jobs": {
+    "e4d271fb-de3e-417a-8c3c-f95a22d7539c": {
+      "study_id": "5d06395b-bccd-4422-ad26-889ee064c175",
+      "name": "Frontend verification \u00b7 BRATS_004",
+      "source_sha256": "9cd5f587a60833ed752824d7c5bcbdca33eeaca2ec68851f9934744848bdae91"
+    },
+    "7b4ec321-c39e-46ed-88d6-bc9effcdaf33": {
+      "study_id": "6da27102-71d1-436e-a002-f0e0baee2740",
+      "name": "Frontend verification \u00b7 BRATS_004",
+      "source_sha256": "9cd5f587a60833ed752824d7c5bcbdca33eeaca2ec68851f9934744848bdae91"
+    },
+    "8ac5564d-00e1-4b6a-ad97-2c1f91addf51": {
+      "study_id": "560a85db-dcb5-4726-b009-7fccd613d510",
+      "name": "Frontend verification \u00b7 BRATS_004",
+      "source_sha256": "9cd5f587a60833ed752824d7c5bcbdca33eeaca2ec68851f9934744848bdae91"
+    }
+  }
+}

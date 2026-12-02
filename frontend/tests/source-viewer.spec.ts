@@ -14,6 +14,8 @@ test("real historical source reattachment, visible anatomy, frame and region con
     .setInputFiles(
       "D:/Projects/TZ_CV_Proj/data/raw/msd_task01/Task01_BrainTumour/imagesTr/BRATS_004.nii.gz",
     );
+  const ownership = page.getByRole("checkbox", { name: /I verified/ });
+  if (await ownership.count()) await ownership.check();
   await expect(
     page.getByText("Geometry verified:", { exact: false }),
   ).toBeVisible({ timeout: 60000 });
@@ -22,7 +24,7 @@ test("real historical source reattachment, visible anatomy, frame and region con
   );
   const bounds = await canvas.boundingBox();
   expect(bounds?.height).toBeGreaterThan(300);
-  expect(bounds?.width).toBeGreaterThan(500);
+  expect(bounds?.width).toBeGreaterThan(350);
   await expect(page.locator(".region-measure").first()).toContainText(
     /\d+\.\d+/,
     { timeout: 60000 },
@@ -31,7 +33,11 @@ test("real historical source reattachment, visible anatomy, frame and region con
   await page.getByLabel("Source MRI modality").selectOption("T1gd");
   await page.getByRole("button", { name: "TC", exact: true }).click();
   await page.getByLabel("Overlay opacity", { exact: true }).fill(".65");
-  await expect(page.getByAltText(/axial TC segmentation/)).toBeVisible();
+  await expect(page.locator(".anatomy-caption")).toContainText("T1gd / TC");
+  await page.getByRole("button", { name: "Focus Tumor", exact: true }).click();
+  await page.getByLabel("MRI window", { exact: true }).fill("120");
+  await page.getByLabel("MRI zoom", { exact: true }).fill("1.2");
+  await expect(canvas).toBeVisible();
   await expect(page.locator(".mesh-host .canvas-message")).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({

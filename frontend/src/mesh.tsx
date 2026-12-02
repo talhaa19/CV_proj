@@ -4,6 +4,12 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { base, ApiError } from "./api";
 import { ErrorBox } from "./ui";
+const colors: Record<string, number> = {
+  WT: 0x59b7a1,
+  TC: 0xd9a75d,
+  ET: 0xb381bc,
+};
+// Refined from the supplied visual kit TumorMesh adapter. Geometry is never smoothed or deformed.
 export default function Mesh({
   id,
   region,
@@ -20,153 +26,336 @@ export default function Mesh({
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<Error>();
   const [loading, setLoading] = useState(true);
+  const [epoch, setEpoch] = useState(0);
+  const [wireframe, setWireframe] = useState(false);
+  const [opacity, setOpacity] = useState<Record<string, number>>({
+    WT: 0.72,
+    TC: 1,
+    ET: 1,
+  });
+  const [shown, setShown] = useState<Record<string, boolean>>({
+    WT: region === "WT",
+    TC: region === "TC",
+    ET: region === "ET",
+  });
+  const [stats, setStats] = useState<
+    Record<string, { vertices: number; faces: number }>
+  >({});
+  const [regionErrors, setRegionErrors] = useState<Record<string, string>>({});
+  const fit = useRef<(selected?: string) => void>(() => {});
+  const draw = useRef<() => void>(() => {});
+  const objects = useRef<Record<string, THREE.Object3D>>({});
+  const settings = useRef({ region, visible });
+  settings.current = { region, visible };
   useEffect(() => {
     if (!host.current) return;
+    const node = host.current;
+    let renderer: THREE.WebGLRenderer;
+    let active = true,
+      frame = 0,
+      onScreen = true;
+    const controller = new AbortController();
     setError(undefined);
     setLoading(true);
-    const node = host.current;
-    const controller = new AbortController();
-    let disposed = false;
-    let renderer: THREE.WebGLRenderer;
+    setStats({});
+    setRegionErrors({});
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: "low-power",
+      });
     } catch {
       setError(
         new Error(
-          "WebGL is unavailable. Download the genuine GLB to inspect it in a compatible viewer.",
+          "WebGL2 is unavailable. Native segmentation slices and GLB downloads remain available.",
         ),
       );
       setLoading(false);
       return;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(
+      Math.min(
+        devicePixelRatio || 1,
+        matchMedia("(max-width:600px)").matches ? 1 : 1.5,
+      ),
+    );
+    renderer.setClearColor(0x10272b, 1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
     node.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 10000);
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.01, 10000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = false;
-    scene.add(new THREE.HemisphereLight(0xe5ffff, 0x284448, 3));
-    const light = new THREE.DirectionalLight(0xffffff, 4);
-    light.position.set(2, 3, 4);
-    scene.add(light);
+    scene.add(new THREE.HemisphereLight(0xf1fff8, 0x35434a, 1.8));
+    const key = new THREE.DirectionalLight(0xfff5e8, 2.3);
+    key.position.set(3, 5, 6);
+    camera.add(key);
+    scene.add(camera);
+    const fill = new THREE.DirectionalLight(0x90c8d3, 1.2);
+    fill.position.set(-300, 200, -100);
+    scene.add(fill);
     const render = () => {
-      if (!disposed) renderer.render(scene, camera);
+      if (!active || frame || !onScreen) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (active && onScreen) renderer.render(scene, camera);
+      });
     };
+    draw.current = render;
     controls.addEventListener("change", render);
     const resize = () => {
-      const w = node.clientWidth,
-        h = node.clientHeight;
+      const w = Math.max(1, node.clientWidth),
+        h = Math.max(1, node.clientHeight);
       renderer.setSize(w, h);
-      camera.aspect = w / Math.max(h, 1);
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
       render();
     };
     const observer = new ResizeObserver(resize);
     observer.observe(node);
-    fetch(`${base}/jobs/${id}/mesh/${region}?format=glb&variant=${variant}`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          const body = await response.json();
-          throw new ApiError(response.status, body.detail);
-        }
-        return response.arrayBuffer();
-      })
-      .then((buffer) => new GLTFLoader().parseAsync(buffer, ""))
-      .then((gltf) => {
-        if (disposed) {
-          disposeObject(gltf.scene);
-          return;
-        }
-        const object = gltf.scene;
-        const box = new THREE.Box3().setFromObject(object);
-        const size = box.getSize(new THREE.Vector3());
-        const center = box.getCenter(new THREE.Vector3());
-        object.position.sub(center);
-        object.visible = visible;
-        object.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            const old = child.material;
-            if (Array.isArray(old)) old.forEach((m) => m.dispose());
-            else old.dispose();
-            child.geometry.computeVertexNormals();
-            child.material = new THREE.MeshStandardMaterial({
-              color:
-                region === "WT"
-                  ? 0x55c5b3
-                  : region === "TC"
-                    ? 0xf1b66c
-                    : 0xc895d6,
-              emissive:
-                region === "WT"
-                  ? 0x194e43
-                  : region === "TC"
-                    ? 0x5a3d1b
-                    : 0x43274c,
-              emissiveIntensity: 0.3,
-              roughness: 0.65,
-              metalness: 0,
-              flatShading: true,
-              side: THREE.DoubleSide,
-            });
+    const intersection = new IntersectionObserver((entries) => {
+      onScreen = entries[0].isIntersecting;
+      if (onScreen) render();
+    });
+    intersection.observe(node);
+    const fitObject = (selected?: string) => {
+      const box = new THREE.Box3();
+      const selectedObject = selected ? objects.current[selected] : undefined;
+      if (selectedObject) box.setFromObject(selectedObject);
+      else
+        Object.values(objects.current).forEach((o) =>
+          box.union(new THREE.Box3().setFromObject(o)),
+        );
+      if (box.isEmpty()) return;
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      const distance =
+        ((sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) *
+          1.15) /
+        Math.min(camera.aspect, 1);
+      controls.target.copy(sphere.center);
+      camera.position
+        .copy(sphere.center)
+        .add(
+          new THREE.Vector3(1, 0.55, 1.15).normalize().multiplyScalar(distance),
+        );
+      camera.near = Math.max(0.001, sphere.radius / 100);
+      camera.far = distance + sphere.radius * 30;
+      camera.updateProjectionMatrix();
+      controls.update();
+      render();
+    };
+    fit.current = fitObject;
+    Promise.all(
+      ["WT", "TC", "ET"].map(async (r) => {
+        try {
+          const response = await fetch(
+            `${base}/jobs/${id}/mesh/${r}?format=glb&variant=${variant}`,
+            { signal: controller.signal },
+          );
+          if (!response.ok) {
+            const body = await response.json();
+            throw new ApiError(response.status, body.detail);
           }
-        });
-        scene.add(object);
-        const distance = Math.max(size.x, size.y, size.z, 1) * 2.5;
-        camera.position.set(distance * 0.8, distance * 0.5, distance);
-        camera.lookAt(0, 0, 0);
-        controls.target.set(0, 0, 0);
-        controls.update();
-        setLoading(false);
-        resize();
-      })
-      .catch((e) => {
-        if (!disposed) {
-          setError(e);
-          setLoading(false);
+          const gltf = await new GLTFLoader().parseAsync(
+            await response.arrayBuffer(),
+            "",
+          );
+          if (!active) {
+            dispose(gltf.scene);
+            return;
+          }
+          let vertices = 0,
+            faces = 0;
+          gltf.scene.traverse((child) => {
+            if (child instanceof THREE.Mesh) {
+              vertices += child.geometry.getAttribute("position").count;
+              faces +=
+                (child.geometry.index?.count ??
+                  child.geometry.getAttribute("position").count) / 3;
+              for (const m of Array.isArray(child.material)
+                ? child.material
+                : [child.material])
+                m.dispose();
+              child.geometry.computeVertexNormals();
+              child.material = new THREE.MeshStandardMaterial({
+                color: colors[r],
+                roughness: 0.62,
+                metalness: 0.03,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: r === "WT" ? 0.72 : 1,
+                depthWrite: r !== "WT",
+              });
+            }
+          });
+          gltf.scene.visible =
+            settings.current.visible && r === settings.current.region;
+          objects.current[r] = gltf.scene;
+          scene.add(gltf.scene);
+          setStats((s) => ({ ...s, [r]: { vertices, faces } }));
+        } catch (e) {
+          if (active && !(e instanceof Error && e.name === "AbortError"))
+            setRegionErrors((s) => ({
+              ...s,
+              [r]: e instanceof Error ? e.message : String(e),
+            }));
         }
-      });
+      }),
+    ).then(() => {
+      if (active) {
+        setLoading(false);
+        setShown({
+          WT: settings.current.region === "WT",
+          TC: settings.current.region === "TC",
+          ET: settings.current.region === "ET",
+        });
+        fitObject(settings.current.region);
+        resize();
+      }
+    });
+    const lost = (event: Event) => {
+      event.preventDefault();
+      setError(
+        new Error(
+          "WebGL context lost. Retry rendering or download the genuine GLB.",
+        ),
+      );
+    };
+    const restored = () => setEpoch((n) => n + 1);
+    renderer.domElement.addEventListener("webglcontextlost", lost);
+    renderer.domElement.addEventListener("webglcontextrestored", restored);
+    resize();
     return () => {
-      disposed = true;
+      active = false;
       controller.abort();
+      cancelAnimationFrame(frame);
       observer.disconnect();
+      intersection.disconnect();
       controls.dispose();
-      disposeObject(scene);
+      renderer.domElement.removeEventListener("webglcontextlost", lost);
+      renderer.domElement.removeEventListener("webglcontextrestored", restored);
+      Object.values(objects.current).forEach(dispose);
+      objects.current = {};
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();
+      draw.current = () => {};
+      fit.current = () => {};
     };
-  }, [id, region, variant, reset, visible]);
+  }, [id, variant, epoch]);
+  useEffect(() => {
+    setShown((s) => ({ ...s, [region]: true }));
+    fit.current(region);
+  }, [region, reset]);
+  useEffect(() => {
+    for (const [r, object] of Object.entries(objects.current)) {
+      object.visible = visible && shown[r];
+      object.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          for (const material of Array.isArray(child.material)
+            ? child.material
+            : [child.material]) {
+            if (material instanceof THREE.MeshStandardMaterial) {
+              material.opacity = opacity[r];
+              material.wireframe = wireframe;
+              material.depthWrite = opacity[r] >= 1;
+              material.needsUpdate = true;
+            }
+          }
+        }
+      });
+    }
+    draw.current();
+  }, [shown, opacity, wireframe, visible, loading]);
   return (
-    <div className="mesh-host" ref={host}>
-      {loading && (
-        <span className="canvas-message">Loading genuine tumor mesh…</span>
-      )}
-      {error && (
-        <div className="canvas-message">
-          <ErrorBox error={error} />
+    <div className="advanced-mesh">
+      <div className="mesh-host" ref={host}>
+        {loading && (
+          <span className="canvas-message">Loading genuine tumor meshes…</span>
+        )}
+        {error && (
+          <div className="canvas-message">
+            <ErrorBox error={error} retry={() => setEpoch((n) => n + 1)} />
+          </div>
+        )}
+        {!loading && regionErrors[region] && (
+          <div className="canvas-message">
+            <ErrorBox error={regionErrors[region]} />
+          </div>
+        )}
+        <span className="mesh-hint">Orbit · Scroll zoom · Right-drag pan</span>
+      </div>
+      <div className="mesh-controls">
+        {["WT", "TC", "ET"].map((r) => (
+          <div className="mesh-region-control" key={r}>
+            <label>
+              <input
+                aria-label={`Show ${r} mesh`}
+                type="checkbox"
+                checked={shown[r]}
+                disabled={!!regionErrors[r] || loading}
+                onChange={(e) =>
+                  setShown((s) => ({ ...s, [r]: e.target.checked }))
+                }
+              />
+              <i className={`region-dot ${r}`} />
+              {r}
+            </label>
+            <input
+              aria-label={`${r} mesh opacity`}
+              type="range"
+              min={0.05}
+              max={1}
+              step={0.05}
+              value={opacity[r]}
+              disabled={loading || !!regionErrors[r]}
+              onChange={(e) =>
+                setOpacity((s) => ({ ...s, [r]: +e.target.value }))
+              }
+            />
+          </div>
+        ))}
+        <div className="mesh-control-footer">
+          <button onClick={() => fit.current(region)} disabled={loading}>
+            Fit {region}
+          </button>
+          <label>
+            <input
+              type="checkbox"
+              aria-label="Mesh wireframe"
+              checked={wireframe}
+              onChange={(e) => setWireframe(e.target.checked)}
+            />{" "}
+            Wireframe
+          </label>
+          <span>
+            {stats[region]
+              ? `${stats[region].vertices.toLocaleString()} vertices · ${stats[region].faces.toLocaleString()} faces`
+              : "No mesh statistics"}
+          </span>
         </div>
-      )}
-      <span className="mesh-hint">
-        Orbit · Scroll to zoom · Right-drag to pan
-      </span>
+        <small>
+          Unmodified prediction geometry · tumor only · overlapping regions
+          share native mesh coordinates.
+        </small>
+      </div>
     </div>
   );
 }
-function disposeObject(root: THREE.Object3D) {
+function dispose(root: THREE.Object3D) {
   root.traverse((child) => {
     if (child instanceof THREE.Mesh) {
       child.geometry.dispose();
-      const materials = Array.isArray(child.material)
+      for (const m of Array.isArray(child.material)
         ? child.material
-        : [child.material];
-      materials.forEach((m) => {
+        : [child.material]) {
         Object.values(m).forEach((v) => {
           if (v instanceof THREE.Texture) v.dispose();
         });
         m.dispose();
-      });
+      }
     }
   });
 }

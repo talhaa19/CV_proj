@@ -1,3 +1,6 @@
+import { sourceIdentities, fileHash, demo } from "./identity";
+import { inspectScan } from "./scan-preview";
+import { MedicalHero, ModalityStory, SegmentationStory } from "./landing-story";
 import { useState } from "react";
 import {
   Link,
@@ -37,16 +40,7 @@ import {
   type Study,
   type RecordData,
 } from "./api";
-import {
-  AssetSlot,
-  Brand,
-  Confirm,
-  DataView,
-  ErrorBox,
-  Heading,
-  State,
-  Status,
-} from "./ui";
+import { Brand, Confirm, ErrorBox, Heading, State, Status } from "./ui";
 export function Landing() {
   const caps = useApi<RecordData>("/system/capabilities");
   return (
@@ -91,10 +85,7 @@ export function Landing() {
             </div>
           </div>
           <div className="hero-art">
-            <AssetSlot
-              name="hero-volume"
-              label="Multimodal MRI visualization"
-            />
+            <MedicalHero />
             <div className="art-label">
               <span className="tiny-cross">+</span>
               <span>
@@ -112,6 +103,8 @@ export function Landing() {
           </div>
           <span>OPEN RESEARCH · GROUP G-18</span>
         </div>
+        <ModalityStory />
+        <SegmentationStory />
         <section className="product-section" id="technology">
           <div className="section-heading">
             <p className="eyebrow">THE WORKSPACE</p>
@@ -130,11 +123,13 @@ export function Landing() {
             <div className="preview-bar">
               <Brand />
               <span>IMAGING WORKSTATION</span>
-              <span className="status">Preview area</span>
+              <span className="status">Live product view</span>
             </div>
-            <AssetSlot
-              name="workstation-preview"
-              label="Actual workstation screenshot"
+            <img
+              className="workstation-preview-image"
+              src="/visual-kit/real/workstation-preview.png"
+              alt="Actual OncoScope workstation with genuine MRI and segmentation"
+              loading="lazy"
             />
             <div className="preview-bottom">
               Axial · Coronal · Sagittal{" "}
@@ -144,21 +139,11 @@ export function Landing() {
         </section>
         <section className="pipeline">
           <p className="eyebrow">FROM SCAN TO SPATIAL INSIGHT</p>
-          <div className="pipeline-flow">
-            {[
-              ["Multimodal input", "FLAIR, T1w, T1gd, T2w"],
-              ["Preprocessing", "Geometry & intensity"],
-              ["Segmentation", "Pretrained SegResNet"],
-              ["Reconstruction", "Region-specific 3D mesh"],
-              ["Evaluation", "Measured, traceable results"],
-            ].map(([a, b]) => (
-              <div key={a}>
-                <span className="pipeline-node" />
-                <h3>{a}</h3>
-                <p>{b}</p>
-              </div>
-            ))}
-          </div>
+          <img
+            className="scientific-diagram"
+            src="/visual-kit/svg/scan-to-spatial-pipeline.svg"
+            alt="Multimodal input, preprocessing, SegResNet inference, native prediction, spatial reconstruction and evaluation"
+          />{" "}
         </section>
         <section className="research-section" id="research">
           <div>
@@ -181,40 +166,19 @@ export function Landing() {
               Results are shown only when supplied by the backend.
             </p>
           </div>
-          <div className="research-arms">
-            {[
-              [
-                "A",
-                "Pretrained reference",
-                "SegResNet baseline · acquired checkpoint",
-              ],
-              [
-                "B",
-                "Augmentation control",
-                "Missing-modality augmentation · controlled research arm",
-              ],
-              [
-                "C",
-                "Feature-distilled student",
-                available(caps.data?.brain_mri_improved_inference)
-                  ? "Checkpoint available · inspect registered evaluation"
-                  : "Teacher–student features · awaiting imported checkpoint",
-              ],
-            ].map(([a, b, c]) => (
-              <div key={a}>
-                <span>{a}</span>
-                <div>
-                  <h3>{b}</h3>
-                  <p>{c}</p>
-                </div>
-              </div>
-            ))}
+          <div className="research-method-diagram">
+            <img
+              className="scientific-diagram"
+              src="/visual-kit/svg/three-arm-methodology.svg"
+              alt="Pretrained reference, augmentation-only control, and feature-distilled student with frozen teacher feature signal"
+            />
             <p>
-              WT <i className="region-dot WT" /> Whole tumor &nbsp; TC{" "}
-              <i className="region-dot TC" /> Tumor core &nbsp; ET{" "}
-              <i className="region-dot ET" /> Enhancing tumor
+              Conceptual method schematic.{" "}
+              {available(caps.data?.brain_mri_improved_inference)
+                ? "Student checkpoint available; see registered evaluation."
+                : "Student evaluation awaits genuine imported results."}
             </p>
-          </div>
+          </div>{" "}
         </section>
         <section className="final-cta">
           <p className="eyebrow">A CLEARER VIEW STARTS HERE</p>
@@ -256,6 +220,12 @@ export function Shell() {
   const [mobile, setMobile] = useState(false);
   const caps = useApi<RecordData>("/system/capabilities");
   const location = useLocation();
+  const recent = useApi<{
+    recent_activity: { job_id: string; status: string }[];
+  }>("/dashboard");
+  const last = recent.data?.recent_activity.find((j) =>
+    ["completed", "running", "queued"].includes(j.status),
+  );
   const viewing = /\/(viewer|compare)\//.test(location.pathname);
   const title =
     navigation.find(
@@ -288,6 +258,16 @@ export function Shell() {
               <span>{name}</span>
             </NavLink>
           ))}
+          {last && (
+            <NavLink
+              className="recent-analysis-shortcut"
+              to={`/workspace/viewer/${last.job_id}`}
+              onClick={() => setMobile(false)}
+            >
+              <Box size={18} />
+              <span>Recent Analysis</span>
+            </NavLink>
+          )}
         </nav>
         <div className="sidebar-foot">
           <div className="research-badge">
@@ -387,7 +367,7 @@ export function Dashboard() {
       <div className="overview-banner">
         <div>
           <p className="eyebrow">MULTIMODAL BRAIN MRI</p>
-          <h2>From a scan to spatial insight.</h2>
+          <h2>Explore your next perspective.</h2>
           <p>
             Upload an MRI study to explore segmentation, tumor regions and 3D
             reconstruction.
@@ -395,11 +375,20 @@ export function Dashboard() {
           <Link to="/workspace/new" className="button primary">
             <Plus size={17} /> Start a new analysis
           </Link>
+          {q.data?.recent_activity.find((j) => j.status === "completed") && (
+            <Link
+              className="button resume-analysis"
+              to={`/workspace/viewer/${q.data.recent_activity.find((j) => j.status === "completed")!.job_id}`}
+            >
+              Resume recent analysis
+            </Link>
+          )}
         </div>
-        <div className="banner-motif" aria-hidden="true">
-          <Layers size={96} strokeWidth={0.6} />
-          <span>FLAIR / T1w / T1gd / T2w</span>
-        </div>
+        <img
+          className="dashboard-mri"
+          src="/visual-kit/real/flair-prediction-overlay.png"
+          alt="BRATS_004 genuine MRI and segmentation example"
+        />
       </div>
       {q.error && <ErrorBox error={q.error} retry={() => void q.refetch()} />}
       <div className="stats">
@@ -532,7 +521,7 @@ function StudyTable({ items }: { items: Study[] }) {
                 <Status value={s.status} />
               </td>
               <td>
-                <Link to={`/workspace/studies/${s.id}`}>Open</Link>
+                <StudyQuickOpen id={s.id} />
               </td>
             </tr>
           ))}
@@ -543,6 +532,25 @@ function StudyTable({ items }: { items: Study[] }) {
     <State title="No studies to display">
       <Link to="/workspace/new">Create your first research study</Link>
     </State>
+  );
+}
+function StudyQuickOpen({ id }: { id: string }) {
+  const q = useApi<Study>(`/studies/${id}`);
+  const job = q.data?.jobs
+    ?.filter((j) => ["completed", "running", "queued"].includes(j.status))
+    .at(-1);
+  return job ? (
+    <Link
+      className="direct-workstation-link"
+      to={`/workspace/viewer/${job.id}`}
+    >
+      {job.status === "completed" ? "Open Workstation" : "Resume analysis"}
+      <small>
+        {job.mode} · {job.status}
+      </small>
+    </Link>
+  ) : (
+    <Link to={`/workspace/studies/${id}`}>Study details</Link>
   );
 }
 export function Studies() {
@@ -725,6 +733,8 @@ export function NewAnalysis() {
   const [studyId, setStudyId] = useState<string>();
   const [progress, setProgress] = useState("");
   const [fileError, setFileError] = useState("");
+  const [previews, setPreviews] = useState<Record<string, string>>({});
+  const [checking, setChecking] = useState(false);
   const nav = useNavigate();
   const client = useQueryClient();
   const fields = format === "4D" ? ["4D"] : ["FLAIR", "T1w", "T1gd", "T2w"];
@@ -739,7 +749,18 @@ export function NewAnalysis() {
       return;
     }
     setFileError("");
-    setFiles((f) => ({ ...f, [modality]: file }));
+    setChecking(true);
+    void inspectScan(file, modality === "4D")
+      .then((result) => {
+        setFiles((f) => ({ ...f, [modality]: file }));
+        setPreviews((p) => ({ ...p, [modality]: result.preview }));
+      })
+      .catch((error) =>
+        setFileError(
+          error instanceof Error ? error.message : "NIfTI validation failed",
+        ),
+      )
+      .finally(() => setChecking(false));
   };
   const run = useMutation({
     mutationFn: async () => {
@@ -764,11 +785,18 @@ export function NewAnalysis() {
         throw new Error(
           `Missing required modalities: ${validation.missing_modalities.join(", ")}`,
         );
+      setProgress("Verifying original source identity…");
+      const hashes: Record<string, string> = {};
+      for (const key of fields) hashes[key] = await fileHash(files[key]);
       setProgress("Submitting analysis…");
-      return post<{ job_id: string }>(`/studies/${id}/jobs`, { mode });
+      const job = await post<{ job_id: string }>(`/studies/${id}/jobs`, {
+        mode,
+      });
+      return { ...job, hashes };
     },
     onSuccess: (job) => {
       sourceFiles.set(job.job_id, files);
+      sourceIdentities.set(job.job_id, job.hashes);
       void client.invalidateQueries();
       nav(`/workspace/viewer/${job.job_id}`);
     },
@@ -778,6 +806,18 @@ export function NewAnalysis() {
       <Heading eyebrow="NEW ANALYSIS" title="Start with the scan.">
         Create a research study and submit a genuine segmentation analysis.
       </Heading>
+      <div className="example-study-strip">
+        <div>
+          <strong>Explore the authorized validation example</strong>
+          <p>
+            Open the existing BRATS_004 result. Attach its original MRI to
+            restore interactive anatomy; no new inference is fabricated.
+          </p>
+        </div>
+        <Link className="button" to={`/workspace/viewer/${demo.job_id}`}>
+          Load Example Study
+        </Link>
+      </div>
       <div className="analysis-layout">
         <section className="panel upload-panel">
           <div className="panel-heading">
@@ -832,7 +872,17 @@ export function NewAnalysis() {
                   disabled={run.isPending}
                   onChange={(e) => assign(key, e.target.files?.[0])}
                 />
-                {files[key] ? <Check size={26} /> : <Upload size={26} />}
+                {previews[key] ? (
+                  <img
+                    className="upload-scan-preview"
+                    src={previews[key]}
+                    alt={`${key} actual local MRI preview`}
+                  />
+                ) : files[key] ? (
+                  <Check size={26} />
+                ) : (
+                  <Upload size={26} />
+                )}
                 <strong>{modalityNames[key]}</strong>
                 {files[key] ? (
                   <>
@@ -919,10 +969,22 @@ export function NewAnalysis() {
                 </label>
               );
             })}
+            <div className="analysis-readiness" role="status">
+              <p>
+                {!name.trim()
+                  ? "Enter a study name."
+                  : checking
+                    ? "Validating the actual NIfTI volume�"
+                    : fields.some((key) => !files[key])
+                      ? `Assign required inputs: ${fields.filter((key) => !files[key]).join(", ")}.`
+                      : "All required source files are assigned and their NIfTI dimensions validated."}
+              </p>
+            </div>
             <button
               className="primary wide"
               disabled={
                 run.isPending ||
+                checking ||
                 !name.trim() ||
                 fields.some((k) => !files[k]) ||
                 !available(caps.data?.brain_mri_baseline_inference) ||
@@ -945,7 +1007,7 @@ export function NewAnalysis() {
               {String(
                 caps.data?.whole_body_pet_ct_inference ??
                   "Checking backend capability…",
-              )}
+              ).replace(/\(see .*?\)/g,'')}
             </p>
             <Link to="/workspace/system">View capability details</Link>
           </section>
@@ -954,42 +1016,4 @@ export function NewAnalysis() {
     </>
   );
 }
-export function System() {
-  const paths = [
-    "ready",
-    "device",
-    "capabilities",
-    "model-registry",
-    "dataset-summary",
-  ];
-  return (
-    <>
-      <Heading eyebrow="SYSTEM & PROVENANCE" title="Know your environment.">
-        Live capabilities, checkpoint availability and dataset provenance.
-      </Heading>
-      <div className="system-grid">
-        {paths.map((path) => (
-          <SystemPanel key={path} path={path} />
-        ))}
-      </div>
-    </>
-  );
-}
-function SystemPanel({ path }: { path: string }) {
-  const q = useApi<RecordData>(`/system/${path}`);
-  return (
-    <section className="panel">
-      <div className="panel-heading">
-        <h2>{path.replaceAll("-", " ")}</h2>
-        <Server size={17} />
-      </div>
-      {q.error ? (
-        <ErrorBox error={q.error} retry={() => void q.refetch()} />
-      ) : q.isPending ? (
-        <State title="Reading system…" />
-      ) : (
-        <DataView data={q.data} />
-      )}
-    </section>
-  );
-}
+export { default as System } from "./system-view";

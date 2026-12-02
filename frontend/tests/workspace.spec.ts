@@ -36,10 +36,12 @@ test("real MRI upload, inference, workstation, exports and reopening", async ({
       2,
     ),
   );
+  await expect(page.locator(".workstation h1")).toBeVisible({
+    timeout: 180000,
+  });
   await expect(
-    page.getByRole("heading", { name: /Analysis [0-9a-f]/ }),
-  ).toBeVisible({ timeout: 180000 });
-  await expect(page.getByAltText(/axial WT segmentation/)).toBeVisible();
+    page.getByLabel("Local original MRI with geometry-checked segmentation"),
+  ).toBeVisible();
   await expect(
     page.getByText("Geometry verified:", { exact: false }),
   ).toBeVisible({ timeout: 60000 });
@@ -145,8 +147,11 @@ test("principal pages, screen sizes and overflow", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/workspace/viewer/${id}`);
   await page.getByRole("button", { name: "Expand 3D", exact: true }).click();
-  await expect(page.locator('.mesh-host .canvas-message')).toHaveCount(0);
-  await expect(page.locator('.region-measure').first()).toContainText(/\d+\.\d+/,{timeout:60000});
+  await expect(page.locator(".mesh-host .canvas-message")).toHaveCount(0);
+  await expect(page.locator(".region-measure").first()).toContainText(
+    /\d+\.\d+/,
+    { timeout: 60000 },
+  );
   await page.screenshot({
     path: `${artifacts}/3d-viewer-1440.png`,
     fullPage: true,
