@@ -1,0 +1,120 @@
+{
+  "verified_export_hashes": 12,
+  "assets": [
+    {
+      "file": "public/visual-kit/real/flair-prediction-overlay.png",
+      "bytes": 15358,
+      "sha256": "ec499755aabf3ff6870b336b5de573c49c5c43d30f5b67b35c788619fb203815"
+    },
+    {
+      "file": "public/visual-kit/real/hero-fallback.png",
+      "bytes": 192312,
+      "sha256": "e93f242d66a4402bac1c215b0eff28f812e363a6c2a6b262f7a858d2637f69ca"
+    },
+    {
+      "file": "public/visual-kit/real/layer-00.png",
+      "bytes": 57304,
+      "sha256": "0eb1f533acd830a02cb96176dc4dd22487371fbb70e1465119bc99a0bb8e3be5"
+    },
+    {
+      "file": "public/visual-kit/real/layer-01.png",
+      "bytes": 55081,
+      "sha256": "743cfb07a8582234522bd1a6e91ce3c1e2f10129c64f401a525f80bb4b71e7ab"
+    },
+    {
+      "file": "public/visual-kit/real/layer-02.png",
+      "bytes": 53735,
+      "sha256": "e4cfcf03c040cdb61e7fe9d9b6440bac8758f80cd6b2443a7a279f942b640362"
+    },
+    {
+      "file": "public/visual-kit/real/layer-03.png",
+      "bytes": 53329,
+      "sha256": "1ea846170245f8d2aee99e59357f7a2d1bcbf9b97e8e0f5546ed3e3d320359d9"
+    },
+    {
+      "file": "public/visual-kit/real/layer-04.png",
+      "bytes": 51826,
+      "sha256": "ff18d2226adce954d34a66d150bdf8fe875dc14bf7fbfb261d906f5223e2cf24"
+    },
+    {
+      "file": "public/visual-kit/real/layer-05.png",
+      "bytes": 49485,
+      "sha256": "b130c55b18424888116e6aa9be808669153e9ed26dff33795524e7093e5592e5"
+    },
+    {
+      "file": "public/visual-kit/real/layer-06.png",
+      "bytes": 48478,
+      "sha256": "f6c97102f15dc944d25baa0457b968b99ff39d1e156251e38352213d785bd3bc"
+    },
+    {
+      "file": "public/visual-kit/real/modality-FLAIR.png",
+      "bytes": 8959,
+      "sha256": "8f95364b57431d39e888a9f9cd42449b37dcde0b6bd47af907f1835421776a29"
+    },
+    {
+      "file": "public/visual-kit/real/modality-T1gd.png",
+      "bytes": 10474,
+      "sha256": "fd0afe876e02891069d39e9af55139025367c589231b031f744762f460bb73c5"
+    },
+    {
+      "file": "public/visual-kit/real/modality-T1w.png",
+      "bytes": 9742,
+      "sha256": "c963e828a7b7e650cc24d142cb4f933d073c513af86df3f67824b04f8ca2d5f4"
+    },
+    {
+      "file": "public/visual-kit/real/modality-T2w.png",
+      "bytes": 9710,
+      "sha256": "d87df10711d7ee7f637dc9c4350eaa2ff9b8b46d7081de19a1e62aa748aba5d3"
+    },
+    {
+      "file": "public/visual-kit/real/provenance.json",
+      "bytes": 3172,
+      "sha256": "63785951e07a3c77e1218e8297d653b34a4d70b0cb073be53d69933462495ec6"
+    },
+    {
+      "file": "public/visual-kit/real/tumor-ET.glb",
+      "bytes": 266072,
+      "sha256": "7a1ccdb1122e7a0f67956ff1d1aa782abaad3a9f13b479b9c6f1168fcf1e7679"
+    },
+    {
+      "file": "public/visual-kit/real/tumor-TC.glb",
+      "bytes": 261344,
+      "sha256": "4dcaf3a930cf0b520768b14b9348097e792e6e5abee3aeb278a229baf25e5073"
+    },
+    {
+      "file": "public/visual-kit/real/tumor-WT.glb",
+      "bytes": 418548,
+      "sha256": "75517164db84f18611060e08ce155c8c7c333a23e9eddb5752c470deccf20402"
+    },
+    {
+      "file": "public/visual-kit/real/workstation-preview.png",
+      "bytes": 277020,
+      "sha256": "ea973937181f21fb29cf3f0f44ebb8d8d2ad9c6edf512fcaf3ccba75138e9874"
+    },
+    {
+      "file": "public/visual-kit/svg/modality-identifiers.svg",
+      "bytes": 2999,
+      "sha256": "240d02ddb257c6acba15b7e3130a8a14e573b5a717076ae02232ad75781d17a0"
+    },
+    {
+      "file": "public/visual-kit/svg/orthogonal-planes.svg",
+      "bytes": 1075,
+      "sha256": "19a8d531b00ea6138a645cde3005d188b03b777a1eaac2e5cdbe491f2959faf6"
+    },
+    {
+      "file": "public/visual-kit/svg/scan-to-spatial-pipeline.svg",
+      "bytes": 4432,
+      "sha256": "59018bca143ee5944fd0e67f568597e770431b93f8f62b36be2cd9118993c51b"
+    },
+    {
+      "file": "public/visual-kit/svg/three-arm-methodology.svg",
+      "bytes": 4291,
+      "sha256": "2a308fe0a3ca2ea41ccd84a3f0727707080494046f85c6e8aa031e15158e4b72"
+    },
+    {
+      "file": "public/visual-kit/svg/tumor-region-legend.svg",
+      "bytes": 1705,
+      "sha256": "c3bfb211a0d13e49e1824cea2b0c1bb716d634233732e1d0468b9c7ccde0e15c"
+    }
+  ]
+}

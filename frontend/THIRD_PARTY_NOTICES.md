@@ -9,6 +9,11 @@ This frontend uses the installed packages below. Original license texts are repr
 - User-supplied Altis Labs, Arterys and Medilens screenshots inform editorial hierarchy and restrained medical presentation; their images, logos and site code are not distributed.
 - MONAI pretrained SegResNet, MSD Task01, Myronenko 2018, and M3AE are research references belonging to the existing backend. Their provenance, licenses and checkpoint overlap disclosure are retained in repository docs/research and exposed system metadata. This frontend adds no scientific results.
 
+## Supplied visual kit and medical derivatives
+
+OncoScope3D_Visual_Kit.zip was supplied by the user for integration. The original README and CODEX_PROMPT are retained under docs/visual-kit. Its native WebGL slice renderer, React reveal/mesh adapter patterns, editable SVG schematics and frontend-owned Python exporter were adapted with the user's authorization. No separate license file was present in the supplied archive. Conceptual glass artwork and procedural contour textures are not distributed as patient imagery.
+
+The real medical textures are derived from the existing authorized BRATS_004 validation source in MSD Task01 BrainTumour. Retain CC BY-SA 4.0 attribution: Medical Segmentation Decathlon, http://medicaldecathlon.com/ . Source/split/mask hashes and the identity verification method are recorded in public/visual-kit/real/provenance.json. Derived texture and screenshot captures are visualization assets, not new scientific experiment evidence. Actual masks and GLBs come from the project's acquired pretrained MONAI SegResNet reference model; preserve the backend's Apache-2.0 software/checkpoint provenance and unresolved patient-overlap disclosure.
 ## Runtime package licenses
 
 ### @fontsource-variable/dm-sans 5.3.0

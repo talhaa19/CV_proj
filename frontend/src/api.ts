@@ -250,3 +250,9 @@ export function metric(value: unknown): string {
   return String(value);
 }
 export const sourceFiles = new Map<string, Record<string, File>>(); // memory only; intentionally cleared on reload
+export function retainSourceFiles(job: string, files: Record<string, File>) {
+  sourceFiles.delete(job);
+  sourceFiles.set(job, files);
+  while (sourceFiles.size > 2)
+    sourceFiles.delete(sourceFiles.keys().next().value!);
+}

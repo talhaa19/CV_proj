@@ -1,19 +1,18 @@
 # OncoScope 3D frontend
 
-React + TypeScript + Vite research workstation. Connects to the existing FastAPI application without changing Python source. No authentication, external analytics, mock backend or medical-data browser persistence.
+React, TypeScript and Vite workstation connected to the existing FastAPI backend. No login, paid services, external rendering or default mock data.
 
 ## Windows startup
 
-From `D:\Projects\TZ_CV_Proj\frontend`:
-
 ```powershell
+cd D:\Projects\TZ_CV_Proj\frontend
 npm ci
 .\start.ps1
 ```
 
-The script checks for an existing backend, starts the documented Python 3.12 environment only when needed, and runs Vite on loopback. Open http://127.0.0.1:5173. Ctrl+C stops Vite; a backend started by the script is also stopped in its finally block. Existing backend processes are left running.
+Open http://127.0.0.1:5173. The script reuses an existing backend or starts the repository's Python 3.12 environment on loopback port 8000. Ctrl+C stops Vite and a backend owned by that script; a pre-existing backend is left running. No second frontend is required.
 
-Separate terminals, if preferred:
+For separate terminals:
 
 ```powershell
 cd D:\Projects\TZ_CV_Proj
@@ -25,42 +24,56 @@ cd D:\Projects\TZ_CV_Proj\frontend
 npm run dev
 ```
 
-Copy `.env.example` to `.env.local` for a different API base. The default `/api/v1` uses Vite's loopback proxy to port 8000. Production hosting must serve the SPA fallback and reverse-proxy `/api` to a privately reachable backend. Do not expose the unauthenticated backend publicly.
+The default API base `/api/v1` uses Vite's proxy to `127.0.0.1:8000`. Copy `.env.example` to `.env.local` for another API integration. Production hosting needs an SPA fallback and a same-origin `/api` reverse proxy. Keep the unauthenticated backend private.
 
-## Pages
+## Product experiences
 
-- `/`: editorial landing with explicitly reserved PNG spaces.
-- `/workspace`: real dashboard counts, recent studies and job activity.
-- `/workspace/new`: 4D or four separately assigned 3D MRI files, upload progress, validation and inference submission.
-- `/workspace/studies`: paginated persistent library; search/filter apply to the loaded page.
-- `/workspace/studies/:id`: source modality metadata, associated analyses and confirmed deletion.
-- `/workspace/viewer/:id`: asynchronous jobs, three native mask planes, region measurements, local MRI and real GLB reconstruction.
-- `/workspace/compare/:id`: synchronized comparative axial masks, region volume/component differences and supplied execution comparisons.
-- `/workspace/research`: measured robustness, metric chart, patient/condition filters, provenance and registered experiments.
-- `/workspace/experiments`: paginated experiment history and schema-flexible supplied results.
-- `/workspace/system`: readiness, device, capability strings, model registry and dataset provenance.
+- `/`: genuine MRI WebGL slice stack, same-plane modality selection, aligned source/prediction reveal, editable scientific schematics and a real workstation screenshot.
+- `/workspace`: database statistics, compact MRI-led entry, recent studies/activity and direct resume.
+- `/workspace/new`: combined 4D or separate 3D MRI, actual NIfTI/channel validation, genuine previews, upload progress and asynchronous inference.
+- `/workspace/studies`: persistent paginated library, search/filter of the loaded page and direct workstation links.
+- `/workspace/studies/:id`: metadata, analysis history and confirmed deletion.
+- `/workspace/viewer/:id`: tumor-focused masks or original MRI anatomy with verified overlay, linked crosshairs, window/level, zoom, real meshes, measurements and binary exports.
+- `/workspace/compare/:id`: persisted comparative mask variants and actual differences when a comparative job exists. Availability depends on an imported student checkpoint.
+- `/workspace/research`: supplied condition/region/arm charts, patient selection, expandable searchable metrics and browser-generated CSV.
+- `/workspace/experiments`: registered artifacts, supplied epoch histories and schema-flexible results.
+- `/workspace/system`: readiness, capabilities, models and provenance; expandable hashes, source links and complete technical details.
 
-## PNG handoff
+The sidebar has a live Recent Analysis shortcut. Load Example Study opens the actual BRATS_004 result without fabricating a new job. Historical anatomy requires attaching the original scan. Complete original volumes are not published as example downloads.
 
-See `public/assets/PNG_ASSET_GUIDE.md`. Add `hero-volume.png` and `workstation-preview.png` to `frontend/public/assets/`. The components automatically load these filenames; no code change is needed. Until then, the spaces remain labeled. No generated clinical image is included. Use a genuine workstation screenshot for the product preview; generated artwork must not imply an executed medical prediction.
+## Visual kit and provenance
 
-## Architecture
+The supplied renderer/components are adapted under `src/visual-kit/`; SVGs and actual derivatives are under `public/visual-kit/`. Conceptual glass artwork and procedural textures are not presented as patient imagery. SVGs are method schematics, not results.
 
-- `src/api.ts`: typed contracts, structured errors, abortable queries, active-job polling, XHR upload progress and binary downloads.
-- `src/pages.tsx`: landing, persistent shell, dashboard, studies, upload and live system views.
-- `src/viewer.tsx`: lazy workstation; NiiVue 0.69 handles NIfTI decoding, four-dimensional frames and geometry-checked local overlays.
-- `src/mesh.tsx`: Three.js GLTFLoader, on-demand OrbitControls rendering, ResizeObserver and GPU cleanup.
-- `src/research.tsx`, `robustness-chart.tsx`: actual research tables, finite-value means and dynamic experiment artifacts.
-- `src/ui.tsx`: shared components and Radix accessible confirmation dialog.
-- `src/style.css`: ink, off-white and restrained scientific colors, responsive layout, visible keyboard focus, reduced motion and local variable fonts.
+Actual seven-layer textures, four modality images and the prediction reveal were exported from authorized BRATS_004 frozen validation data and its genuine completed prediction. The stored upload's SHA-256 was checked against the original before pairing it with that job. `public/visual-kit/real/provenance.json` records hashes, voxel indices, spacing, channels and verified job/source associations. MSD Task01 derivatives retain CC BY-SA 4.0 attribution. No held-out test images or labels were used.
 
-WT / TC / ET are overlapping binary regions. The exported NIfTI is `[X,Y,Z,3]` with **TC=0, WT=1, ET=2**. Volume in mL is mm³ / 1000. Centroids/bounds from the backend are voxel coordinates; physical dimensions are mm. Comparisons are prediction differences, not proof of improved accuracy.
+Reproduce assets with the existing backend running:
 
-Source files are kept only in a module-level in-memory map after upload. Reloading discards them. Historical studies require explicit original-file reattachment. A four-channel input uses MSD ordering FLAIR, T1w, T1gd, T2w; individual inputs keep explicit modality assignments. Only a spatial shape and affine match permits overlays. Backend mask PNGs are never composited over MRI screenshots.
+```powershell
+cd D:\Projects\TZ_CV_Proj
+.venv\Scripts\python.exe frontend\tools\prepare_demo.py
+cd frontend
+node tools/capture-assets.mjs
+```
 
-Model capabilities and registry refresh every 30 seconds and on window focus. A genuine imported student checkpoint enables improved/comparative controls automatically. Registered experiment result dictionaries are rendered recursively, retaining new arms, conditions, training histories, confidence intervals and cohort metadata. The frontend cannot expose files that the backend importer has not registered.
+Preparation invokes the supplied Python exporter, reads authorized sources and writes frontend assets only. It does not train, alter checkpoints or change research experiments. The capture tool records the actual renderer and improved workstation. Original kit instructions are under `docs/visual-kit/`.
 
-## Validation
+## Scientific and rendering boundaries
+
+- Hero: textured axial planes with illustrative exploded spacing, not volumetric ray casting. Drag, arrows, Ctrl+wheel, separation and reset work. Reduced motion and missing WebGL use genuine static imagery.
+- Segmentation: `[X,Y,Z,3]`, TC=0, WT=1, ET=2. These overlapping binary regions are not a scalar label map and their volumes must not be added.
+- Measurements: mm³ / 1000 = mL. Backend centroids/bounds are voxel coordinates; physical dimensions are mm.
+- Source anatomy: original files remain in browser memory only. Known hashes must match; unknown historical sources require operator identity confirmation. Dimensions and affine must match independently. Geometry alone does not prove patient identity.
+- Local attachment does not transmit the MRI again. Reloading discards the in-memory file. Historical retrieval and authoritative original-file hashes remain backend gaps.
+- Meshes: actual tumor-only GLBs retain shared native mesh coordinates. Opacity, wireframe and camera controls do not smooth or deform geometry. No unrelated generic brain model is added.
+- Missing WebGL2: a genuine CPU-decoded source slice is shown when available; native masks and backend downloads remain available. Context restoration recreates resources.
+- Predicted differences do not establish accuracy improvement. Pretrained checkpoint overlap remains unresolved.
+
+`api.ts` centralizes typed abortable requests, runtime checks, polling, uploads and downloads. TanStack Query refreshes capabilities/registry/experiments every 30 seconds and on focus. Imported student availability enables improved/comparative modes automatically. Registered result arms/conditions/metrics and supplied epoch histories are discovered from actual data.
+
+`anatomy.tsx` uses one NiiVue context for three linked planes. `geometry.ts` makes native voxel-to-mm conversion explicit. `mesh.tsx` refines the supplied Three.js adapter with region controls and on-demand rendering. Pixel ratios are capped; obsolete requests, observers, textures, materials and geometries are cleaned up. Heavy imaging/mesh/research modules are lazy-loaded. The native hero renderer is about 7 kB before gzip.
+
+## Checks and evidence
 
 ```powershell
 npm run typecheck
@@ -71,6 +84,6 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The backend and frontend must be running for Playwright. The live workflow uses the existing authorized BRATS_004 validation MRI and creates a real persisted research study. This is a CPU inference test, not training or independent scientific validation. The isolated error tests mock API responses only inside test interception. No mock code is imported into the application.
+Playwright needs the existing backend and frontend running. Live tests create an authorized validation study and run real CPU inference. Isolated errors are simulated only inside Playwright interception; no mock backend runs in the app. Installed Chrome/Edge smoke tests, WebGL interaction/fallback, identity checks, exports and responsive layouts are covered.
 
-See `FRONTEND_VERIFICATION.md`, `FRONTEND_BACKEND_GAPS.md` and `artifacts/` for evidence and limitations. Scientific results retain the unresolved pretrained-checkpoint patient-overlap disclosure. Lazy medical imaging brings a large WebGL/NIfTI dependency chunk; it is not loaded by the landing, dashboard or library routes.
+See `FRONTEND_VERIFICATION.md`, `VISUAL_KIT_INTEGRATION.md`, `FRONTEND_BACKEND_GAPS.md` and `artifacts/enhancement/`. Earlier screenshots are under `artifacts/before/`; current principal screenshots are under `artifacts/`.

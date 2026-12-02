@@ -1,7 +1,7 @@
 import { sourceIdentities, fileHash, demo } from "./identity";
 import { inspectScan } from "./scan-preview";
 import { MedicalHero, ModalityStory, SegmentationStory } from "./landing-story";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Link,
   NavLink,
@@ -34,7 +34,7 @@ import {
   available,
   post,
   request,
-  sourceFiles,
+  retainSourceFiles,
   upload,
   useApi,
   type Study,
@@ -735,6 +735,8 @@ export function NewAnalysis() {
   const [fileError, setFileError] = useState("");
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [checking, setChecking] = useState(false);
+  const validationCounter = useRef(0);
+  const pendingValidation = useRef<Record<string, number>>({});
   const nav = useNavigate();
   const client = useQueryClient();
   const fields = format === "4D" ? ["4D"] : ["FLAIR", "T1w", "T1gd", "T2w"];
@@ -750,17 +752,26 @@ export function NewAnalysis() {
     }
     setFileError("");
     setChecking(true);
+    const ticket = ++validationCounter.current;
+    pendingValidation.current[modality] = ticket;
     void inspectScan(file, modality === "4D")
       .then((result) => {
+        if (pendingValidation.current[modality] !== ticket) return;
         setFiles((f) => ({ ...f, [modality]: file }));
         setPreviews((p) => ({ ...p, [modality]: result.preview }));
       })
-      .catch((error) =>
+      .catch((error) => {
+        if (pendingValidation.current[modality] !== ticket) return;
         setFileError(
           error instanceof Error ? error.message : "NIfTI validation failed",
-        ),
-      )
-      .finally(() => setChecking(false));
+        );
+      })
+      .finally(() => {
+        if (pendingValidation.current[modality] === ticket) {
+          delete pendingValidation.current[modality];
+          setChecking(Object.keys(pendingValidation.current).length > 0);
+        }
+      });
   };
   const run = useMutation({
     mutationFn: async () => {
@@ -775,7 +786,6 @@ export function NewAnalysis() {
           setProgress(`${key}: ${n}% uploaded`),
         );
       }
-      sourceFiles.set(id, files);
       setProgress("Validating uploaded modalities…");
       const validation = await post<{
         status: string;
@@ -795,7 +805,7 @@ export function NewAnalysis() {
       return { ...job, hashes };
     },
     onSuccess: (job) => {
-      sourceFiles.set(job.job_id, files);
+      retainSourceFiles(job.job_id, files);
       sourceIdentities.set(job.job_id, job.hashes);
       void client.invalidateQueries();
       nav(`/workspace/viewer/${job.job_id}`);
@@ -847,6 +857,10 @@ export function NewAnalysis() {
                   onClick={() => {
                     setFormat(value);
                     setFiles({});
+                    setPreviews({});
+                    setFileError("");
+                    pendingValidation.current = {};
+                    setChecking(false);
                   }}
                 >
                   {label}
@@ -974,7 +988,7 @@ export function NewAnalysis() {
                 {!name.trim()
                   ? "Enter a study name."
                   : checking
-                    ? "Validating the actual NIfTI volume�"
+                    ? "Validating the actual NIfTI volume…"
                     : fields.some((key) => !files[key])
                       ? `Assign required inputs: ${fields.filter((key) => !files[key]).join(", ")}.`
                       : "All required source files are assigned and their NIfTI dimensions validated."}
@@ -985,6 +999,7 @@ export function NewAnalysis() {
               disabled={
                 run.isPending ||
                 checking ||
+                !!fileError ||
                 !name.trim() ||
                 fields.some((k) => !files[k]) ||
                 !available(caps.data?.brain_mri_baseline_inference) ||
@@ -1007,7 +1022,7 @@ export function NewAnalysis() {
               {String(
                 caps.data?.whole_body_pet_ct_inference ??
                   "Checking backend capability…",
-              ).replace(/\(see .*?\)/g,'')}
+              ).replace(/\(see .*?\)/g, "")}
             </p>
             <Link to="/workspace/system">View capability details</Link>
           </section>

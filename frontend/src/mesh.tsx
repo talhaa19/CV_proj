@@ -295,7 +295,7 @@ export default function Mesh({
                 aria-label={`Show ${r} mesh`}
                 type="checkbox"
                 checked={shown[r]}
-                disabled={!!regionErrors[r] || loading}
+                disabled={!!error || !!regionErrors[r] || loading}
                 onChange={(e) =>
                   setShown((s) => ({ ...s, [r]: e.target.checked }))
                 }
@@ -310,7 +310,7 @@ export default function Mesh({
               max={1}
               step={0.05}
               value={opacity[r]}
-              disabled={loading || !!regionErrors[r]}
+              disabled={!!error || loading || !!regionErrors[r]}
               onChange={(e) =>
                 setOpacity((s) => ({ ...s, [r]: +e.target.value }))
               }
@@ -318,13 +318,14 @@ export default function Mesh({
           </div>
         ))}
         <div className="mesh-control-footer">
-          <button onClick={() => fit.current(region)} disabled={loading}>
+          <button onClick={() => fit.current(region)} disabled={loading || !!error || !stats[region]}>
             Fit {region}
           </button>
           <label>
             <input
               type="checkbox"
               aria-label="Mesh wireframe"
+              disabled={loading || !!error}
               checked={wireframe}
               onChange={(e) => setWireframe(e.target.checked)}
             />{" "}

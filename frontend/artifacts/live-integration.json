@@ -1,5 +1,5 @@
 {
-  "id": "e4d271fb-de3e-417a-8c3c-f95a22d7539c",
+  "id": "e3d9979f-049f-484d-b5d6-93af90d1f312",
   "measurements": {
     "variant": "improved",
     "TC": {
@@ -397,9 +397,9 @@
     }
   },
   "result": {
-    "job_id": "e4d271fb-de3e-417a-8c3c-f95a22d7539c",
-    "latency_seconds": 49.26261849999719,
-    "peak_rss_mb": 1031.203125,
+    "job_id": "e3d9979f-049f-484d-b5d6-93af90d1f312",
+    "latency_seconds": 39.72006759999931,
+    "peak_rss_mb": 1010.34375,
     "device": "cpu",
     "missing_modalities": [],
     "voxel_counts": {
@@ -407,7 +407,7 @@
       "WT": 104028,
       "ET": 12774
     },
-    "mask_path": "studies\\5d06395b-bccd-4422-ad26-889ee064c175\\job_e4d271fb-de3e-417a-8c3c-f95a22d7539c_mask.nii.gz",
+    "mask_path": "studies\\38527ed6-6684-49ee-af2e-5b46523e328b\\job_e3d9979f-049f-484d-b5d6-93af90d1f312_mask.nii.gz",
     "comparison": null
   },
   "verified_exports": [

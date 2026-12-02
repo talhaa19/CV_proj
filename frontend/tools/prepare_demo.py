@@ -30,7 +30,7 @@ for entry in json.loads(get('/studies?limit=100'))['items']:
     s=json.loads(get('/studies/'+entry['id']))
     for f in s['files']:
         p=ROOT/'data/app_storage'/f['path']
-        if f['modality']=='4D' and p.exists() and sha(p)==meta['image_sha256']:
+        if f['modality']=='4D' and p.name==source.name and p.exists() and sha(p)==meta['image_sha256']:
             for job in s['jobs']:
                 if job['status']=='completed':meta['verified_jobs'][job['id']]={'study_id':s['id'],'name':s['name'],'source_sha256':meta['image_sha256']}
 for region in ['WT','TC','ET']:(OUT/f'tumor-{region}.glb').write_bytes(get(f'/jobs/{JOB}/mesh/{region}?format=glb'))

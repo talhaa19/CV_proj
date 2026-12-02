@@ -222,7 +222,44 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
           </button>
         )}
         {!!actionError && <ErrorBox error={actionError} />}
+        {compare && (
+          <div className="comparison-export-note">
+            Native prediction masks and GLBs support baseline/student variants.
+            NIfTI and JSON export the primary student prediction only; baseline
+            anatomy overlays require a variant-specific NIfTI contract.{" "}
+            <Link to={`/workspace/viewer/${id}`}>Open primary MRI view</Link>
+          </div>
+        )}
         <Link to="/workspace/studies">Return to study library</Link>
+      </section>
+    );
+  if (compare && job.data?.mode !== "comparative")
+    return (
+      <section className="compare-unavailable">
+        <p className="eyebrow">MODEL COMPARISON</p>
+        <h1>This study has one persisted prediction.</h1>
+        <p>
+          The completed {job.data?.mode} analysis can be inspected in the
+          workstation. Side-by-side comparison requires a genuine comparative
+          job with separately persisted baseline and student masks.
+        </p>
+        <div className="comparison-availability">
+          <Status value="completed" />
+          <span>Existing result available · no comparison is fabricated</span>
+        </div>
+        <div className="actions">
+          <Link className="button primary" to={`/workspace/viewer/${id}`}>
+            Open actual result
+          </Link>
+          <Link className="button" to="/workspace/new">
+            Configure a new analysis
+          </Link>
+        </div>
+        <p className="muted">
+          Comparative mode becomes selectable when the backend reports a
+          compatible imported student checkpoint. Prediction differences do not
+          establish accuracy improvement.
+        </p>
       </section>
     );
   return (
@@ -279,7 +316,9 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
           Focus Tumor
         </button>
         <span className="toolbar-label">
-          Segmentation masks · native voxel grid
+          {source
+            ? "Aligned anatomy and prediction"
+            : "Segmentation masks · native voxel grid"}
         </span>
         <button onClick={() => setReset((n) => n + 1)}>
           <RotateCcw size={16} /> Reset 3D
@@ -314,6 +353,14 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
         </button>
       </div>
       {!!actionError && <ErrorBox error={actionError} />}
+      {compare && (
+        <div className="comparison-export-note">
+          Native prediction masks and GLBs support baseline/student variants.
+          NIfTI and JSON export the primary student prediction only; baseline
+          anatomy overlays require a variant-specific NIfTI contract.{" "}
+          <Link to={`/workspace/viewer/${id}`}>Open primary MRI view</Link>
+        </div>
+      )}
       <div className="viewer-body">
         <div className="imaging-area">
           {compare && job.data?.mode !== "comparative" ? (
@@ -454,57 +501,69 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
             </>
           )}
           {mask.error && <ErrorBox error={mask.error} />}
-          <section className="source-panel">
-            <div>
-              <strong>Source MRI</strong>
-              <p>
-                {source
-                  ? "Local source attached · browser memory only"
-                  : "Historical source retrieval is unavailable. Reattach the original NIfTI to view anatomy."}
-              </p>
-            </div>
-            <label className="button">
-              Attach source
-              <input
-                className="sr-only"
-                type="file"
-                accept=".nii,.nii.gz"
-                aria-label="Attach original NIfTI source"
-                onChange={(e) => setSource(e.target.files?.[0])}
-              />
-            </label>
-            {source && (
-              <>
-                <select
-                  aria-label="Source MRI modality"
-                  value={modality}
-                  onChange={(e) => setModality(e.target.value)}
+          {!compare && (
+            <section className="source-panel">
+              <div>
+                <strong>Source MRI</strong>
+                <p>
+                  {source
+                    ? "Local source attached · browser memory only"
+                    : "Historical source retrieval is unavailable. Reattach the original NIfTI to view anatomy."}
+                </p>
+              </div>
+              <label className="button">
+                Attach source
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept=".nii,.nii.gz"
+                  aria-label="Attach original NIfTI source"
+                  onChange={(e) => setSource(e.target.files?.[0])}
+                />
+              </label>
+              {source && (
+                <button
+                  onClick={() => {
+                    setSource(undefined);
+                    sourceFiles.delete(id);
+                  }}
                 >
-                  {["FLAIR", "T1w", "T1gd", "T2w"].map((m) => (
-                    <option key={m}>{m}</option>
-                  ))}
-                </select>
-                <label>
-                  Overlay opacity{" "}
-                  <input
-                    type="range"
-                    aria-label="Overlay opacity"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={opacity}
-                    onChange={(e) => setOpacity(+e.target.value)}
-                  />
-                </label>
-                <span className="muted">
-                  Source identity:{" "}
-                  {expectedHash(id, modality)
-                    ? "SHA-256 verification required"
-                    : "operator confirmation required"}
-                </span>
-              </>
-            )}
-          </section>
+                  Detach source
+                </button>
+              )}
+              {source && (
+                <>
+                  <select
+                    aria-label="Source MRI modality"
+                    value={modality}
+                    onChange={(e) => setModality(e.target.value)}
+                  >
+                    {["FLAIR", "T1w", "T1gd", "T2w"].map((m) => (
+                      <option key={m}>{m}</option>
+                    ))}
+                  </select>
+                  <label>
+                    Overlay opacity{" "}
+                    <input
+                      type="range"
+                      aria-label="Overlay opacity"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={opacity}
+                      onChange={(e) => setOpacity(+e.target.value)}
+                    />
+                  </label>
+                  <span className="muted">
+                    Source identity:{" "}
+                    {expectedHash(id, modality)
+                      ? "original-source SHA-256 check"
+                      : "operator confirmation required"}
+                  </span>
+                </>
+              )}
+            </section>
+          )}
         </div>
         <aside className="inspector">
           <p className="eyebrow">ANALYSIS INSPECTOR</p>
@@ -572,7 +631,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                   >
                     <strong>Component {lesion.component_index}</strong>
                     <span>
-                      {(lesion.volume_mm3 / 1000).toFixed(3)} mL � voxel{" "}
+                      {(lesion.volume_mm3 / 1000).toFixed(3)} mL · voxel{" "}
                       {lesion.centroid.map((v) => v.toFixed(1)).join(", ")}
                     </span>
                   </button>
@@ -581,6 +640,14 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
             </div>
             <DataView
               data={measurements.data?.[region as keyof Measurements]?.lesions}
+            />
+          </details>
+          <details>
+            <summary>Plane orientation reference</summary>
+            <img
+              className="scientific-diagram"
+              src="/visual-kit/svg/orthogonal-planes.svg"
+              alt="Conceptual axial, coronal and sagittal plane relationship; not patient anatomy"
             />
           </details>
           <details>

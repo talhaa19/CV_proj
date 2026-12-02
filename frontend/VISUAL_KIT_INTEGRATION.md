@@ -24,4 +24,4 @@ The landing now includes actual aligned modality images, a real prediction revea
 
 ## Verification milestone
 
-Initial enhancement checks: strict type checking, lint, 12 unit tests, production build and seven new visualization browser tests passed. Installed Chrome and Edge both passed smoke checks. The full regression, fresh screenshots and final report are completed as part of the final verification pass; see `FRONTEND_VERIFICATION.md` and `artifacts/enhancement/` for the resulting evidence.
+Final checks: strict type checking, lint, 13 unit tests and the production build passed. All 18 browser scenarios passed across the final full run and a focused responsive screenshot rerun after a Windows file-write error. Installed Chrome and Edge passed smoke checks. Actual CPU inference, medical exports, source identity, anatomy alignment, touch interaction, context restoration and CPU fallback were verified. See `FRONTEND_VERIFICATION.md`, `artifacts/verification-summary.json` and `artifacts/enhancement/` for evidence.

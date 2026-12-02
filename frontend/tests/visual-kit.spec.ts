@@ -3,6 +3,43 @@ import fs from "node:fs";
 const job = "e4d271fb-de3e-417a-8c3c-f95a22d7539c";
 const mri =
   "D:/Projects/TZ_CV_Proj/data/raw/msd_task01/Task01_BrainTumour/imagesTr/BRATS_004.nii.gz";
+test("actual NIfTI previews, incompatible channel rejection, example reopening and source detachment", async ({
+  page,
+}) => {
+  await page.goto("/workspace/new");
+  await page
+    .getByPlaceholder("e.g. Research study 01")
+    .fill("Header validation only");
+  await page.getByLabel("Combined 4D MRI").setInputFiles(mri);
+  await expect(page.getByAltText("4D actual local MRI preview")).toBeVisible({
+    timeout: 60000,
+  });
+  await expect(
+    page.getByRole("button", { name: "Run analysis", exact: true }),
+  ).toBeEnabled();
+  await page
+    .getByRole("button", { name: "Separate sequences", exact: true })
+    .click();
+  await expect(page.locator(".upload-scan-preview")).toHaveCount(0);
+  await page.getByLabel("FLAIR · Fluid-attenuated").setInputFiles(mri);
+  await expect(page.getByRole("alert")).toContainText("single 3D volume");
+  await expect(
+    page.getByRole("button", { name: "Run analysis", exact: true }),
+  ).toBeDisabled();
+  await page.getByRole("link", { name: "Load Example Study" }).click();
+  await expect(page).toHaveURL(new RegExp(job));
+  await page.getByLabel("Attach original NIfTI source").setInputFiles(mri);
+  await expect(
+    page.getByText("Geometry verified:", { exact: false }),
+  ).toBeVisible({ timeout: 60000 });
+  await page
+    .getByRole("button", { name: "Detach source", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Local original MRI with geometry-checked segmentation"),
+  ).toHaveCount(0);
+  await expect(page.getByAltText(/axial WT segmentation/)).toBeVisible();
+});
 test("genuine WebGL hero, pointer and keyboard rotation, separation, reset and aligned reveal", async ({
   page,
 }) => {
@@ -79,6 +116,21 @@ test("unavailable WebGL and reduced motion show genuine static MRI without infer
   await page.screenshot({
     path: "artifacts/enhancement/webgl-unavailable.png",
   });
+  await page.goto(`/workspace/viewer/${job}`);
+  await page.getByLabel("Attach original NIfTI source").setInputFiles(mri);
+  await expect(
+    page.getByAltText(
+      "Genuine local MRI slice, CPU fallback without segmentation overlay",
+    ),
+  ).toBeVisible({ timeout: 60000 });
+  await expect(page.locator(".anatomy-caption")).toContainText("no overlay");
+  await expect(
+    page.getByRole("button", { name: "NIfTI", exact: true }),
+  ).toBeEnabled();
+  await page.screenshot({
+    path: "artifacts/enhancement/cpu-anatomy-fallback.png",
+    fullPage: true,
+  });
   await context.close();
   const reduced = await browser.newContext({ reducedMotion: "reduce" });
   const r = await reduced.newPage();
@@ -87,15 +139,75 @@ test("unavailable WebGL and reduced motion show genuine static MRI without infer
   await expect(r.getByLabel("Hero slice separation")).toBeDisabled();
   await reduced.close();
 });
+test("mobile touch navigates genuine MRI and rotates the actual tumor mesh", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.goto(`/workspace/viewer/${job}`);
+  await page.getByLabel("Attach original NIfTI source").setInputFiles(mri);
+  await expect(
+    page.getByText("Geometry verified:", { exact: false }),
+  ).toBeVisible({ timeout: 60000 });
+  const anatomy = page.getByLabel(
+    "Local original MRI with geometry-checked segmentation",
+  );
+  await anatomy.scrollIntoViewIfNeeded();
+  let box = (await anatomy.boundingBox())!;
+  await page.touchscreen.tap(
+    box.x + box.width * 0.58,
+    box.y + box.height * 0.4,
+  );
+  await page.getByRole("button", { name: "sagittal", exact: true }).tap();
+  await expect(anatomy).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: "artifacts/enhancement/mobile-anatomy-touch.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "3d", exact: true }).tap();
+  await expect(page.locator(".mesh-host .canvas-message")).toHaveCount(0);
+  const mesh = page.locator(".mesh-host canvas");
+  await mesh.scrollIntoViewIfNeeded();
+  box = (await mesh.boundingBox())!;
+  const before = await mesh.screenshot();
+  const cdp = await context.newCDPSession(page);
+  const x = box.x + box.width * 0.45,
+    y = box.y + box.height * 0.5;
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y }],
+  });
+  for (let i = 1; i <= 6; i++)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: x + i * 9, y: y + i * 3 }],
+    });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await page.waitForTimeout(200);
+  expect(Buffer.compare(before, await mesh.screenshot())).not.toBe(0);
+  await page.getByLabel("Show TC mesh", { exact: true }).tap();
+  await expect(page.getByLabel("Show TC mesh", { exact: true })).toBeChecked();
+  await page.screenshot({
+    path: "artifacts/enhancement/mobile-mesh-touch.png",
+    fullPage: true,
+  });
+  await context.close();
+});
 test("source hash mismatch never enables an overlay", async ({ page }) => {
   await page.goto(`/workspace/viewer/${job}`);
-  await page
-    .getByLabel("Attach original NIfTI source")
-    .setInputFiles({
-      name: "BRATS_004.nii.gz",
-      mimeType: "application/gzip",
-      buffer: Buffer.from("another source using the same filename"),
-    });
+  await page.getByLabel("Attach original NIfTI source").setInputFiles({
+    name: "BRATS_004.nii.gz",
+    mimeType: "application/gzip",
+    buffer: Buffer.from("another source using the same filename"),
+  });
   await expect(page.getByRole("alert")).toContainText(
     "Source identity mismatch",
   );

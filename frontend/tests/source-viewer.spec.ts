@@ -14,8 +14,14 @@ test("real historical source reattachment, visible anatomy, frame and region con
     .setInputFiles(
       "D:/Projects/TZ_CV_Proj/data/raw/msd_task01/Task01_BrainTumour/imagesTr/BRATS_004.nii.gz",
     );
+  await expect(page.locator(".anatomy-viewport")).toBeVisible({
+    timeout: 60000,
+  });
   const ownership = page.getByRole("checkbox", { name: /I verified/ });
-  if (await ownership.count()) await ownership.check();
+  if (await ownership.count()) {
+    await ownership.click();
+    await expect(ownership).toHaveCount(0);
+  }
   await expect(
     page.getByText("Geometry verified:", { exact: false }),
   ).toBeVisible({ timeout: 60000 });

@@ -3,8 +3,18 @@ import { nativeVoxelToMm, sameGrid, dominantCentroid } from "./geometry";
 import { collectRows } from "./evidence";
 import { findHistories } from "./training-history";
 import { fileHash } from "./identity";
+import { sourceFiles, retainSourceFiles } from "./api";
 import type { Measurement } from "./api";
 describe("scientific visualization contracts", () => {
+  it("bounds original source retention to two analyses without persistent volume storage", () => {
+    sourceFiles.clear();
+    const source = new File(["unit fixture"], "fixture.nii");
+    retainSourceFiles("a", { "4D": source });
+    retainSourceFiles("b", { "4D": source });
+    retainSourceFiles("c", { "4D": source });
+    expect([...sourceFiles.keys()]).toEqual(["b", "c"]);
+    sourceFiles.clear();
+  });
   it("preserves affine signs, physical spacing and origin", () => {
     expect(
       nativeVoxelToMm(

@@ -1,0 +1,518 @@
+{
+  "metadata": {
+    "actualWorkers": 1
+  },
+  "startTime": 1796185158224,
+  "duration": 283089.98799999995,
+  "files": [
+    {
+      "fileId": "b163ed09f68681248ada",
+      "fileName": "workspace.spec.ts",
+      "tests": [
+        {
+          "testId": "b163ed09f68681248ada-272e66359818eb61c7c3",
+          "title": "principal pages, screen sizes and overflow",
+          "projectName": "",
+          "location": {
+            "file": "workspace.spec.ts",
+            "line": 98,
+            "column": 1
+          },
+          "duration": 23338,
+          "annotations": [],
+          "tags": [],
+          "outcome": "unexpected",
+          "path": [],
+          "ok": false,
+          "results": [
+            {
+              "attachments": [
+                {
+                  "name": "screenshot",
+                  "contentType": "image/png",
+                  "path": "data/b058049d7c61246aeb946b99884e64168ded8cbc.png"
+                },
+                {
+                  "name": "error-context",
+                  "contentType": "text/markdown",
+                  "path": "data/39973505e8eeae77abee6a540fdb5904b1e4d87e.md"
+                }
+              ],
+              "startTime": "2026-12-02T04:23:29.927Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "b163ed09f68681248ada-15cf5f8aa191420cfb34",
+          "title": "real MRI upload, inference, workstation, exports and reopening",
+          "projectName": "",
+          "location": {
+            "file": "workspace.spec.ts",
+            "line": 4,
+            "column": 1
+          },
+          "duration": 71686,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:22:18.221Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "b163ed09f68681248ada-5a706d23010bb38ebef8",
+          "title": "invalid job, unavailable modes, file rejection and disconnected backend",
+          "projectName": "",
+          "location": {
+            "file": "workspace.spec.ts",
+            "line": 160,
+            "column": 1
+          },
+          "duration": 5151,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:23:54.209Z",
+              "workerIndex": 1
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "total": 3,
+        "expected": 2,
+        "unexpected": 1,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": false
+      }
+    },
+    {
+      "fileId": "94d2a11b1fc1ed31b81d",
+      "fileName": "contracts.spec.ts",
+      "tests": [
+        {
+          "testId": "94d2a11b1fc1ed31b81d-e93a73daa231b0b5600c",
+          "title": "actual backend rejects incomplete input and invalid upload",
+          "projectName": "",
+          "location": {
+            "file": "contracts.spec.ts",
+            "line": 2,
+            "column": 1
+          },
+          "duration": 135,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:19:19.490Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "94d2a11b1fc1ed31b81d-1706c02ed11ef6a6a33d",
+          "title": "isolated unsupported geometry and empty-region responses remain explicit",
+          "projectName": "",
+          "location": {
+            "file": "contracts.spec.ts",
+            "line": 36,
+            "column": 1
+          },
+          "duration": 3528,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:19:19.721Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "94d2a11b1fc1ed31b81d-98adad26e2569b1f3def",
+          "title": "isolated absent baseline checkpoint prevents inference",
+          "projectName": "",
+          "location": {
+            "file": "contracts.spec.ts",
+            "line": 97,
+            "column": 1
+          },
+          "duration": 1874,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:19:23.423Z",
+              "workerIndex": 0
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "total": 3,
+        "expected": 3,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      }
+    },
+    {
+      "fileId": "2e008b08574788ae5bfe",
+      "fileName": "isolated-errors.spec.ts",
+      "tests": [
+        {
+          "testId": "2e008b08574788ae5bfe-8e9f3e587701a0caa925",
+          "title": "empty study list and pending research are honest states",
+          "projectName": "",
+          "location": {
+            "file": "isolated-errors.spec.ts",
+            "line": 3,
+            "column": 1
+          },
+          "duration": 2073,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:19:25.333Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "2e008b08574788ae5bfe-9cc996556c6716a8d6f4",
+          "title": "failed inference displays exact backend error",
+          "projectName": "",
+          "location": {
+            "file": "isolated-errors.spec.ts",
+            "line": 26,
+            "column": 1
+          },
+          "duration": 1132,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:19:27.426Z",
+              "workerIndex": 0
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "total": 2,
+        "expected": 2,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      }
+    },
+    {
+      "fileId": "534e4c1dce8f9129eefd",
+      "fileName": "source-viewer.spec.ts",
+      "tests": [
+        {
+          "testId": "534e4c1dce8f9129eefd-0730bfd6ef6e039e6fb2",
+          "title": "real historical source reattachment, visible anatomy, frame and region controls",
+          "projectName": "",
+          "location": {
+            "file": "source-viewer.spec.ts",
+            "line": 2,
+            "column": 1
+          },
+          "duration": 47650,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:19:28.607Z",
+              "workerIndex": 0
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "total": 1,
+        "expected": 1,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      }
+    },
+    {
+      "fileId": "1b5de3d1c978eeedc401",
+      "fileName": "visual-kit.spec.ts",
+      "tests": [
+        {
+          "testId": "1b5de3d1c978eeedc401-d9d9c7d7bf8ca5ad6cd7",
+          "title": "actual NIfTI previews, incompatible channel rejection, example reopening and source detachment",
+          "projectName": "",
+          "location": {
+            "file": "visual-kit.spec.ts",
+            "line": 6,
+            "column": 1
+          },
+          "duration": 20828,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:20:16.313Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "1b5de3d1c978eeedc401-a93f71ccd0033c059e83",
+          "title": "genuine WebGL hero, pointer and keyboard rotation, separation, reset and aligned reveal",
+          "projectName": "",
+          "location": {
+            "file": "visual-kit.spec.ts",
+            "line": 43,
+            "column": 1
+          },
+          "duration": 2980,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:20:37.169Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "1b5de3d1c978eeedc401-e83fcf2da1e1d754ba73",
+          "title": "WebGL context loss uses genuine fallback and restoration remounts renderer",
+          "projectName": "",
+          "location": {
+            "file": "visual-kit.spec.ts",
+            "line": 76,
+            "column": 1
+          },
+          "duration": 1963,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:20:40.188Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "1b5de3d1c978eeedc401-2a718f7717c33cda5717",
+          "title": "unavailable WebGL and reduced motion show genuine static MRI without inference",
+          "projectName": "",
+          "location": {
+            "file": "visual-kit.spec.ts",
+            "line": 94,
+            "column": 1
+          },
+          "duration": 5291,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:20:42.173Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "1b5de3d1c978eeedc401-d9828809733a54f0629f",
+          "title": "mobile touch navigates genuine MRI and rotates the actual tumor mesh",
+          "projectName": "",
+          "location": {
+            "file": "visual-kit.spec.ts",
+            "line": 142,
+            "column": 1
+          },
+          "duration": 28588,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:20:47.485Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "1b5de3d1c978eeedc401-ee29343e302b54975716",
+          "title": "source hash mismatch never enables an overlay",
+          "projectName": "",
+          "location": {
+            "file": "visual-kit.spec.ts",
+            "line": 204,
+            "column": 1
+          },
+          "duration": 4127,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:21:16.094Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "1b5de3d1c978eeedc401-db03153732b5715bc921",
+          "title": "tumor navigation, primary MRI, mesh controls and viewport expansion use genuine data",
+          "projectName": "",
+          "location": {
+            "file": "visual-kit.spec.ts",
+            "line": 218,
+            "column": 1
+          },
+          "duration": 39158,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:21:20.247Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "1b5de3d1c978eeedc401-35a5b3bb96465da9d1cf",
+          "title": "research controls, CSV, structured models and direct reopening",
+          "projectName": "",
+          "location": {
+            "file": "visual-kit.spec.ts",
+            "line": 264,
+            "column": 1
+          },
+          "duration": 13989,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:21:59.425Z",
+              "workerIndex": 0
+            }
+          ]
+        },
+        {
+          "testId": "1b5de3d1c978eeedc401-d780a0c7a1826cefdfef",
+          "title": "Chrome and Edge installed-channel smoke checks",
+          "projectName": "",
+          "location": {
+            "file": "visual-kit.spec.ts",
+            "line": 296,
+            "column": 1
+          },
+          "duration": 4741,
+          "annotations": [],
+          "tags": [],
+          "outcome": "expected",
+          "path": [],
+          "ok": true,
+          "results": [
+            {
+              "attachments": [],
+              "startTime": "2026-12-02T04:22:13.441Z",
+              "workerIndex": 0
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "total": 9,
+        "expected": 9,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0,
+        "ok": true
+      }
+    }
+  ],
+  "projectNames": [
+    ""
+  ],
+  "stats": {
+    "total": 18,
+    "expected": 17,
+    "unexpected": 1,
+    "flaky": 0,
+    "skipped": 0,
+    "ok": false
+  },
+  "errors": [],
+  "options": {},
+  "machines": []
+}

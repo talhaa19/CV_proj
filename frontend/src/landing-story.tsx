@@ -52,6 +52,14 @@ export function ModalityStory() {
             </button>
           ))}
         </div>
+        <details className="modality-schema">
+          <summary>How the sequences complement each other</summary>
+          <img
+            className="scientific-diagram"
+            src="/visual-kit/svg/modality-identifiers.svg"
+            alt="Conceptual schematic of four complementary MRI sequences"
+          />
+        </details>
         <p className="provenance-caption">
           BRATS_004 · frozen validation cohort · axial voxel 94
           <br />

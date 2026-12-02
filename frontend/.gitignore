@@ -15,3 +15,6 @@ artifacts/enhancement/*.nii.gz
 **/__pycache__/
 
 artifacts/enhancement/*.mjs
+
+artifacts/enhancement/*-review.png
+artifacts/before/review-*.png

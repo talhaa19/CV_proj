@@ -1602,3 +1602,88 @@
   background: #f2f6ef;
   z-index: 3;
 }
+
+.hero-art {
+  position: relative;
+}
+.modality-schema {
+  margin-top: 16px;
+  color: #77916f;
+  font-size: 11px;
+}
+.modality-schema img {
+  margin-top: 15px;
+}
+.slice-stack-stage canvas {
+  animation: medical-reveal 0.35s ease-out;
+}
+@keyframes medical-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.compare-unavailable {
+  max-width: 850px;
+  margin: 45px auto;
+  padding: 35px;
+  background: #f9fcf5;
+  border: 1px solid #d6e2cd;
+  border-left: 3px solid #7da487;
+}
+.compare-unavailable h1 {
+  font-size: 27px;
+  line-height: 1.4;
+}
+.compare-unavailable > p:not(.eyebrow) {
+  font-size: 14px;
+  color: #78916e;
+  line-height: 1.9;
+  max-width: 710px;
+}
+.comparison-availability {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  margin: 23px 0;
+  font-size: 12px;
+  color: #839875;
+}
+.compare-unavailable .actions {
+  margin: 25px 0;
+}
+.compare-unavailable .muted {
+  font-size: 12px !important;
+}
+.comparison-export-note {
+  padding: 13px 20px;
+  background: #eaf0df;
+  color: #7b8d64;
+  font-size: 11px;
+  line-height: 1.8;
+}
+.comparison-export-note a {
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .compare-unavailable {
+    margin: 22px 15px;
+    padding: 24px;
+  }
+  .compare-unavailable h1 {
+    font-size: 24px;
+  }
+  .compare-unavailable > p:not(.eyebrow) {
+    font-size: 12px;
+  }
+  .comparison-availability {
+    font-size: 10px;
+    align-items: flex-start;
+  }
+  .compare-unavailable .actions {
+    gap: 12px;
+  }
+}

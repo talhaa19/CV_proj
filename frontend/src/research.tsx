@@ -146,7 +146,7 @@ export default function Research({
             ) : (
               <>
                 <p className="muted">
-                  {String(dataset.data?.patient_count ?? "�")} patients � frozen
+                  {String(dataset.data?.patient_count ?? "—")} patients · frozen
                   patient-level train / validation / test split.
                 </p>
                 <details>

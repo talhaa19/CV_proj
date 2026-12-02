@@ -1,0 +1,29 @@
+{
+  "test": "principal pages, screen sizes and overflow",
+  "passed": 1,
+  "failed": 0,
+  "duration": "1.4 minutes",
+  "status": {
+    "status": "passed",
+    "failedTests": []
+  },
+  "viewports": [
+    {
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "final_source": "after separator character correction"
+}

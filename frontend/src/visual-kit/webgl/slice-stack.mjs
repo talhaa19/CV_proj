@@ -23,5 +23,3 @@ export async function mountSliceStack(canvas, options = {}) {
   function reset(){yaw=-.59;pitch=.84;zoom=1;spread=.23;opacity=1;invalidate()}
   invalidate();return {setSpread(v){spread=Math.max(.025,Math.min(.36,Number(v)));invalidate()},setOpacity(v){opacity=Math.max(.1,Math.min(1,Number(v)));invalidate()},setZoom(v){zoom=Math.max(.5,Math.min(1.5,Number(v)));invalidate()},reset,dispose(){disposed=true;cancelAnimationFrame(frame);resize.disconnect();intersection.disconnect();for(const [event,fn] of Object.entries(handlers))canvas.removeEventListener(event,fn);textures.forEach(t=>gl.deleteTexture(t));gl.deleteBuffer(buffer);gl.deleteProgram(program);}};
 }
-
-
