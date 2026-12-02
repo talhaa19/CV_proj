@@ -2,6 +2,8 @@
 
 Date: 2026-12-02 (Asia/Karachi). Existing backend reference: f18c52022aa4e8ff4d195ad59944cbb6a5aead77. Initial frontend reference: d21cccd. The enhancement is integrated into the same React/Vite frontend; no duplicate application or backend was created.
 
+Later focused hero correction: see `HERO_VISUAL_CORRECTION.md` for thin glass-plane rendering, five genuine representative slices, corrected alpha/filtering, restrained motion and visually reviewed Chrome screenshots at 1920/1440/1280 plus mobile. Four focused browser checks and 13 unit regressions pass; the historical full integration results below are retained separately.
+
 ## Implemented enhancement
 
 - Preserved the original brand composition, editorial landing typography, sage/off-white/deep-green palette, routes and genuine study/job API integration.

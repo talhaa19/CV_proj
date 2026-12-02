@@ -8,7 +8,7 @@ const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.goto(root);
-await page.locator(".slice-stack-stage canvas[data-rendered=true]").waitFor();
+await page.locator(".slice-stack-stage canvas[data-motion=idle]").waitFor();
 await page.addStyleTag({
   content: ".visual-tag,.hero-interaction{visibility:hidden!important}",
 });

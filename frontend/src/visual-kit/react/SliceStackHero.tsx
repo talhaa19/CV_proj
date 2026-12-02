@@ -4,9 +4,8 @@ import {
   mountSliceStack,
   type SliceStackController,
 } from "../webgl/slice-stack.mjs";
-const textures = Array.from(
-  { length: 7 },
-  (_, i) => `/visual-kit/real/layer-${String(i).padStart(2, "0")}.png`,
+const textures = [0, 1, 3, 5, 6].map(
+  (i) => `/visual-kit/real/hero/layer-${String(i).padStart(2, "0")}.png`,
 );
 export default function SliceStackHero() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -14,7 +13,7 @@ export default function SliceStackHero() {
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [epoch, setEpoch] = useState(0);
-  const [spread, setSpread] = useState(0.13);
+  const [spread, setSpread] = useState(0.48);
   const [reduced, setReduced] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -43,8 +42,7 @@ export default function SliceStackHero() {
           return;
         }
         controller.current = c;
-        c.setSpread(0.13);
-        setSpread(0.13);
+        setSpread(0.48);
         setReady(true);
       })
       .catch(() => {
@@ -89,8 +87,8 @@ export default function SliceStackHero() {
             aria-label="Hero slice separation"
             disabled={!ready || failed || reduced}
             type="range"
-            min=".025"
-            max=".36"
+            min=".16"
+            max=".60"
             step=".005"
             value={spread}
             onChange={(e) => {
@@ -104,8 +102,7 @@ export default function SliceStackHero() {
             if (failed) setEpoch((n) => n + 1);
             else {
               controller.current?.reset();
-              controller.current?.setSpread(0.13);
-              setSpread(0.13);
+              setSpread(0.48);
             }
           }}
           disabled={reduced}
@@ -115,8 +112,7 @@ export default function SliceStackHero() {
         </button>
       </div>
       <figcaption>
-        Real MRI + pretrained prediction · texture-based planes, exploded
-        spacing.
+        Genuine MRI + prediction · artistic color, glass and exploded spacing.
         <br />
         TC / WT / ET overlap. Research visualization, not clinical evidence.
       </figcaption>

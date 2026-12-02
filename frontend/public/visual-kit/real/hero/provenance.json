@@ -1,0 +1,42 @@
+{
+  "patient": "BRATS_004",
+  "split": "validation",
+  "image_sha256": "9cd5f587a60833ed752824d7c5bcbdca33eeaca2ec68851f9934744848bdae91",
+  "mask_sha256": "10d4776f270050565a2b77433ad6982c0dfa54624b54db12a705d679a3a64b15",
+  "layer_indices": [
+    85,
+    88,
+    91,
+    94,
+    97,
+    100,
+    103
+  ],
+  "common_native_crop_xy": [
+    [
+      53,
+      32
+    ],
+    [
+      187,
+      191
+    ]
+  ],
+  "display_texture_size": [
+    1024,
+    1024
+  ],
+  "interpolation": "bilinear; no added anatomical detail",
+  "overlay": "unchanged predicted binary regions, 40 percent color blend over original grayscale",
+  "alpha": "nonzero original MRI support; interpolated edge coverage",
+  "styling": "glass planes and exploded spacing are decorative, not measured medical data",
+  "files": {
+    "layer-00.png": "db879e2125f22e05aed908e2d95fd15c2cadabaeea11ad428f4d0ddcd1b8c9fe",
+    "layer-01.png": "05783d7fd663bcd6da84d8de241d29e5b83cf83c5293fed67c111fc52736ca9a",
+    "layer-02.png": "dcb681bf6c446545fe0295b0733e8b726f27344516e4a6bb48513c2b8aaa0692",
+    "layer-03.png": "7a1e3483d38840f58df49c6b57e35cc4f6b4f143547289e5a2e211a6b667b9e7",
+    "layer-04.png": "6e683508c77638bb38ab87a21f35c9a8c9e902772114b90afccf9561c5698bc7",
+    "layer-05.png": "68974247c7006f126accedb1c887210d8005e6d8fce1fdffc4add7328450bcff",
+    "layer-06.png": "c0bbefb61f76216b818944d1c80c5cf4695fd9dcd3407455e31bce9790fbf4c9"
+  }
+}

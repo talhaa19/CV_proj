@@ -63,7 +63,7 @@ test("genuine WebGL hero, pointer and keyboard rotation, separation, reset and a
   await page.mouse.up();
   await page.getByLabel("Hero slice separation").fill(".3");
   await page.getByRole("button", { name: "Reset view", exact: true }).click();
-  await expect(page.getByLabel("Hero slice separation")).toHaveValue("0.13");
+  await expect(page.getByLabel("Hero slice separation")).toHaveValue("0.48");
   await page.getByRole("button", { name: /T1gd/ }).click();
   await expect(page.getByAltText(/BRATS_004 T1gd/)).toBeVisible();
   await page.getByRole("slider", { name: "Reveal segmentation" }).fill("75");

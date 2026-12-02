@@ -1,0 +1,78 @@
+{
+  "browser": "installed Chrome, visible window",
+  "version": "158.0.8127.37",
+  "renderer": "native WebGL; SwiftShader verification, not a hardware benchmark",
+  "errors": [],
+  "http_errors": [],
+  "viewports": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "framing": {
+        "rendered": "true",
+        "motion": "paused",
+        "spread": "0.4800",
+        "yaw": "-0.6300",
+        "bounds": "[0.7071861785729568,0.6303241688708978]",
+        "width": 649,
+        "height": 479
+      },
+      "maximum_projected_half_extents": [
+        0.6594495530002741,
+        0.7920446747577541
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "framing": {
+        "rendered": "true",
+        "motion": "paused",
+        "spread": "0.4800",
+        "yaw": "-0.6300",
+        "bounds": "[0.682816093274545,0.6303241688708978]",
+        "width": 602,
+        "height": 429
+      },
+      "maximum_projected_half_extents": [
+        0.6367245021670608,
+        0.7920446747577541
+      ]
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "framing": {
+        "rendered": "true",
+        "motion": "paused",
+        "spread": "0.4800",
+        "yaw": "-0.6300",
+        "bounds": "[0.7697664572121274,0.6303241688708978]",
+        "width": 534,
+        "height": 429
+      },
+      "maximum_projected_half_extents": [
+        0.7178055249149262,
+        0.7920446747577541
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "framing": {
+        "rendered": "true",
+        "motion": "paused",
+        "spread": "0.4800",
+        "yaw": "-0.6300",
+        "bounds": "[0.8571428571428572,0.5571109515075233]",
+        "width": 330,
+        "height": 334
+      },
+      "maximum_projected_half_extents": [
+        0.7992838252874899,
+        0.7000473473533216
+      ]
+    }
+  ],
+  "captured": "2026-12-02T10:51:30.986Z"
+}

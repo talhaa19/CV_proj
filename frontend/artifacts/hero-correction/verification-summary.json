@@ -1,0 +1,108 @@
+{
+  "checks": {
+    "typecheck": "passed",
+    "lint": "passed",
+    "unit_regressions": {
+      "passed": 13,
+      "failed": 0
+    },
+    "production_build": "passed; existing lazy medical chunk advisory",
+    "focused_browser_scenarios": {
+      "passed": 4,
+      "failed": 0,
+      "duration": "2.3 minutes"
+    },
+    "original_export_hashes_verified": 12,
+    "hero_export_hashes_verified": 7
+  },
+  "chrome": {
+    "browser": "installed Chrome, visible window",
+    "version": "158.0.8127.37",
+    "renderer": "native WebGL; SwiftShader verification, not a hardware benchmark",
+    "errors": [],
+    "http_errors": [],
+    "viewports": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "framing": {
+          "rendered": "true",
+          "motion": "paused",
+          "spread": "0.4800",
+          "yaw": "-0.6300",
+          "bounds": "[0.7071861785729568,0.6303241688708978]",
+          "width": 649,
+          "height": 479
+        },
+        "maximum_projected_half_extents": [
+          0.6594495530002741,
+          0.7920446747577541
+        ]
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "framing": {
+          "rendered": "true",
+          "motion": "paused",
+          "spread": "0.4800",
+          "yaw": "-0.6300",
+          "bounds": "[0.682816093274545,0.6303241688708978]",
+          "width": 602,
+          "height": 429
+        },
+        "maximum_projected_half_extents": [
+          0.6367245021670608,
+          0.7920446747577541
+        ]
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "framing": {
+          "rendered": "true",
+          "motion": "paused",
+          "spread": "0.4800",
+          "yaw": "-0.6300",
+          "bounds": "[0.7697664572121274,0.6303241688708978]",
+          "width": 534,
+          "height": 429
+        },
+        "maximum_projected_half_extents": [
+          0.7178055249149262,
+          0.7920446747577541
+        ]
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "framing": {
+          "rendered": "true",
+          "motion": "paused",
+          "spread": "0.4800",
+          "yaw": "-0.6300",
+          "bounds": "[0.8571428571428572,0.5571109515075233]",
+          "width": 330,
+          "height": 334
+        },
+        "maximum_projected_half_extents": [
+          0.7992838252874899,
+          0.7000473473533216
+        ]
+      }
+    ],
+    "captured": "2026-12-02T10:51:30.986Z"
+  },
+  "source_mri_sha256": "9cd5f587a60833ed752824d7c5bcbdca33eeaca2ec68851f9934744848bdae91",
+  "source_prediction_sha256": "10d4776f270050565a2b77433ad6982c0dfa54624b54db12a705d679a3a64b15",
+  "displayed_axial_indices": [
+    85,
+    88,
+    94,
+    100,
+    103
+  ],
+  "fallback_sha256": "a6e2e8f4cf9ddbd4e193046cfc3a3c8a974e90ddbfc9ae5f8fddce9dd1555757",
+  "visual_review": "Five iterations inspected; final default and maximum views inspected at requested desktop widths plus mobile.",
+  "scope": "Hero renderer, controls and presentation assets only. No backend, training, experiment or original source/mask changes."
+}

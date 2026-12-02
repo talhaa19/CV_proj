@@ -33,13 +33,7 @@
   border-bottom: 1px solid #cbdccc;
 }
 .slice-stack-stage:before {
-  content: "";
-  position: absolute;
-  inset: 20% 4% 10%;
-  border: 1px solid #c9dbcb;
-  border-radius: 50%;
-  transform: rotate(-18deg);
-  pointer-events: none;
+  content: none;
 }
 .slice-stack-stage canvas {
   width: 100%;
@@ -84,8 +78,8 @@
 .hero-visual-controls {
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 15px 5px;
+  gap: 18px;
+  padding: 12px 5px;
 }
 .hero-visual-controls label {
   display: flex;
@@ -105,6 +99,9 @@
 .hero-visual-controls button {
   font-size: 11px;
   padding: 7px 10px;
+  background: transparent;
+  border-color: transparent;
+  color: #426f5e;
 }
 .slice-stack-hero figcaption {
   font-size: 10px;

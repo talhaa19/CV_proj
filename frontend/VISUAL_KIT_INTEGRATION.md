@@ -12,7 +12,7 @@ The exporter checks native grid dimensions, affine geometry and binary TC/WT/ET 
 
 ## Rendering
 
-- Hero: actual seven ordered axial MRI textures with genuine prediction overlays, rendered by the supplied native WebGL module. Rotation, zoom keyboard shortcuts, separation and reset work. Exploded spacing is explicitly illustrative; this is not ray casting.
+- Hero: five representative ordered axial MRI textures with genuine prediction overlays, on thin artistic glass planes in the adapted native WebGL module. Bounded rotation, slow idle yaw, entry separation, zoom keyboard shortcuts, separation and reset work. Exploded spacing is explicitly illustrative; this is not ray casting. See `HERO_VISUAL_CORRECTION.md` for the focused rendering correction and Chrome evidence.
 - Fallbacks: genuine exported MRI or a screenshot of the actual renderer; reduced motion avoids allocating the hero WebGL context. Context loss uses fallback and restoration recreates resources.
 - Anatomy: NiiVue parses original local MRI and exported binary region frames. A known original-source hash must match before any overlay is attached. Unknown historical sources require explicit operator identity confirmation. Dimensions and affine must also match. Three linked anatomical planes share a single WebGL2 context, with a genuine CPU-rendered source-slice fallback.
 - Meshes: real backend GLB files retain their coordinates and measured geometry. Camera fitting, orbit/pan/zoom, independent region visibility/opacity, wireframe, fit controls and actual vertex/face counts are provided. Geometry is not smoothed or deformed. Multiple regions share a common native mesh coordinate frame. No unrelated brain mesh is added.
