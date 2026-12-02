@@ -1,29 +1,54 @@
 OncoScope 3D -- GPU Execution Instructions (M2-C)
 ==================================================
 
-WHAT YOU HAVE
-  1. OncoScope3D_Final_GPU_Package.zip   (2,655,936,881 bytes / 2.656 GB)
-     SHA-256: 370607c5001b2cf02212c70ebc8a449297db3e5637c6a6ae8c40b9aa03eb6584
-     (rebuilt once after the first version, to fold in the Step-15 wiring fix
-     below -- same patient selection, same split, just the corrected notebook)
-  2. OncoScope3D_Final_GPU_Training.ipynb
-  3. This file.
+WHAT YOU HAVE (package version v2 -- see docs/handoff/INDEPENDENT_AUDIT_CORRECTIONS.md)
+  1. OncoScope3D_Final_GPU_Package.zip   (2,655,960,483 bytes / 2.656 GB)
+     SHA-256: b74d66f4a27dae66135b6cba3bfeac3ecee69a3bbf13a1a8887137534141620b
+     Version v2 -- supersedes the two prior unversioned/v1-equivalent
+     zips (hashes 370607c5... and c6ab8c20..., from the prior M2-C
+     session) with 15 independent-audit-confirmed correctness fixes
+     folded in: FLAIR-channel, CUDA-noise, checkpoint-export, Step-7
+     verification, equal-epoch-budget + resume correctness, deterministic
+     validation, per-condition aggregation/lesion-metrics/latency,
+     resumable persistence, modality-geometry validation, comparative-
+     mode dual-mask persistence. Same patient selection as before
+     (72 val + 73 test + 123/339 train, unchanged).
+  2. OncoScope3D_Final_GPU_Training.ipynb -- the v2 notebook, standalone.
+  3. OncoScope3D_Correction_Patch_v2.zip   (289,781 bytes / 0.28 MB)
+     SHA-256: 1164e3aa2087890af84d7920f89cd93b64c6d27bf638112da97287e448e0d7a5
+     A small, code-only patch: if you already uploaded an OLDER package
+     zip to Drive and don't want to re-upload 2.656 GB, upload this small
+     file to the SAME Drive location instead -- the notebook's Step 5 now
+     finds and applies it automatically on top of the extracted package,
+     before Step 7 verifies the result is version v2. If you haven't
+     uploaded anything yet, just use the full v2 package above and ignore
+     this file.
+  4. This file.
 
-All three were saved to C:\Users\Administrator\Desktop\ in this session.
+All four were saved to C:\Users\Administrator\Desktop\ in this session.
 NOTE: that Desktop folder did not exist before this session (it was created
 for this purpose) -- this looks like a shared/remote machine, not
 necessarily the physical computer you are reading this on. If you cannot
 find these files on your own desktop, they are on whichever machine this
 Claude Code session actually ran on; retrieve them from there.
 
-WHAT'S INSIDE THE ZIP (verified -- see docs/handoff/SESSION_REPORT_m2c_gpu_package.md
-for the full evidence trail)
+A STALE PACKAGE CANNOT SILENTLY RUN: the notebook's Step 7 reads
+data/manifests/package_version.json from the extracted package and
+refuses to continue (raises, does not warn-and-proceed) if it's missing
+or not exactly "v2" -- so running this notebook against an un-patched
+older package fails loudly at Step 7, not silently with stale results.
+
+WHAT'S INSIDE THE ZIP (verified -- see docs/handoff/INDEPENDENT_AUDIT_CORRECTIONS.md
+and docs/handoff/SESSION_REPORT_m2c_gpu_package.md for the full evidence trail)
   - 72 val + 73 test patients (ALL of each, the complete frozen split) +
     123 of 339 train patients (a seeded, stratified-by-tumor-volume subset,
     chosen to fit the 2-3GB budget -- documented in
     data/manifests/m2c_gpu_package_subset_manifest.json inside the zip).
+  - data/manifests/package_version.json -- the "v2" marker Step 7 checks.
   - The pretrained MONAI SegResNet checkpoint (Apache-2.0,
-    SHA-256 860ccb3f1c21c99d0410ad8a1ac4ef6b8fab60cec0a503b0ba42675741a750ae).
+    SHA-256 860ccb3f1c21c99d0410ad8a1ac4ef6b8fab60cec0a503b0ba42675741a750ae,
+    unchanged by the v2 corrections -- no need to re-verify if you already
+    checked this in a prior session).
   - Complete oncoscope/ source, configs, docs, scripts, the frozen manifests,
     the M2-B robustness results, and this training notebook's own copy.
   - dataset.json (carries the CC-BY-SA 4.0 license for the MSD data).
@@ -32,36 +57,55 @@ STEP-BY-STEP: RUNNING THE NOTEBOOK
   1. Go to https://colab.research.google.com and upload
      OncoScope3D_Final_GPU_Training.ipynb (File > Upload notebook).
   2. Runtime > Change runtime type > T4 GPU > Save.
-  3. Upload OncoScope3D_Final_GPU_Package.zip to your Google Drive, either
-     at "My Drive" (the root) or "My Drive/OncoScope3D/" -- the notebook's
-     Step 3 searches both locations automatically, no path editing needed.
-     This upload is the slow part (2.656 GB over your own connection);
-     everything after is fast once it's on Drive.
+  3. Upload ONE of these to your Google Drive, at "My Drive" (the root) or
+     "My Drive/OncoScope3D/" (the notebook's Step 3 searches both
+     locations automatically, no path editing needed):
+       - Starting fresh: OncoScope3D_Final_GPU_Package.zip (2.656 GB,
+         the slow part -- everything after is fast once it's on Drive), or
+       - Already uploaded an older package zip from a prior session:
+         OncoScope3D_Correction_Patch_v2.zip (0.28 MB) to the SAME
+         location as that older zip -- Step 5 finds and applies it
+         automatically on top, no re-upload of the dataset needed.
   4. Runtime > Run all. The notebook will, in order:
        - confirm a GPU is actually allocated (fails loudly if not)
        - mount your Drive
        - find and verify the zip (integrity + its own recorded hashes)
-       - extract it inside the Colab VM (not onto your Drive)
+       - extract it inside the Colab VM (not onto your Drive), then look
+         for and apply the correction-patch zip on top if one is present
        - install MONAI/nibabel/etc (torch itself is left as Colab's own
          preinstalled CUDA build)
-       - verify the frozen split hash and a sample of file hashes
+       - verify the package version is "v2" (refuses to continue otherwise),
+         the frozen split hash (recomputed, not just string-compared), and
+         every packaged patient's image+label hash (not a sample)
        - verify the checkpoint hash and that it strictly loads
        - profile three patch sizes on this actual GPU and pick one
        - run a short smoke test on one real patient before spending budget
-       - train the control student (Arm B: augmentation, no distillation)
-         and the distilled student (Arm C: same augmentation + distillation),
-         each against an adjustable ~1.25-hour budget (edit
-         GPU_HOURS_BUDGET_B / GPU_HOURS_BUDGET_C in Steps 13/14 if you want
-         a different split of the ~2-3 total hours)
-       - compare Arms A (baseline) / B / C on val patients
+       - profile both arms for ONE real epoch each, pick a SHARED epoch
+         budget sized to the SLOWER arm (persisted to Drive, so a restart
+         doesn't re-profile -- this is an audit-correction fix: training
+         both arms to the same epoch count, not independently-timed
+         budgets, so a B-vs-C comparison isn't confounded by C being
+         slower per epoch), then train the control student (Arm B:
+         augmentation, no distillation) and the distilled student (Arm C:
+         same augmentation + distillation) to that same shared budget
+         (edit GPU_HOURS_BUDGET_TOTAL in Step 13 for a different total,
+         default ~2.5 hours for both arms combined)
+       - compare Arms A (baseline) / B / C on val patients across 5
+         conditions (complete, missing FLAIR, missing T1gd, missing
+         T1gd+T2w, Gaussian noise), with lesion-level metrics and latency,
+         persisted incrementally row-by-row (a disconnect partway through
+         doesn't lose already-computed rows or force redoing them)
        - save checkpoints to your Drive continuously (survives a Colab
          disconnect -- see RECOVERY below)
-       - export real CSV/JSON results and a comparison figure
+       - export real CSV/JSON results and a comparison figure, aggregated
+         per (arm, condition) -- not one blended number across conditions
        - (only if you explicitly set FREEZE_CONFIRMED=True in Step 18,
          AFTER you're done iterating) run the one-time held-out test
-         evaluation
+         evaluation, reusing the same resumable mechanism
        - package everything trained/measured into
-         OncoScope3D_GPU_Results.zip on your Drive
+         OncoScope3D_GPU_Results.zip on your Drive, with checkpoints
+         exported in the plain deployment format scripts/import_gpu_results.py
+         actually expects (not the raw training-checkpoint file)
 
   WHAT THIS NOTEBOOK HAS NOT YET PROVEN (said plainly, not hidden): every
   throughput number, VRAM measurement, and training-convergence outcome in
@@ -70,33 +114,33 @@ STEP-BY-STEP: RUNNING THE NOTEBOOK
   session, which has no GPU. The first real numbers appear only once you
   run this for real.
 
-STEP 15 (COMPARISON) -- NOW FULLY WIRED (fixed after the first delivered version
-of this package left it as a manual integration point; see
-docs/handoff/SESSION_REPORT_m2c_wiring_fix.md for the full record)
+STEP 15 (COMPARISON) -- fully wired and since further corrected
+  (first fixed from a manual-wiring gap in the prior session, see
+  docs/handoff/SESSION_REPORT_m2c_wiring_fix.md; this session's fixes are
+  in docs/handoff/INDEPENDENT_AUDIT_CORRECTIONS.md, findings #4/#8/#9).
   Step 15 defines all three per-arm `model_fn` callables itself, reusing
   `missing_modality_paths`/`load_label` from scripts/run_m2b_robustness_experiments.py
-  (inside the zip) rather than a second, possibly-diverging copy, and routes
-  Arm A/B/C through the identical `run_inference(...)` sliding-window/geometry
-  pipeline (`checkpoint_path=` for Arm A, `model=student_b.model` /
-  `model=student_c.model` for B/C). No manual wiring is needed -- running the
-  notebook top to bottom is sufficient.
-  While closing this, a real bug was found and fixed: `evaluate_arm`'s loop
-  read a hardcoded `val_patient_ids` instead of its own `patient_ids`
-  parameter, which would have made Step 18's held-out TEST evaluation
-  silently re-run on the VAL set instead -- exactly the kind of leakage this
-  project's own frozen-split discipline exists to prevent. Verified fixed:
-  a real CPU dry-run of the corrected Arm-A wiring against the actual
-  checkpoint and BRATS_004 reproduced the exact already-published M2-B
-  numbers (complete: WT Dice 0.9186, missing_FLAIR: WT Dice 0.6417) through
-  the new code path.
+  rather than a second, possibly-diverging copy, and routes Arm A/B/C
+  through the identical `run_inference(...)` sliding-window/geometry
+  pipeline. No manual wiring is needed -- running the notebook top to
+  bottom is sufficient. Now also: evaluates 5 conditions (not 2), via
+  explicit per-condition dispatch; captures real inference latency and
+  lesion-level precision/recall per row; aggregates per (arm, condition)
+  rather than one blended number; and persists every row incrementally
+  (resumable across a disconnect).
 
 RECOVERY IF COLAB DISCONNECTS
   Just re-run the notebook top to bottom (Runtime > Run all) after
   reconnecting. Steps 13/14 check for an existing checkpoint at
   /content/drive/MyDrive/OncoScope3D/m2c_checkpoints/{run_id}_last.pt before
   training and resume from it automatically (epoch, optimizer, scheduler,
-  AMP scaler, and RNG state are all restored) -- it will NOT restart
-  finished training from scratch. If a save was interrupted mid-write, the
+  AMP scaler, CUDA RNG state, training history, and the early-stopping
+  patience counter are all restored -- this session fixed history/patience/
+  CUDA-RNG, which previously silently reset on every resume). A checkpoint
+  saved mid-epoch now correctly REPLAYS that same epoch from its start
+  rather than skipping the rest of it (completed-epoch-recovery semantics;
+  true mid-batch resumption is not implemented). It will NOT restart
+  already-finished training from scratch. If a save was interrupted mid-write, the
   checkpoint file itself is never left corrupted (atomic temp-file-then-
   rename), so the worst case is losing only the steps since the last
   completed save, not the whole run.

@@ -144,24 +144,57 @@ with zipfile.ZipFile(package_zip_path) as zf:
 print(f"Zip integrity OK -- {n_members} members, no corrupt entries.")
 """)
 
-md("## Step 5 -- Extract safely into Colab local storage")
+md("""\
+## Step 5 -- Extract safely into Colab local storage
+Audit-correction (M2-C, item #13): after extracting the main package,
+also looks for `OncoScope3D_Correction_Patch_v2.zip` next to it on Drive
+and, if present, extracts it ON TOP of the same `PROJECT_ROOT` (same
+path-traversal guard as the main extraction) -- this is what lets the
+small code-only patch update an already-uploaded v1 (pre-correction) data
+package without re-uploading the multi-GB dataset. If you uploaded the
+already-corrected v2 data-inclusive package instead, no patch file will
+be found and this cell just notes that and continues; either path ends
+with Step 7 confirming the result is version v2.
+""")
 code("""\
 import zipfile
 
+def _safe_extractall(zip_path, dest_root):
+    with zipfile.ZipFile(zip_path) as zf:
+        for member in zf.namelist():
+            target = (dest_root / member).resolve()
+            if not str(target).startswith(str(dest_root.resolve())):
+                raise RuntimeError(f"Refusing to extract unsafe path from {zip_path}: {member}")
+        zf.extractall(dest_root)
+
 EXTRACT_ROOT = Path('/content/oncoscope3d_extracted')
 EXTRACT_ROOT.mkdir(parents=True, exist_ok=True)
-
-with zipfile.ZipFile(package_zip_path) as zf:
-    for member in zf.namelist():
-        # Path-traversal guard: refuse any member whose resolved path would land outside EXTRACT_ROOT.
-        target = (EXTRACT_ROOT / member).resolve()
-        if not str(target).startswith(str(EXTRACT_ROOT.resolve())):
-            raise RuntimeError(f"Refusing to extract unsafe path: {member}")
-    zf.extractall(EXTRACT_ROOT)
+_safe_extractall(package_zip_path, EXTRACT_ROOT)
 
 PROJECT_ROOT = EXTRACT_ROOT / 'oncoscope3d'
 assert PROJECT_ROOT.exists(), f"expected {PROJECT_ROOT} after extraction"
 print("Extracted to:", PROJECT_ROOT)
+
+PATCH_NAME = 'OncoScope3D_Correction_Patch_v2.zip'
+patch_zip_path = None
+for d in CANDIDATE_DIRS:
+    candidate = d / PATCH_NAME
+    if candidate.exists():
+        patch_zip_path = candidate
+        break
+if patch_zip_path is None:
+    found = list(Path('/content/drive/MyDrive').rglob(PATCH_NAME))
+    patch_zip_path = found[0] if found else None
+
+if patch_zip_path is not None:
+    with zipfile.ZipFile(patch_zip_path) as zf:
+        if zf.testzip() is not None:
+            raise RuntimeError(f"{patch_zip_path} failed its own integrity check")
+    _safe_extractall(patch_zip_path, EXTRACT_ROOT)
+    print(f"Applied correction patch: {patch_zip_path}")
+else:
+    print(f"No {PATCH_NAME} found on Drive -- assuming the uploaded package is already the "
+          "corrected version (Step 7 verifies this either way).")
 
 import sys
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -192,12 +225,39 @@ fixes that and verifies every packaged patient (not a 5-patient sample),
 recomputes the canonical split hash from the split contents instead of
 only comparing a stored string, and fails closed (raises) on the first
 problem rather than warning and continuing.
+
+Also verifies the package version (audit-correction, item #13): this
+notebook requires `EXPECTED_PACKAGE_VERSION` -- if you uploaded the
+original (pre-correction) data-inclusive package and are trying to apply
+just the lightweight correction-patch zip on top of it, extract the
+correction patch into the SAME Drive location as the original package's
+extraction target first (see `OncoScope3D_GPU_Instructions.txt`); running
+this notebook against a stale, unpatched package is refused rather than
+silently producing results against code the audit corrections never
+touched.
 """)
 code("""\
 import json, hashlib
 
 sys.path.insert(0, str(PROJECT_ROOT))
 from oncoscope.data_acquisition.splits import manifest_hash
+
+EXPECTED_PACKAGE_VERSION = 'v2'
+version_path = PROJECT_ROOT / 'data/manifests/package_version.json'
+if not version_path.exists():
+    raise RuntimeError(
+        f"{version_path} not found -- this looks like the original (pre-correction) v1 package "
+        f"with no correction patch applied. This notebook requires package version "
+        f"{EXPECTED_PACKAGE_VERSION!r}. See OncoScope3D_GPU_Instructions.txt for how to apply "
+        "the correction-patch zip."
+    )
+package_version = json.loads(version_path.read_text())
+if package_version['version'] != EXPECTED_PACKAGE_VERSION:
+    raise RuntimeError(
+        f"package version mismatch: found {package_version['version']!r}, this notebook requires "
+        f"{EXPECTED_PACKAGE_VERSION!r}. Re-extract the matching package/correction-patch zip."
+    )
+print(f"Package version verified: {package_version['version']} -- {package_version['description'][:80]}...")
 
 splits = json.loads((PROJECT_ROOT / 'data/manifests/msd_task01_splits.json').read_text())
 EXPECTED_SPLIT_HASH = 'e0a597e6fb715d34ac3a288ebef16f48eb8bcaeaf7158f5f4b3dbcaa7997de7f'

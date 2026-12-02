@@ -1,0 +1,6 @@
+{
+  "version": "v2",
+  "description": "OncoScope3D GPU execution package, version v2 -- includes the M2-C independent-audit corrections (FLAIR channel fix, CUDA noise fix, checkpoint export/import fix, Step-7 verification fix, equal-epoch-budget + resume correctness, deterministic validation, per-condition aggregation/lesion metrics/incremental persistence, modality-geometry validation, comparative-mode dual-mask persistence). See docs/handoff/INDEPENDENT_AUDIT_CORRECTIONS.md for the full record.",
+  "supersedes": "v1 (unversioned, first delivered M2-C package -- the one with the Step 15 manual-wiring gap and the bugs this version fixes)",
+  "notebook_requires_package_version": "v2"
+}
