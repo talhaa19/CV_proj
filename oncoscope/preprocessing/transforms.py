@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 from monai.transforms import (
+    CenterSpatialCropd,
     Compose,
     EnsureChannelFirstd,
     NormalizeIntensityd,
@@ -128,6 +129,37 @@ def build_distillation_training_transforms(patch_size: int = 96, spacing: tuple 
             NormalizeIntensityd(keys="image", nonzero=True, channel_wise=True),
             ConvertMSDBrainLabeld(keys=("label",)),
             tumor_aware_patch_sampling(roi_size=(patch_size, patch_size, patch_size)),
+        ]
+    )
+
+
+def build_deterministic_validation_transforms(patch_size: int = 96, spacing: tuple = (1.0, 1.0, 1.0)) -> Compose:
+    """Audit-correction (M2-C, confirmed finding #7): a deterministic
+    sibling of build_distillation_training_transforms for validation-
+    during-training. Identical pipeline up through label conversion, but
+    ends in CenterSpatialCropd (always the same fixed region) instead of
+    tumor_aware_patch_sampling's RandCropByPosNegLabeld (a fresh random
+    crop on every call) -- the previous validation loader reused the
+    training transform directly, so a student's reported per-epoch Dice
+    was partly measuring "did this epoch's random crop happen to be easy,"
+    not a stable, comparable signal across epochs or between the control
+    and distilled arms. Not a substitute for the full sliding-window
+    evaluation in scripts/run_m2b_robustness_experiments.py-style notebook
+    cells (Step 15) -- this exists specifically for fast, deterministic,
+    per-epoch checkpoint selection during training."""
+    from monai.transforms import LoadImaged
+
+    return Compose(
+        [
+            LoadImaged(keys=["image", "label"]),
+            EnsureChannelFirstd(keys=["image"], channel_dim=-1),
+            EnsureChannelFirstd(keys=["label"], channel_dim="no_channel"),
+            ReorderChannelsd(MSD_BRAIN_MODALITY_ORDER, MONAI_BUNDLE_MODALITY_ORDER, key="image"),
+            Orientationd(keys=["image", "label"], axcodes="RAS"),
+            Spacingd(keys=["image", "label"], pixdim=spacing, mode=("bilinear", "nearest")),
+            NormalizeIntensityd(keys="image", nonzero=True, channel_wise=True),
+            ConvertMSDBrainLabeld(keys=("label",)),
+            CenterSpatialCropd(keys=["image", "label"], roi_size=(patch_size, patch_size, patch_size)),
         ]
     )
 

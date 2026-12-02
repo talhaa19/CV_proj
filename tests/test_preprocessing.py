@@ -16,6 +16,7 @@ from oncoscope.preprocessing.transforms import (
     MSD_BRAIN_MODALITY_ORDER,
     ConvertMSDBrainLabeld,
     ReorderChannelsd,
+    build_deterministic_validation_transforms,
     build_distillation_training_transforms,
     convert_msd_brain_label_to_tc_wt_et,
     reorder_channels,
@@ -121,3 +122,29 @@ def test_training_pipeline_prefix_reorders_channels_before_patch_sampling():
     for bundle_i, modality in enumerate(MONAI_BUNDLE_MODALITY_ORDER):
         msd_i = MSD_BRAIN_MODALITY_ORDER.index(modality)
         assert np.allclose(pipeline_image[bundle_i], raw[..., msd_i]), f"channel {bundle_i} ({modality}) does not match raw MSD channel {msd_i}"
+
+
+@_requires_real_data
+def test_deterministic_validation_transform_is_actually_deterministic_unlike_training_crop():
+    """Audit-correction (M2-C, confirmed finding #7): the previous
+    validation-during-training loader reused build_distillation_training_
+    transforms directly, whose RandCropByPosNegLabeld crop is a fresh
+    random draw every call -- per-epoch validation Dice partly reflected
+    "did this epoch's random crop happen to be easy," not a stable signal.
+    build_deterministic_validation_transforms must return the exact same
+    crop on repeated calls against the same file; the training transform,
+    by contrast, is expected to vary."""
+    det = build_deterministic_validation_transforms(patch_size=32)
+    files = {"image": str(_REAL_PATIENT_IMAGE), "label": str(_REAL_PATIENT_LABEL)}
+    out1 = det(dict(files))
+    out2 = det(dict(files))
+    assert np.allclose(np.asarray(out1["image"]), np.asarray(out2["image"])), "deterministic validation transform produced two different crops"
+    assert out1["image"].shape == (4, 32, 32, 32)
+
+    rand = build_distillation_training_transforms(patch_size=32)
+    rand_out1 = rand(dict(files))[0]  # RandCropByPosNegLabeld returns a list even with num_samples=1
+    rand_out2 = rand(dict(files))[0]
+    assert not np.allclose(np.asarray(rand_out1["image"]), np.asarray(rand_out2["image"])), (
+        "sanity check failed: the training transform's random crop returned the same patch twice "
+        "in a row, which would make this an invalid baseline for the determinism claim above"
+    )

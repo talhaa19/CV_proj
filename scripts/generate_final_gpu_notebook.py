@@ -181,41 +181,82 @@ print("MONAI:", monai.__version__)
 print("Torch:", torch.__version__, "| CUDA build:", torch.version.cuda)
 """)
 
-md("## Step 7 -- Validate the packaged dataset and manifests against their recorded hashes")
+md("""\
+## Step 7 -- Validate the packaged dataset and manifests against their recorded hashes
+Audit-correction (M2-C, confirmed finding #4): the previous version's
+membership test compared a patient-id *string* against a list of manifest
+*dicts* (`entry['patient_id'] not in sample` where `sample` was a list of
+dicts) -- always true, so the hash-check body never executed for any
+patient while the cell still printed a false "all matched." This version
+fixes that and verifies every packaged patient (not a 5-patient sample),
+recomputes the canonical split hash from the split contents instead of
+only comparing a stored string, and fails closed (raises) on the first
+problem rather than warning and continuing.
+""")
 code("""\
 import json, hashlib
 
+sys.path.insert(0, str(PROJECT_ROOT))
+from oncoscope.data_acquisition.splits import manifest_hash
+
 splits = json.loads((PROJECT_ROOT / 'data/manifests/msd_task01_splits.json').read_text())
 EXPECTED_SPLIT_HASH = 'e0a597e6fb715d34ac3a288ebef16f48eb8bcaeaf7158f5f4b3dbcaa7997de7f'
-assert splits['hash'] == EXPECTED_SPLIT_HASH, "frozen split hash mismatch -- do not proceed"
-print("Frozen split hash verified:", splits['hash'])
-print("Full split sizes -- train:", len(splits['split']['train']), "val:", len(splits['split']['val']), "test:", len(splits['split']['test']))
+recomputed_split_hash = manifest_hash(splits['split'])
+assert recomputed_split_hash == EXPECTED_SPLIT_HASH, (
+    f"recomputed split hash {recomputed_split_hash} != expected {EXPECTED_SPLIT_HASH} -- "
+    "the split file's actual train/val/test contents no longer match what was frozen, "
+    "not just its stored 'hash' field. Do not proceed."
+)
+assert splits['hash'] == EXPECTED_SPLIT_HASH, "frozen split file's own stored hash field mismatch -- do not proceed"
+print("Frozen split hash VERIFIED by recomputation (not just string comparison):", recomputed_split_hash)
+full_train, full_val, full_test = splits['split']['train'], splits['split']['val'], splits['split']['test']
+print("Full split sizes -- train:", len(full_train), "val:", len(full_val), "test:", len(full_test))
 
 subset = json.loads((PROJECT_ROOT / 'data/manifests/m2c_gpu_package_subset_manifest.json').read_text())
-assert subset['parent_split_hash'] == EXPECTED_SPLIT_HASH
-print("Package contains: val=%d (full), test=%d (full), train_included=%d (of %d full train)" % (
-    len(subset['val']), len(subset['test']), len(subset['train_included']),
-    len(splits['split']['train']),
-))
+assert subset['parent_split_hash'] == EXPECTED_SPLIT_HASH, "subset manifest's parent_split_hash does not match the frozen split"
+SUBSET_MANIFEST_SHA256 = hashlib.sha256(json.dumps(subset, sort_keys=True).encode()).hexdigest()
+print("Subset manifest content hash (for experiment provenance):", SUBSET_MANIFEST_SHA256)
 
 def sha256_of(path):
+    if not path.exists():
+        raise FileNotFoundError(f"expected packaged file is missing: {path}")
     h = hashlib.sha256()
     with open(path, 'rb') as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
 
-# Spot-check a handful of val-patient files against their recorded hashes -- not all 484,
-# that would mean re-hashing the whole dataset on every run; a handful catches a bad extraction.
-import random as _random
-sample = _random.Random(0).sample(subset['val'], min(5, len(subset['val'])))
-for entry in subset['val']:
-    if entry['patient_id'] not in sample:
-        continue
-    image_path = PROJECT_ROOT / 'data/raw/msd_task01/Task01_BrainTumour/imagesTr' / f"{entry['patient_id']}.nii.gz"
-    actual = sha256_of(image_path)
-    assert actual == entry['sha256_image'], f"hash mismatch for {entry['patient_id']}: {actual} != {entry['sha256_image']}"
-print(f"Spot-checked {len(sample)} val-patient image hashes against the subset manifest -- all matched.")
+IMAGES_DIR = PROJECT_ROOT / 'data/raw/msd_task01/Task01_BrainTumour/imagesTr'
+LABELS_DIR = PROJECT_ROOT / 'data/raw/msd_task01/Task01_BrainTumour/labelsTr'
+
+expected_counts = {'val': 72, 'test': 73, 'train_included': len(subset['train_included'])}
+seen_ids_by_split = {}
+all_ids_seen = []
+for split_name, full_split_ids in (('val', full_val), ('test', full_test), ('train_included', full_train)):
+    entries = subset[split_name]
+    assert len(entries) == expected_counts[split_name], (
+        f"{split_name}: expected {expected_counts[split_name]} patients, subset manifest has {len(entries)}"
+    )
+    ids_this_split = [e['patient_id'] for e in entries]
+    assert len(ids_this_split) == len(set(ids_this_split)), f"{split_name}: duplicate patient_id within this split's own list"
+    full_split_id_set = set(full_split_ids)
+    for pid in ids_this_split:
+        assert pid in full_split_id_set, f"{split_name}: {pid} is not actually in the frozen split's own {split_name} list"
+    seen_ids_by_split[split_name] = set(ids_this_split)
+    all_ids_seen.extend(ids_this_split)
+
+    for entry in entries:
+        pid = entry['patient_id']
+        image_path = IMAGES_DIR / f'{pid}.nii.gz'
+        label_path = LABELS_DIR / f'{pid}.nii.gz'
+        actual_image_hash = sha256_of(image_path)
+        actual_label_hash = sha256_of(label_path)
+        assert actual_image_hash == entry['sha256_image'], f"{pid}: image hash mismatch ({actual_image_hash} != {entry['sha256_image']})"
+        assert actual_label_hash == entry['sha256_label'], f"{pid}: label hash mismatch ({actual_label_hash} != {entry['sha256_label']})"
+    print(f"{split_name}: verified {len(entries)}/{len(entries)} image+label hash pairs, all present and matching.")
+
+assert len(all_ids_seen) == len(set(all_ids_seen)), "a patient_id appears in more than one split -- val/test/train leakage in the packaged subset"
+print(f"Verified {len(all_ids_seen)} unique patients across val/test/train_included, zero cross-split leakage, zero duplicates, zero missing files.")
 """)
 
 md("## Step 8 -- Verify the model checkpoint hash and strict-load compatibility")
@@ -336,16 +377,38 @@ print("Pipeline smoke test passed on real GPU data -- safe to proceed to real tr
 """)
 
 md("""\
-## Step 13 -- Train the control student (Arm B: augmentation, no distillation)
-`GPU_HOURS_BUDGET_B` is an adjustable initial target (directive: ~2-3
-combined GPU-hours for B+C), not a convergence guarantee. The loop below
-is time-budgeted (stops after the wall-clock budget, not after a fixed
-epoch count you'd have to guess), and resumable: re-running this cell
-after a Colab disconnect picks up from `CHECKPOINT_OUT_DIR` automatically.
+## Step 13 -- Profile both arms for a shared, fair epoch budget, then train Arm B (control)
+Audit-correction (M2-C, confirmed finding #5): training Arms B and C to
+*independently* computed epoch budgets confounds the comparison -- Arm C
+(extra teacher forward pass + distillation loss) is slower per epoch than
+Arm B, so an independently-timed budget would let B complete more
+optimizer updates than C in the same wall-clock time. A B-vs-C difference
+could then reflect "C got fewer updates," not "distillation helped or
+hurt." This profiles ONE real epoch for EACH arm up front, takes the
+SLOWER arm's per-epoch time, and gives BOTH arms that same epoch count --
+the only intended difference stays the loss term, never the compute
+budget.
+
+Audit-correction (M2-C, confirmed finding #6, notebook half): the shared
+budget is computed once and persisted to Drive (`SHARED_BUDGET_PATH`)
+specifically so a Colab disconnect + notebook restart does not silently
+re-profile and pick a different number the second time. The previous
+per-arm version re-ran its own 1-epoch "probe" on every restart; if the
+run had already finished all its epochs, that probe did nothing (`range`
+was empty), so the measured "one epoch" time was near-zero and the
+resulting epoch-count division blew up to a nonsense value.
+
+Validation during training now uses `build_deterministic_validation_transforms`
+(audit-correction, confirmed finding #7) instead of the training
+transform's random tumor-aware crop, so per-epoch Dice is a stable,
+comparable signal across epochs and between arms rather than partly
+reflecting "did this epoch's random crop happen to be easy."
 """)
 code("""\
-GPU_HOURS_BUDGET_B = 1.25  # hours; adjustable -- see markdown above
+GPU_HOURS_BUDGET_TOTAL = 2.5  # hours, for BOTH arms combined; adjustable -- see notebook header
 RUN_ID_B = 'arm_b_control_student'
+RUN_ID_C = 'arm_c_distilled_student'
+SHARED_BUDGET_PATH = CHECKPOINT_OUT_DIR / 'shared_epoch_budget.json'
 
 train_patient_ids = [e['patient_id'] for e in subset['train_included']]
 val_patient_ids = [e['patient_id'] for e in subset['val']]
@@ -356,80 +419,86 @@ def files_for(patient_ids):
         'label': str(PROJECT_ROOT / 'data/raw/msd_task01/Task01_BrainTumour/labelsTr' / f'{pid}.nii.gz'),
     } for pid in patient_ids]
 
-train_ds_b = Dataset(files_for(train_patient_ids), transform=build_distillation_training_transforms(patch_size=PATCH_SIZE))
-val_ds_b = Dataset(files_for(val_patient_ids), transform=build_distillation_training_transforms(patch_size=PATCH_SIZE))
-train_loader_b = DataLoader(train_ds_b, batch_size=1, shuffle=True, num_workers=2)
-val_loader_b = DataLoader(val_ds_b, batch_size=1, num_workers=2)
+def build_loaders():
+    train_ds = Dataset(files_for(train_patient_ids), transform=build_distillation_training_transforms(patch_size=PATCH_SIZE))
+    val_ds = Dataset(files_for(val_patient_ids), transform=build_deterministic_validation_transforms(patch_size=PATCH_SIZE))
+    return DataLoader(train_ds, batch_size=1, shuffle=True, num_workers=2), DataLoader(val_ds, batch_size=1, num_workers=2)
 
-teacher_b, student_b = build_teacher_student_pair(student_init_state_dict=torch.load(CHECKPOINT_PATH, map_location='cpu', weights_only=True))
-teacher_b.model.load_state_dict(torch.load(CHECKPOINT_PATH, map_location='cpu', weights_only=True), strict=True)
-for p in teacher_b.parameters():
-    p.requires_grad_(False)
+def build_arm(use_distillation):
+    teacher, student = build_teacher_student_pair(student_init_state_dict=torch.load(CHECKPOINT_PATH, map_location='cpu', weights_only=True))
+    teacher.model.load_state_dict(torch.load(CHECKPOINT_PATH, map_location='cpu', weights_only=True), strict=True)
+    for p in teacher.parameters():
+        p.requires_grad_(False)
+    config = DistillationTrainingConfig(
+        epochs=1, use_distillation=use_distillation, amp=True, seed=123,
+        checkpoint_dir=CHECKPOINT_OUT_DIR, checkpoint_every_n_steps=50, max_smoke_epochs=0,
+    )
+    return teacher.cuda(), student.cuda(), config
 
-# Time-budgeted epoch count: measure one epoch's wall-clock on this GPU, then derive how many
-# epochs fit the budget, rather than guessing a fixed number up front.
-config_b = DistillationTrainingConfig(
-    epochs=1, use_distillation=False, amp=True, seed=123,
-    checkpoint_dir=CHECKPOINT_OUT_DIR, checkpoint_every_n_steps=50,
-    max_smoke_epochs=0,  # this IS the real run -- see allow_full_run below
-)
+if SHARED_BUDGET_PATH.exists():
+    SHARED_EPOCH_BUDGET = json.loads(SHARED_BUDGET_PATH.read_text())['shared_epoch_budget']
+    print(f"Reusing already-computed shared epoch budget from a prior run (no re-profiling): {SHARED_EPOCH_BUDGET} epochs.")
+else:
+    train_loader_b, val_loader_b = build_loaders()
+    teacher_b, student_b, config_b = build_arm(use_distillation=False)
+    probe_start = time.time()
+    run_distillation_training(teacher_b, student_b, train_loader_b, val_loader_b, config_b, run_id=RUN_ID_B,
+                               manifest_sha256=SUBSET_MANIFEST_SHA256, allow_full_run=True)
+    seconds_per_epoch_b = time.time() - probe_start
+    del teacher_b, student_b
+    torch.cuda.empty_cache()
+
+    train_loader_c, val_loader_c = build_loaders()
+    teacher_c, student_c, config_c = build_arm(use_distillation=True)
+    probe_start = time.time()
+    run_distillation_training(teacher_c, student_c, train_loader_c, val_loader_c, config_c, run_id=RUN_ID_C,
+                               manifest_sha256=SUBSET_MANIFEST_SHA256, allow_full_run=True)
+    seconds_per_epoch_c = time.time() - probe_start
+    del teacher_c, student_c
+    torch.cuda.empty_cache()
+
+    slower_seconds_per_epoch = max(seconds_per_epoch_b, seconds_per_epoch_c)
+    remaining_budget_seconds = max(0.0, GPU_HOURS_BUDGET_TOTAL * 3600 - seconds_per_epoch_b - seconds_per_epoch_c)
+    additional_epochs = int(remaining_budget_seconds / (2 * slower_seconds_per_epoch)) if slower_seconds_per_epoch > 0 else 0
+    SHARED_EPOCH_BUDGET = 1 + additional_epochs  # the 1 profiling epoch above already ran for both arms
+    SHARED_BUDGET_PATH.write_text(json.dumps({
+        'shared_epoch_budget': SHARED_EPOCH_BUDGET,
+        'seconds_per_epoch_b': seconds_per_epoch_b, 'seconds_per_epoch_c': seconds_per_epoch_c,
+    }, indent=2))
+    print(f"Arm B: {seconds_per_epoch_b/60:.1f} min/epoch | Arm C: {seconds_per_epoch_c/60:.1f} min/epoch "
+          f"-> shared budget: {SHARED_EPOCH_BUDGET} epochs for BOTH arms (sized to fit the slower one).")
+
+print(f"Training both arms for exactly {SHARED_EPOCH_BUDGET} epochs each -- the only intended difference is use_distillation.")
+
 resume_path_b = CHECKPOINT_OUT_DIR / f'{RUN_ID_B}_last.pt'
-probe_start = time.time()
+train_loader_b, val_loader_b = build_loaders()
+teacher_b, student_b, config_b = build_arm(use_distillation=False)
+config_b.epochs = SHARED_EPOCH_BUDGET
 result_b = run_distillation_training(
     teacher_b, student_b, train_loader_b, val_loader_b, config_b, run_id=RUN_ID_B,
-    manifest_sha256=subset['parent_split_hash'], allow_full_run=True,
+    manifest_sha256=SUBSET_MANIFEST_SHA256, allow_full_run=True,
     resume_from=resume_path_b if resume_path_b.exists() else None,
 )
-one_epoch_seconds = time.time() - probe_start
-remaining_epochs = max(0, int((GPU_HOURS_BUDGET_B * 3600 - one_epoch_seconds) / max(one_epoch_seconds, 1)))
-print(f"First epoch took {one_epoch_seconds/60:.1f} min; running {remaining_epochs} more epoch(s) within budget.")
-
-if remaining_epochs > 0:
-    config_b.epochs = 1 + remaining_epochs
-    result_b = run_distillation_training(
-        teacher_b, student_b, train_loader_b, val_loader_b, config_b, run_id=RUN_ID_B,
-        manifest_sha256=subset['parent_split_hash'], allow_full_run=True, resume_from=resume_path_b,
-    )
 print('Arm B history:', result_b['history'])
+print('Arm B stopped early for patience:', result_b['stopped_early_for_patience'])
 """)
 
-md("## Step 14 -- Train the feature-distilled student (Arm C: same augmentation, plus distillation)")
+md("## Step 14 -- Train the feature-distilled student (Arm C) for the same shared epoch budget")
 code("""\
-GPU_HOURS_BUDGET_C = 1.25
-RUN_ID_C = 'arm_c_distilled_student'
+if 'SHARED_EPOCH_BUDGET' not in dir():
+    SHARED_EPOCH_BUDGET = json.loads(SHARED_BUDGET_PATH.read_text())['shared_epoch_budget']
 
-train_ds_c = Dataset(files_for(train_patient_ids), transform=build_distillation_training_transforms(patch_size=PATCH_SIZE))
-val_ds_c = Dataset(files_for(val_patient_ids), transform=build_distillation_training_transforms(patch_size=PATCH_SIZE))
-train_loader_c = DataLoader(train_ds_c, batch_size=1, shuffle=True, num_workers=2)
-val_loader_c = DataLoader(val_ds_c, batch_size=1, num_workers=2)
-
-teacher_c, student_c = build_teacher_student_pair(student_init_state_dict=torch.load(CHECKPOINT_PATH, map_location='cpu', weights_only=True))
-teacher_c.model.load_state_dict(torch.load(CHECKPOINT_PATH, map_location='cpu', weights_only=True), strict=True)
-for p in teacher_c.parameters():
-    p.requires_grad_(False)
-
-config_c = DistillationTrainingConfig(
-    epochs=1, use_distillation=True, amp=True, seed=123,  # same seed as Arm B -- the only intended difference is use_distillation
-    checkpoint_dir=CHECKPOINT_OUT_DIR, checkpoint_every_n_steps=50, max_smoke_epochs=0,
-)
 resume_path_c = CHECKPOINT_OUT_DIR / f'{RUN_ID_C}_last.pt'
-probe_start = time.time()
+train_loader_c, val_loader_c = build_loaders()
+teacher_c, student_c, config_c = build_arm(use_distillation=True)
+config_c.epochs = SHARED_EPOCH_BUDGET
 result_c = run_distillation_training(
     teacher_c, student_c, train_loader_c, val_loader_c, config_c, run_id=RUN_ID_C,
-    manifest_sha256=subset['parent_split_hash'], allow_full_run=True,
+    manifest_sha256=SUBSET_MANIFEST_SHA256, allow_full_run=True,
     resume_from=resume_path_c if resume_path_c.exists() else None,
 )
-one_epoch_seconds = time.time() - probe_start
-remaining_epochs = max(0, int((GPU_HOURS_BUDGET_C * 3600 - one_epoch_seconds) / max(one_epoch_seconds, 1)))
-print(f"First epoch took {one_epoch_seconds/60:.1f} min; running {remaining_epochs} more epoch(s) within budget.")
-
-if remaining_epochs > 0:
-    config_c.epochs = 1 + remaining_epochs
-    result_c = run_distillation_training(
-        teacher_c, student_c, train_loader_c, val_loader_c, config_c, run_id=RUN_ID_C,
-        manifest_sha256=subset['parent_split_hash'], allow_full_run=True, resume_from=resume_path_c,
-    )
 print('Arm C history:', result_c['history'])
+print('Arm C stopped early for patience:', result_c['stopped_early_for_patience'])
 """)
 
 md("""\
@@ -438,53 +507,104 @@ Reuses `oncoscope.evaluation.metrics.per_region_voxel_metrics` -- the same
 function that produced the already-verified M2-B robustness CSV -- so
 these numbers are computed exactly the same way as the baseline findings
 they are being compared against.
+
+Audit-correction (M2-C, confirmed finding #8): explicit per-condition
+dispatch (`_corrupted_inference_inputs`) replaces inferring every
+non-'complete' condition as a missing-modality name -- `gaussian_noise`,
+`bias_field`, and `reduced_resolution` route through the real M2-B
+corruption functions, not a modality-dropout call. `CONDITIONS` now covers
+the directive's minimum list (complete, missing FLAIR, missing T1gd, a
+multi-modality-loss condition, Gaussian noise); `bias_field`/
+`reduced_resolution` are available via the same dispatch if the runtime
+budget allows adding them. Each row also now records lesion-level
+precision/recall (`per_region_lesion_metrics`) and real inference latency,
+both previously missing from this cell.
+
+Audit-correction (confirmed finding #9): every row is appended to
+`gpu_results_val_rows.jsonl` immediately, keyed by (model_hash, patient,
+condition, split, config) -- a Colab disconnect partway through this cell
+does not lose already-computed rows or force recomputing them on restart.
 """)
 code("""\
-from scripts.run_m2b_robustness_experiments import missing_modality_paths, load_label
-from oncoscope.evaluation.metrics import per_region_voxel_metrics
+from scripts.run_m2b_robustness_experiments import (
+    corrupt_bias_field, corrupt_gaussian_noise, corrupt_reduced_resolution, load_label, missing_modality_paths,
+)
+from oncoscope.evaluation.metrics import per_region_lesion_metrics, per_region_voxel_metrics
 from oncoscope.evaluation.tumor_analytics import spacing_from_affine
 from oncoscope.inference.predict import run_inference
 
-CONDITIONS = ['complete', 'missing_FLAIR']  # extend with the other M2-B conditions (noise/bias_field/etc.) if budget allows
+CONDITIONS = ['complete', 'missing_FLAIR', 'missing_T1gd', 'missing_T1gd_T2w', 'gaussian_noise']
 IMAGES_DIR = PROJECT_ROOT / 'data/raw/msd_task01/Task01_BrainTumour/imagesTr'
 VAL_CORRUPT_DIR = RESULTS_OUT_DIR / 'val_corrupted_inputs'
 VAL_CORRUPT_DIR.mkdir(parents=True, exist_ok=True)
 
-def evaluate_arm(model_fn, patient_ids, label):
-    rows = []
-    for pid in patient_ids:
-        # model_fn(pid, condition) -> (binary_masks: np.ndarray[3,...], gt_multichannel: np.ndarray[3,...], voxel_volume_mm3: float)
-        for condition in CONDITIONS:
-            binary_masks, gt, voxel_vol = model_fn(pid, condition)
-            row = {'patient': pid, 'condition': condition, 'arm': label}
-            row.update(per_region_voxel_metrics(binary_masks, gt, voxel_vol))
-            rows.append(row)
-    return rows
+MODEL_HASH_BY_ARM = {'baseline': EXPECTED_CHECKPOINT_SHA256, 'control_student': f'run:{RUN_ID_B}', 'distilled_student': f'run:{RUN_ID_C}'}
+STEP15_JSONL_PATH = RESULTS_OUT_DIR / 'gpu_results_val_rows.jsonl'
+STEP15_CONFIG_KEY = {'patch_size': PATCH_SIZE, 'subset_manifest_sha256': SUBSET_MANIFEST_SHA256}
+
+def _load_already_computed_rows(path):
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+def _row_key(row):
+    return (row['model_hash'], row['patient'], row['condition'], row['split'], json.dumps(row['config_key'], sort_keys=True))
+
+_existing_rows = _load_already_computed_rows(STEP15_JSONL_PATH)
+_existing_keys = {_row_key(r) for r in _existing_rows}
+print(f"Resuming Step 15/18 evaluation: {len(_existing_rows)} rows already computed and persisted, will skip those.")
+
+def _corrupted_inference_inputs(image_path, condition):
+    if condition == 'complete':
+        return {'modality_paths': missing_modality_paths(image_path, [], VAL_CORRUPT_DIR)}
+    if condition.startswith('missing_'):
+        return {'modality_paths': missing_modality_paths(image_path, condition[len('missing_'):].split('_'), VAL_CORRUPT_DIR)}
+    if condition == 'gaussian_noise':
+        return {'image_path': corrupt_gaussian_noise(image_path, VAL_CORRUPT_DIR)}
+    if condition == 'bias_field':
+        return {'image_path': corrupt_bias_field(image_path, VAL_CORRUPT_DIR)}
+    if condition == 'reduced_resolution':
+        return {'image_path': corrupt_reduced_resolution(image_path, VAL_CORRUPT_DIR)}
+    raise ValueError(f"unknown condition: {condition!r}")
 
 def _make_model_fn(checkpoint_path=None, model=None):
     # Exactly one of checkpoint_path (Arm A: the frozen pretrained baseline) or model (Arm B/C:
     # a trained student's own `.model`) is given -- run_inference enforces exactly-one-of and
     # routes both through the identical sliding-window/geometry-restoration pipeline, so Arms
-    # A/B/C are evaluated with no second, possibly-diverging inference path (see
-    # oncoscope/inference/predict.py's `model=` parameter, added specifically for this).
+    # A/B/C are evaluated with no second, possibly-diverging inference path.
     def model_fn(patient_id, condition):
         image_path = IMAGES_DIR / f'{patient_id}.nii.gz'
-        drop = [] if condition == 'complete' else [condition.removeprefix('missing_')]
-        modality_paths = missing_modality_paths(image_path, drop, VAL_CORRUPT_DIR)
-        result = run_inference(modality_paths=modality_paths, checkpoint_path=checkpoint_path, model=model)
+        result = run_inference(checkpoint_path=checkpoint_path, model=model, **_corrupted_inference_inputs(image_path, condition))
         gt = load_label(patient_id)
         sx, sy, sz = spacing_from_affine(result.affine)
-        return result.binary_masks, gt, float(sx * sy * sz)
+        return result.binary_masks, gt, float(sx * sy * sz), result.latency_seconds
     return model_fn
+
+def evaluate_arm(model_fn, patient_ids, label, model_hash, split):
+    with open(STEP15_JSONL_PATH, 'a') as jsonl_file:
+        for pid in patient_ids:
+            for condition in CONDITIONS:
+                probe_row = {'model_hash': model_hash, 'patient': pid, 'condition': condition, 'split': split, 'config_key': STEP15_CONFIG_KEY}
+                if _row_key(probe_row) in _existing_keys:
+                    continue
+                binary_masks, gt, voxel_vol, latency_seconds = model_fn(pid, condition)
+                row = {**probe_row, 'arm': label, 'latency_seconds': latency_seconds}
+                row.update(per_region_voxel_metrics(binary_masks, gt, voxel_vol))
+                row.update(per_region_lesion_metrics(binary_masks, gt, voxel_vol))
+                jsonl_file.write(json.dumps(row, default=str) + chr(10))
+                jsonl_file.flush()
+                _existing_keys.add(_row_key(row))
+                _existing_rows.append(row)
+    return [r for r in _existing_rows if r['arm'] == label and r['split'] == split]
 
 arm_a_model_fn = _make_model_fn(checkpoint_path=CHECKPOINT_PATH)
 arm_b_model_fn = _make_model_fn(model=student_b.model)
 arm_c_model_fn = _make_model_fn(model=student_c.model)
 
-rows_a = evaluate_arm(arm_a_model_fn, val_patient_ids, 'baseline')
-rows_b = evaluate_arm(arm_b_model_fn, val_patient_ids, 'control_student')
-rows_c = evaluate_arm(arm_c_model_fn, val_patient_ids, 'distilled_student')
-print(f"Arm A: {len(rows_a)} rows | Arm B: {len(rows_b)} rows | Arm C: {len(rows_c)} rows")
+rows_a = evaluate_arm(arm_a_model_fn, val_patient_ids, 'baseline', MODEL_HASH_BY_ARM['baseline'], 'val')
+rows_b = evaluate_arm(arm_b_model_fn, val_patient_ids, 'control_student', MODEL_HASH_BY_ARM['control_student'], 'val')
+rows_c = evaluate_arm(arm_c_model_fn, val_patient_ids, 'distilled_student', MODEL_HASH_BY_ARM['distilled_student'], 'val')
+print(f"Arm A: {len(rows_a)} rows | Arm B: {len(rows_b)} rows | Arm C: {len(rows_c)} rows (persisted to {STEP15_JSONL_PATH})")
 """)
 
 md("## Step 16 -- Confirm resumable checkpoints are saved to Drive")
@@ -497,42 +617,61 @@ for run_id in (RUN_ID_B, RUN_ID_C):
 print('All checkpoints are on Drive at', CHECKPOINT_OUT_DIR, '-- surviving this runtime ending.')
 """)
 
-md("## Step 17 -- Export benchmark results (per-patient CSV + aggregate JSON + pairwise comparisons)")
+md("""\
+## Step 17 -- Export benchmark results (per-patient CSV + aggregate JSON + pairwise comparisons)
+Audit-correction (M2-C, confirmed finding #8): aggregation is now keyed by
+(arm, condition), not just arm -- the previous version pooled every
+condition into one blended-average number per arm, which is also why
+Step 19's plot used to show the identical number for every condition.
+Pairwise comparisons are now computed separately PER CONDITION, each over
+exactly one value per val patient, so patients (not patient x condition
+pairs pooled across conditions) are the bootstrap's independent sampling
+unit.
+""")
 code("""\
 import csv
 from oncoscope.evaluation.metrics import aggregate_metric_rows, paired_bootstrap_ci
 
-all_rows = rows_a + rows_b + rows_c  # from Step 15
+all_rows = rows_a + rows_b + rows_c  # from Step 15, val split only
 csv_path = RESULTS_OUT_DIR / 'gpu_results_per_patient.csv'
 if all_rows:
     with open(csv_path, 'w', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=sorted(all_rows[0].keys()))
+        writer = csv.DictWriter(f, fieldnames=sorted(set().union(*(r.keys() for r in all_rows))))
         writer.writeheader()
         writer.writerows(all_rows)
     print('Wrote', csv_path)
 
-metric_keys = [k for k in (all_rows[0].keys() if all_rows else []) if k not in ('patient', 'condition', 'arm')]
-aggregate = {arm: aggregate_metric_rows([r for r in all_rows if r['arm'] == arm], numeric_keys=metric_keys)
-             for arm in ('baseline', 'control_student', 'distilled_student')}
+metric_keys = sorted({k for r in all_rows for k in r.keys()} - {'patient', 'condition', 'arm', 'split', 'model_hash', 'config_key'})
+ARMS = ('baseline', 'control_student', 'distilled_student')
+aggregate = {
+    (arm, condition): aggregate_metric_rows([r for r in all_rows if r['arm'] == arm and r['condition'] == condition], numeric_keys=metric_keys)
+    for arm in ARMS for condition in CONDITIONS
+}
 
-def paired_by_patient_condition(arm_x, arm_y, key):
-    by_pc_x = {(r['patient'], r['condition']): r[key] for r in all_rows if r['arm'] == arm_x}
-    by_pc_y = {(r['patient'], r['condition']): r[key] for r in all_rows if r['arm'] == arm_y}
-    common = sorted(set(by_pc_x) & set(by_pc_y))
-    return [by_pc_x[k] for k in common], [by_pc_y[k] for k in common]
+def paired_by_patient(arm_x, arm_y, condition, key):
+    by_patient_x = {r['patient']: r[key] for r in all_rows if r['arm'] == arm_x and r['condition'] == condition}
+    by_patient_y = {r['patient']: r[key] for r in all_rows if r['arm'] == arm_y and r['condition'] == condition}
+    common = sorted(set(by_patient_x) & set(by_patient_y))
+    return [by_patient_x[p] for p in common], [by_patient_y[p] for p in common]
 
 comparisons = {}
-for key in ('WT_dice', 'TC_dice', 'ET_dice'):
-    for a, b, label in [
-        ('baseline', 'control_student', 'baseline_vs_control'),
-        ('baseline', 'distilled_student', 'baseline_vs_distilled'),
-        ('control_student', 'distilled_student', 'control_vs_distilled'),
-    ]:
-        va, vb = paired_by_patient_condition(a, b, key)
-        if va:
-            comparisons[f'{label}_{key}'] = paired_bootstrap_ci(va, vb)
+for condition in CONDITIONS:
+    for key in ('WT_dice', 'TC_dice', 'ET_dice'):
+        for a, b, label in [
+            ('baseline', 'control_student', 'baseline_vs_control'),
+            ('baseline', 'distilled_student', 'baseline_vs_distilled'),
+            ('control_student', 'distilled_student', 'control_vs_distilled'),
+        ]:
+            va, vb = paired_by_patient(a, b, condition, key)
+            if va:
+                comparisons[f'{condition}__{label}__{key}'] = paired_bootstrap_ci(va, vb)
 
-summary = {'aggregate_by_arm': aggregate, 'pairwise_comparisons': comparisons}
+summary = {
+    'aggregate_by_arm_and_condition': {f'{arm}__{condition}': v for (arm, condition), v in aggregate.items()},
+    'pairwise_comparisons': comparisons,
+    'subset_manifest_sha256': SUBSET_MANIFEST_SHA256,
+    'conditions_evaluated': CONDITIONS,
+}
 json_path = RESULTS_OUT_DIR / 'gpu_results_summary.json'
 json_path.write_text(json.dumps(summary, indent=2))
 print('Wrote', json_path)
@@ -545,7 +684,12 @@ md("""\
 distillation weight, or patch size** -- that would make the test split
 exposure meaningful exactly the way CLAUDE.md prohibits. Set
 `FREEZE_CONFIRMED = True` only once Arms B and C above are the final
-configuration you intend to report.
+configuration you intend to report. Reuses the same resumable,
+incrementally-persisted `evaluate_arm` as Step 15 (split='test' instead of
+'val'), so an interrupted test-split run does not recompute patients it
+already finished -- but the `FREEZE_CONFIRMED` gate below still means
+nothing in this cell runs at all, for either split, until explicitly
+confirmed.
 """)
 code("""\
 FREEZE_CONFIRMED = False  # flip to True only when the configuration above is final
@@ -555,28 +699,35 @@ if not FREEZE_CONFIRMED:
           "default; only the person running this notebook can decide the configuration is frozen.")
 else:
     test_patient_ids = [e['patient_id'] for e in subset['test']]
-    rows_a_test = evaluate_arm(arm_a_model_fn, test_patient_ids, 'baseline')
-    rows_b_test = evaluate_arm(arm_b_model_fn, test_patient_ids, 'control_student')
-    rows_c_test = evaluate_arm(arm_c_model_fn, test_patient_ids, 'distilled_student')
+    rows_a_test = evaluate_arm(arm_a_model_fn, test_patient_ids, 'baseline', MODEL_HASH_BY_ARM['baseline'], 'test')
+    rows_b_test = evaluate_arm(arm_b_model_fn, test_patient_ids, 'control_student', MODEL_HASH_BY_ARM['control_student'], 'test')
+    rows_c_test = evaluate_arm(arm_c_model_fn, test_patient_ids, 'distilled_student', MODEL_HASH_BY_ARM['distilled_student'], 'test')
     test_rows = rows_a_test + rows_b_test + rows_c_test
     with open(RESULTS_OUT_DIR / 'gpu_results_test_split_per_patient.csv', 'w', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=sorted(test_rows[0].keys()))
+        writer = csv.DictWriter(f, fieldnames=sorted(set().union(*(r.keys() for r in test_rows))))
         writer.writeheader()
         writer.writerows(test_rows)
     print('Test-split evaluation written -- this is the only cell in the notebook that touches `test`.')
 """)
 
-md("## Step 19 -- Generate comparison figures")
+md("""\
+## Step 19 -- Generate comparison figures
+Audit-correction (M2-C, confirmed finding #8): now plots per CONDITION
+using the condition-specific aggregate from Step 17 -- the previous
+version plotted the same blended-across-conditions number for every
+condition's line (since the aggregate it read from was never split by
+condition in the first place).
+""")
 code("""\
 import matplotlib.pyplot as plt
 
-fig, ax = plt.subplots(figsize=(8, 5))
-arms = ['baseline', 'control_student', 'distilled_student']
+fig, ax = plt.subplots(figsize=(10, 6))
+arms = list(ARMS)
 for condition in CONDITIONS:
-    means = [aggregate[arm].get('WT_dice_mean', float('nan')) for arm in arms]
+    means = [aggregate[(arm, condition)].get('WT_dice_mean', float('nan')) for arm in arms]
     ax.plot(arms, means, marker='o', label=condition)
 ax.set_ylabel('WT Dice (mean over val patients)')
-ax.set_title('Missing-modality robustness: baseline vs. control vs. distilled student')
+ax.set_title('Missing-modality robustness: baseline vs. control vs. distilled student, by condition')
 ax.legend()
 fig_path = RESULTS_OUT_DIR / 'wt_dice_comparison.png'
 fig.savefig(fig_path, dpi=150, bbox_inches='tight')
@@ -592,32 +743,51 @@ the config each was trained with, and all benchmark evidence from Steps
 needs to register the trained models and switch on `improved`/
 `comparative` inference modes. No raw medical data is duplicated into
 this smaller results ZIP.
+
+Audit-correction (M2-C, confirmed finding #3): checkpoints are now
+exported via `export_deployment_state_dict` (strips the `model.`-prefixed
+wrapper keys, strict-validates against the plain architecture) instead of
+copying the raw training-checkpoint file -- the raw file's
+`optimizer_state`/`model.`-prefixed keys would make
+`import_improved_checkpoint`'s strict load fail outright. Provenance now
+also includes the real recomputed subset-manifest hash, the shared epoch
+budget both arms actually trained to, and whether either arm stopped
+early for patience.
 """)
 code("""\
 import shutil
+from oncoscope.models.improved.training import export_deployment_state_dict
 
 RESULTS_ZIP_PATH = DRIVE_ROOT / 'OncoScope3D_GPU_Results.zip'
 staging = Path('/content/gpu_results_staging')
 staging.mkdir(exist_ok=True)
 
-shutil.copy(CHECKPOINT_OUT_DIR / f'{RUN_ID_B}_best.pt', staging / 'control_student_best.pt')
-shutil.copy(CHECKPOINT_OUT_DIR / f'{RUN_ID_C}_best.pt', staging / 'distilled_student_best.pt')
+export_deployment_state_dict(CHECKPOINT_OUT_DIR / f'{RUN_ID_B}_best.pt', staging / 'control_student_best.pt')
+export_deployment_state_dict(CHECKPOINT_OUT_DIR / f'{RUN_ID_C}_best.pt', staging / 'distilled_student_best.pt')
 shutil.copy(RESULTS_OUT_DIR / 'gpu_results_per_patient.csv', staging / 'gpu_results_per_patient.csv')
 shutil.copy(RESULTS_OUT_DIR / 'gpu_results_summary.json', staging / 'gpu_results_summary.json')
+shutil.copy(STEP15_JSONL_PATH, staging / 'gpu_results_val_rows.jsonl')
+if (RESULTS_OUT_DIR / 'gpu_results_test_split_per_patient.csv').exists():
+    shutil.copy(RESULTS_OUT_DIR / 'gpu_results_test_split_per_patient.csv', staging / 'gpu_results_test_split_per_patient.csv')
 if (RESULTS_OUT_DIR / 'wt_dice_comparison.png').exists():
     shutil.copy(RESULTS_OUT_DIR / 'wt_dice_comparison.png', staging / 'wt_dice_comparison.png')
 
 provenance = {
     'patch_size': PATCH_SIZE,
+    'shared_epoch_budget': SHARED_EPOCH_BUDGET,
     'distillation_weight': config_c.distillation_weight,
     'modality_dropout_p': config_c.modality_dropout_p,
     'flair_dropout_weight': config_c.flair_dropout_weight,
     'noise_augmentation_p': config_c.noise_augmentation_p,
     'seed': config_b.seed,
-    'parent_split_hash': subset['parent_split_hash'],
+    'parent_split_hash': EXPECTED_SPLIT_HASH,
+    'subset_manifest_sha256': SUBSET_MANIFEST_SHA256,
     'base_checkpoint_sha256': EXPECTED_CHECKPOINT_SHA256,
+    'test_split_evaluated': FREEZE_CONFIRMED,
     'arm_b_history': result_b['history'],
+    'arm_b_stopped_early_for_patience': result_b['stopped_early_for_patience'],
     'arm_c_history': result_c['history'],
+    'arm_c_stopped_early_for_patience': result_c['stopped_early_for_patience'],
 }
 (staging / 'provenance.json').write_text(json.dumps(provenance, indent=2, default=str))
 

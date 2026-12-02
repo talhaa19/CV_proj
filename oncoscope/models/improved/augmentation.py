@@ -15,13 +15,26 @@ raw intensities -- the noise sigma here is therefore on a different, smaller
 scale than the sigma=25 used in the M2-B robustness experiment, which
 corrupted raw pre-normalization intensities. Documented explicitly so the
 two numbers are never confused with each other.
+
+Channel order (audit-correction, M2-C): these functions receive the batch
+AFTER oncoscope.preprocessing.transforms.build_distillation_training_transforms
+has already reordered channels from MSD order to MONAI_BUNDLE_MODALITY_ORDER
+(T1gd, T1w, T2w, FLAIR) via ReorderChannelsd. FLAIR's channel index here is
+therefore MONAI_BUNDLE_MODALITY_ORDER.index('FLAIR') == 3, not 0. This
+module deliberately keeps no second, independent modality-order constant --
+it imports the one authoritative order from oncoscope.preprocessing.transforms
+so the two can never silently diverge again the way the old FLAIR_CHANNEL=0
+(an MSD-order assumption) diverged from the actual post-reorder tensor
+layout, silently dropping T1gd instead of FLAIR during training.
 """
 from __future__ import annotations
 
 import torch
 
-MODALITY_ORDER = ("FLAIR", "T1w", "t1gd", "T2w")  # matches dataset.json / REFERENCE_CONFIG in_channels order
-FLAIR_CHANNEL = 0
+from oncoscope.preprocessing.transforms import MONAI_BUNDLE_MODALITY_ORDER
+
+TRAINING_CHANNEL_ORDER = tuple(MONAI_BUNDLE_MODALITY_ORDER)
+FLAIR_CHANNEL = TRAINING_CHANNEL_ORDER.index("FLAIR")
 
 
 def zero_channels(x: torch.Tensor, channel_indices: list[int]) -> torch.Tensor:
@@ -68,9 +81,33 @@ def gaussian_noise_augmentation(
 ) -> torch.Tensor:
     """With probability p_apply, adds N(0, sigma^2) noise to x (already
     normalized -- sigma=0.05 is on that scale, see module docstring).
-    Never mutates x in place."""
+    Never mutates x in place.
+
+    Audit-correction (M2-C): the noise tensor is now created on `x.device`
+    with `x.dtype`. The previous version always allocated it via a bare
+    `torch.randn(x.shape, generator=gen) * sigma` with no `device=`, which
+    is a CPU tensor -- `x + noise` raises a device-mismatch RuntimeError
+    the moment `x` is CUDA (every real GPU training step; never exercised
+    before because no GPU was available in the authoring environment). A
+    CPU-bound `torch.Generator` cannot drive a CUDA `torch.randn` call, so
+    on CUDA this falls back to the ambient CUDA RNG (seeded once per run by
+    set_seed in run_distillation_training) for the noise *values*
+    themselves; the p_apply gate above still uses the passed-in generator
+    either way, so whether noise is applied at all stays deterministic and
+    testable on CPU.
+
+    Call-order note: in oncoscope.models.improved.training.train_step this
+    now runs BEFORE random_modality_dropout, not after. zero_channels sets
+    dropped channels to exactly 0.0 unconditionally, so running dropout
+    last guarantees an intentionally-missing modality is never left with
+    added noise masquerading as real (if faint) signal -- the previous
+    noise-after-dropout order could reintroduce exactly that into the
+    channel the student was supposed to be unable to see."""
     gen = generator or torch.Generator().manual_seed(torch.initial_seed() % (2**31))
     if torch.rand((), generator=gen).item() >= p_apply:
         return x
-    noise = torch.randn(x.shape, generator=gen) * sigma
+    if x.is_cuda:
+        noise = torch.randn(x.shape, device=x.device, dtype=x.dtype) * sigma
+    else:
+        noise = torch.randn(x.shape, generator=gen, dtype=x.dtype) * sigma
     return x + noise

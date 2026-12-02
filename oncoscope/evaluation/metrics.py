@@ -40,6 +40,46 @@ def safe_mean(values: torch.Tensor) -> float:
     return float(finite.mean())
 
 
+def per_region_lesion_metrics(
+    binary_masks: np.ndarray, gt_multichannel: np.ndarray, voxel_volume_mm3: float, regions: tuple[str, ...] = ("TC", "WT", "ET")
+) -> dict:
+    """Audit-correction (M2-C, confirmed finding #8): per-region lesion-
+    LEVEL precision/recall for the GPU-results evaluation pipeline,
+    distinct from per_region_voxel_metrics' voxel-level numbers. Reuses
+    the existing, already-tested `lesion_level_precision_recall` (one-to-
+    one matching, >= min_overlap_voxels shared voxels) rather than a
+    second lesion-matching implementation -- this function only adapts
+    oncoscope.evaluation.tumor_analytics.connected_components' output
+    (centroid/bbox/voxel_count, no flat voxel-index set) into the
+    `.voxel_indices`-bearing objects that function expects."""
+    from dataclasses import dataclass
+
+    from scipy import ndimage
+
+    from oncoscope.evaluation.tumor_analytics import connected_components
+
+    @dataclass
+    class _IndexedLesion:
+        voxel_indices: frozenset
+
+    out: dict = {}
+    for i, region in enumerate(regions):
+        pred_mask = binary_masks[i] > 0
+        gt_mask = gt_multichannel[i] > 0
+        pred_labeled, _ = ndimage.label(pred_mask)
+        gt_labeled, _ = ndimage.label(gt_mask)
+        pred_lesions = connected_components(pred_mask, voxel_volume_mm3)
+        gt_lesions = connected_components(gt_mask, voxel_volume_mm3)
+        pred_indexed = [_IndexedLesion(frozenset(np.flatnonzero(pred_labeled.ravel() == lesion.component_index))) for lesion in pred_lesions]
+        gt_indexed = [_IndexedLesion(frozenset(np.flatnonzero(gt_labeled.ravel() == lesion.component_index))) for lesion in gt_lesions]
+
+        result = lesion_level_precision_recall(pred_indexed, gt_indexed)
+        out.update({f"{region}_{k}": v for k, v in result.items()})
+        out[f"{region}_n_pred_lesions"] = len(pred_lesions)
+        out[f"{region}_n_gt_lesions"] = len(gt_lesions)
+    return out
+
+
 def per_region_voxel_metrics(
     binary_masks: np.ndarray, gt_multichannel: np.ndarray, voxel_volume_mm3: float, regions: tuple[str, ...] = ("TC", "WT", "ET")
 ) -> dict:

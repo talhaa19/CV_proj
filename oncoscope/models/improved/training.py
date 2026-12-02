@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from oncoscope.models.improved.augmentation import gaussian_noise_augmentation, random_modality_dropout
+from oncoscope.models.improved.augmentation import FLAIR_CHANNEL, gaussian_noise_augmentation, random_modality_dropout, zero_channels
 from oncoscope.models.improved.distillation import combined_distillation_loss
 from oncoscope.training.train import load_checkpoint, per_region_dice, save_checkpoint, set_seed
 
@@ -52,6 +52,7 @@ class DistillationTrainingConfig:
     noise_sigma: float = 0.05
     distillation_weight: float = 0.5
     use_distillation: bool = True
+    clean_dice_floor_tolerance: float = 0.05  # see _validate_student / checkpoint-selection below
 
 
 def train_step(
@@ -73,11 +74,14 @@ def train_step(
     images = batch["image"].to(device)
     labels = batch["label"].to(device)
 
-    student_input, dropped = random_modality_dropout(
-        images, p_drop_any=config.modality_dropout_p, flair_weight=config.flair_dropout_weight, generator=generator
-    )
+    # Noise before dropout (audit-correction, M2-C): zero_channels sets dropped
+    # channels to exactly 0.0 unconditionally, so applying dropout last guarantees
+    # a channel marked missing never carries added noise as leftover fake signal.
     student_input = gaussian_noise_augmentation(
-        student_input, p_apply=config.noise_augmentation_p, sigma=config.noise_sigma, generator=generator
+        images, p_apply=config.noise_augmentation_p, sigma=config.noise_sigma, generator=generator
+    )
+    student_input, dropped = random_modality_dropout(
+        student_input, p_drop_any=config.modality_dropout_p, flair_weight=config.flair_dropout_weight, generator=generator
     )
 
     optimizer.zero_grad()
@@ -121,6 +125,29 @@ def run_distillation_training(
     allow_full_run: bool = False,
     resume_from: Path | None = None,
 ) -> dict:
+    """Resume semantics (audit-correction, M2-C): this is COMPLETED-EPOCH
+    recovery, not true mid-batch recovery. A checkpoint saved at an epoch
+    boundary resumes at epoch+1 as before. A checkpoint saved mid-epoch
+    (via checkpoint_every_n_steps) now resumes by REPLAYING that same,
+    not-yet-finished epoch from its start, rather than silently skipping
+    the rest of it -- the previous version always did `start_epoch =
+    ckpt['epoch'] + 1` regardless of whether `epoch` had actually finished,
+    which silently discarded up to `checkpoint_every_n_steps - 1` steps of
+    real compute on every resume from a mid-epoch snapshot. True mid-batch
+    resumption (resuming a partially-consumed DataLoader at an exact
+    sampler position) is NOT implemented -- documented here, not hidden,
+    as the remaining limitation.
+
+    `history`, `epochs_without_improvement`, and (on CUDA) the CUDA RNG
+    state now round-trip through `extra` across a resume -- previously all
+    three silently reset on every resume (history losing prior epochs'
+    record, patience losing its counter so early stopping could behave
+    incorrectly post-resume, CUDA RNG never captured at all). Resuming also
+    now validates the loaded checkpoint's `manifest_sha256` and
+    `use_distillation` flag against the current call's arguments and
+    raises rather than silently continuing on a mismatch -- resuming a run
+    against the wrong dataset subset or the wrong arm would otherwise fail
+    silently, not loudly."""
     if config.epochs > config.max_smoke_epochs and not allow_full_run:
         raise RuntimeError(
             f"epochs={config.epochs} exceeds max_smoke_epochs={config.max_smoke_epochs} and "
@@ -141,15 +168,49 @@ def run_distillation_training(
     epochs_without_improvement = 0
     history: list[dict] = []
     start_epoch = 0
+    stopped_early_for_patience = False
 
     resume_from = Path(resume_from) if resume_from is not None else None
     if resume_from is not None and resume_from.exists():
         ckpt = load_checkpoint(resume_from, student, optimizer, scheduler, scaler)
-        start_epoch = ckpt["epoch"] + 1
+        ckpt_extra = ckpt.get("extra") or {}
+
+        prior_manifest = ckpt_extra.get("manifest_sha256")
+        if prior_manifest is not None and prior_manifest != manifest_sha256:
+            raise ValueError(
+                f"resume_from={resume_from} was trained against manifest_sha256={prior_manifest!r}, "
+                f"this call's manifest_sha256={manifest_sha256!r} -- refusing to resume across a "
+                "different dataset subset."
+            )
+        prior_distillation_flag = ckpt_extra.get("use_distillation")
+        if prior_distillation_flag is not None and prior_distillation_flag != config.use_distillation:
+            raise ValueError(
+                f"resume_from={resume_from} was trained with use_distillation={prior_distillation_flag}, "
+                f"this call's config.use_distillation={config.use_distillation} -- refusing to resume "
+                "a control run as a distilled run (or vice versa)."
+            )
+
+        epoch_completed = ckpt_extra.get("epoch_completed", True)  # old checkpoints (no flag) assumed epoch-complete
+        start_epoch = ckpt["epoch"] + 1 if epoch_completed else ckpt["epoch"]
         best_metric = ckpt.get("best_metric", best_metric)
+        history = list(ckpt_extra.get("history", []))
+        epochs_without_improvement = ckpt_extra.get("epochs_without_improvement", 0)
+        cuda_rng_state = ckpt_extra.get("cuda_rng_state")
+        if cuda_rng_state is not None and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all(cuda_rng_state)
 
     last_ckpt_path = Path(config.checkpoint_dir) / f"{run_id}_last.pt"
-    extra = {"manifest_sha256": manifest_sha256, "use_distillation": config.use_distillation, "seed": config.seed}
+
+    def _extra(epoch_completed: bool) -> dict:
+        return {
+            "manifest_sha256": manifest_sha256,
+            "use_distillation": config.use_distillation,
+            "seed": config.seed,
+            "epoch_completed": epoch_completed,
+            "history": history,
+            "epochs_without_improvement": epochs_without_improvement,
+            "cuda_rng_state": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+        }
 
     for epoch in range(start_epoch, config.epochs):
         student.train()
@@ -162,44 +223,127 @@ def run_distillation_training(
             total_loss += step_result["loss"]
             n_batches += 1
             if config.checkpoint_every_n_steps and (step + 1) % config.checkpoint_every_n_steps == 0:
-                save_checkpoint(last_ckpt_path, student, optimizer, scheduler, epoch, best_metric, scaler, step=step, extra=extra)
+                save_checkpoint(
+                    last_ckpt_path, student, optimizer, scheduler, epoch, best_metric, scaler,
+                    step=step, extra=_extra(epoch_completed=False),
+                )
 
         elapsed = time.time() - start
         val_stats = _validate_student(student, val_loader, device)
         scheduler.step()
         mean_dice = float(np.mean([val_stats["dice_TC"], val_stats["dice_WT"], val_stats["dice_ET"]])) if val_stats else 0.0
+        mean_dice_missing_flair = (
+            float(np.mean([val_stats["missing_flair_dice_TC"], val_stats["missing_flair_dice_WT"], val_stats["missing_flair_dice_ET"]]))
+            if val_stats else 0.0
+        )
+        # Checkpoint-selection criterion (audit-correction, M2-C, confirmed finding #7): the
+        # research objective is missing-modality robustness, not clean-condition accuracy, so
+        # missing_flair Dice is the primary selection signal -- but gated by a clean-condition
+        # floor (relative to the first epoch's clean Dice) so a checkpoint can never be selected
+        # as "best" by sacrificing clean-input performance to look better on missing-FLAIR.
+        clean_floor = (history[0]["mean_dice"] - config.clean_dice_floor_tolerance) if history else -1.0
+        selection_score = mean_dice_missing_flair if mean_dice >= clean_floor else -1.0
         history.append({
             "epoch": epoch, "train_loss": total_loss / max(n_batches, 1), "seconds_per_epoch": elapsed,
-            **val_stats, "mean_dice": mean_dice,
+            "optimizer_updates": n_batches, **val_stats, "mean_dice": mean_dice,
+            "mean_dice_missing_flair": mean_dice_missing_flair, "selection_score": selection_score,
         })
 
-        improved = mean_dice > best_metric
+        improved = selection_score > best_metric
         if improved:
-            best_metric = mean_dice
+            best_metric = selection_score
             epochs_without_improvement = 0
-            save_checkpoint(Path(config.checkpoint_dir) / f"{run_id}_best.pt", student, optimizer, scheduler, epoch, best_metric, scaler, extra=extra)
+            save_checkpoint(
+                Path(config.checkpoint_dir) / f"{run_id}_best.pt", student, optimizer, scheduler, epoch,
+                best_metric, scaler, extra=_extra(epoch_completed=True),
+            )
         else:
             epochs_without_improvement += 1
 
         if epoch % config.checkpoint_every == 0:
-            save_checkpoint(last_ckpt_path, student, optimizer, scheduler, epoch, best_metric, scaler, extra=extra)
+            save_checkpoint(
+                last_ckpt_path, student, optimizer, scheduler, epoch, best_metric, scaler,
+                extra=_extra(epoch_completed=True),
+            )
 
         if epochs_without_improvement >= config.patience:
+            stopped_early_for_patience = True
             break
 
-    return {"history": history, "best_metric": best_metric}
+    return {"history": history, "best_metric": best_metric, "stopped_early_for_patience": stopped_early_for_patience}
+
+
+def export_deployment_state_dict(checkpoint_path: Path, output_path: Path) -> Path:
+    """Converts a resumable training checkpoint (as written by
+    save_checkpoint above -- a payload dict with model_state/optimizer_state/
+    ... where model_state's keys are prefixed `model.` because they came
+    from FeatureExtractingSegResNet.state_dict(), not the plain SegResNet)
+    into a bare, plain-SegResNet-compatible state dict that
+    oncoscope.inference.model_registry.import_improved_checkpoint can
+    strictly load.
+
+    Audit-correction (M2-C): Step 20 of the GPU notebook previously copied
+    the raw training-checkpoint file directly as the "deployment" artifact.
+    import_improved_checkpoint's strict load against the plain architecture
+    would reject that outright -- neither the extra top-level keys
+    (optimizer_state, scheduler_state, ...) nor the model.-prefixed
+    parameter names match what build_reference_segresnet() expects. This
+    function is the one production path that performs that conversion, so
+    both the notebook and the round-trip test below exercise the same code
+    rather than each re-deriving the key-stripping logic independently."""
+    from oncoscope.models.baseline.segresnet_reference import build_reference_segresnet
+
+    ckpt = torch.load(Path(checkpoint_path), map_location="cpu", weights_only=False)
+    wrapped_state = ckpt["model_state"]
+    prefix = "model."
+    plain_state = {(k[len(prefix):] if k.startswith(prefix) else k): v for k, v in wrapped_state.items()}
+
+    probe = build_reference_segresnet()
+    result = probe.load_state_dict(plain_state, strict=True)
+    if result.missing_keys or result.unexpected_keys:
+        raise RuntimeError(
+            f"deployment export of {checkpoint_path} produced an incompatible state dict: "
+            f"missing={result.missing_keys} unexpected={result.unexpected_keys}"
+        )
+
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(plain_state, output_path)
+    return output_path
 
 
 @torch.no_grad()
 def _validate_student(student, val_loader, device) -> dict:
+    """Audit-correction (M2-C, confirmed finding #7): also measures
+    missing-FLAIR Dice -- deterministically (always drops FLAIR via
+    zero_channels, never a random draw) -- alongside the original
+    clean-condition Dice, since the actual research objective is
+    missing-modality robustness, not clean-condition accuracy alone. Both
+    are returned; run_distillation_training's checkpoint-selection logic
+    uses missing-FLAIR Dice as the primary signal, gated by a
+    clean-condition floor (see DistillationTrainingConfig.clean_dice_floor_tolerance).
+
+    The random-vs-deterministic *crop* half of this finding is a
+    notebook-generator-side fix (which transform builds val_loader's
+    dataset), not something this function controls -- it is correct
+    regardless of what produced its batches."""
     student.eval()
-    all_scores = []
+    clean_scores, missing_flair_scores = [], []
     for batch in val_loader:
         images, labels = batch["image"].to(device), batch["label"].to(device)
         logits, _ = student(images)
         pred_binary = (torch.sigmoid(logits) > 0.5).float()
-        all_scores.append(per_region_dice(pred_binary, labels))
-    if not all_scores:
-        return {"dice_TC": 0.0, "dice_WT": 0.0, "dice_ET": 0.0}
-    keys = all_scores[0].keys()
-    return {k: float(np.mean([s[k] for s in all_scores])) for k in keys}
+        clean_scores.append(per_region_dice(pred_binary, labels))
+
+        flair_dropped = zero_channels(images, [FLAIR_CHANNEL])
+        flair_logits, _ = student(flair_dropped)
+        flair_pred_binary = (torch.sigmoid(flair_logits) > 0.5).float()
+        missing_flair_scores.append(per_region_dice(flair_pred_binary, labels))
+
+    if not clean_scores:
+        empty = {"dice_TC": 0.0, "dice_WT": 0.0, "dice_ET": 0.0}
+        return {**empty, **{f"missing_flair_{k}": 0.0 for k in empty}}
+    keys = clean_scores[0].keys()
+    out = {k: float(np.mean([s[k] for s in clean_scores])) for k in keys}
+    out.update({f"missing_flair_{k}": float(np.mean([s[k] for s in missing_flair_scores])) for k in keys})
+    return out

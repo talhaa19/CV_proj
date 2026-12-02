@@ -10,7 +10,13 @@ from dataclasses import dataclass
 import numpy as np
 import pytest
 
-from oncoscope.evaluation.metrics import aggregate_metric_rows, lesion_level_precision_recall, paired_bootstrap_ci, per_region_voxel_metrics
+from oncoscope.evaluation.metrics import (
+    aggregate_metric_rows,
+    lesion_level_precision_recall,
+    paired_bootstrap_ci,
+    per_region_lesion_metrics,
+    per_region_voxel_metrics,
+)
 
 
 def test_per_region_voxel_metrics_perfect_overlap_vs_total_miss_vs_both_empty():
@@ -87,3 +93,38 @@ def test_lesion_level_precision_recall_known_case():
     assert out["lesion_fn"] == 1
     assert out["lesion_precision"] == pytest.approx(0.5)
     assert out["lesion_recall"] == pytest.approx(0.5)
+
+
+def test_per_region_lesion_metrics_matches_known_lesion_counts():
+    """Audit-correction (M2-C, confirmed finding #8): per_region_lesion_metrics
+    must produce LESION-level precision/recall (counting connected
+    components), not voxel-level numbers -- this constructs two separate
+    lesions per region with a known detection outcome (one correctly
+    detected, one missed false negative, one false positive) and checks
+    the counts directly, independent of voxel overlap fraction. Also
+    confirms it reuses the real lesion_level_precision_recall (not a
+    second matching implementation) by checking the returned keys match
+    that function's own output keys, just region-prefixed."""
+    shape = (3, 10, 10, 10)
+    pred = np.zeros(shape, dtype=bool)
+    gt = np.zeros(shape, dtype=bool)
+
+    # TC: two GT lesions; pred detects one (overlapping) and adds one spurious false positive.
+    gt[0, 0:2, 0:2, 0:2] = True   # GT lesion 1 -- will be detected
+    gt[0, 5:7, 5:7, 5:7] = True   # GT lesion 2 -- will be missed
+    pred[0, 0:2, 0:2, 0:2] = True  # overlaps GT lesion 1 exactly
+    pred[0, 8:9, 8:9, 8:9] = True  # false positive, no GT overlap
+
+    out = per_region_lesion_metrics(pred.astype(np.float32), gt.astype(np.float32), voxel_volume_mm3=1.0)
+
+    assert out["TC_n_gt_lesions"] == 2
+    assert out["TC_n_pred_lesions"] == 2
+    assert out["TC_lesion_tp"] == 1
+    assert out["TC_lesion_fp"] == 1
+    assert out["TC_lesion_fn"] == 1
+    assert out["TC_lesion_precision"] == pytest.approx(0.5)
+    assert out["TC_lesion_recall"] == pytest.approx(0.5)
+
+    # WT and ET are both empty in this fixture -- precision/recall must be NaN, not 0 or an error.
+    assert out["WT_n_gt_lesions"] == 0 and out["WT_n_pred_lesions"] == 0
+    assert np.isnan(out["WT_lesion_precision"]) and np.isnan(out["WT_lesion_recall"])
