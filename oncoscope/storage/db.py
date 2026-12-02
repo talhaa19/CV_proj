@@ -96,6 +96,11 @@ class InferenceResultRow(Base):
     id = Column(String, primary_key=True, default=_uuid)
     job_id = Column(String, ForeignKey("inference_jobs.id"), nullable=False, unique=True)
     mask_relative_path = Column(String, nullable=False)
+    # Audit-correction (M2-C, confirmed finding #11): mode="comparative" previously ran a real
+    # baseline inference but only summarized it into comparison_json, discarding its actual mask --
+    # the frontend would have had to rerun baseline inference itself just to show a side-by-side
+    # slice/overlay/mesh. Nullable: populated only for comparative jobs, mirrors mask_relative_path.
+    baseline_mask_relative_path = Column(String, nullable=True)
     latency_seconds = Column(Float, nullable=True)
     peak_rss_mb = Column(Float, nullable=True)
     device = Column(String, nullable=True)

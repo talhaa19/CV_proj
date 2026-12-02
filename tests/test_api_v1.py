@@ -91,6 +91,27 @@ def test_upload_oversized_rejected(monkeypatch):
     assert r2.status_code == 413
 
 
+def test_upload_aborts_during_read_before_buffering_the_whole_file(monkeypatch):
+    """Audit-correction (M2-C, confirmed finding #10): the upload endpoint
+    used to `await file.read()` the entire body unconditionally and only
+    check the size limit afterward (inside save_upload) -- a large/hostile
+    upload had to be fully buffered into memory before the 413 was ever
+    raised. This patches the API module's OWN imported MAX_UPLOAD_BYTES
+    (not oncoscope.storage.files', which test_upload_oversized_rejected
+    above already covers via save_upload's independent check) to prove
+    _read_upload_bounded's early-abort-during-read path is the one
+    actually catching it, not just the fallback inside save_upload."""
+    import oncoscope.api.main as mainmod
+
+    monkeypatch.setattr(mainmod, "MAX_UPLOAD_BYTES", 10)
+    r = client.post("/api/v1/studies", json={"name": "too big, caught during read"})
+    study_id = r.json()["id"]
+    files = {"file": ("scan.nii.gz", b"0123456789ABCDEF" * 100, "application/gzip")}  # 1600 bytes >> patched limit of 10
+    r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality=FLAIR", files=files)
+    assert r2.status_code == 413
+    assert "before buffering the rest" in r2.json()["detail"]
+
+
 def test_upload_invalid_modality_rejected():
     r = client.post("/api/v1/studies", json={"name": "bad modality"})
     study_id = r.json()["id"]
@@ -359,3 +380,127 @@ def test_lesions_are_persisted_after_a_completed_job(monkeypatch):
     assert len(lesions) == 1
     assert lesions[0].voxel_count == 27  # 3x3x3
     session.close()
+
+
+def test_comparative_job_persists_both_baseline_and_improved_masks(monkeypatch):
+    """Audit-correction (M2-C, confirmed finding #11): a comparative job
+    previously ran real baseline inference but discarded its mask (only a
+    voxel-count summary survived in comparison_json) -- the frontend would
+    have had to rerun baseline inference itself just to show a side-by-
+    side view. Stubs run_inference to return two DISTINGUISHABLE fake
+    masks (different lesion shapes) depending on whether it's called with
+    checkpoint_path= (baseline) or model= (improved), then confirms both
+    are independently retrievable via the new variant= parameter on
+    measurements/slices/mesh, not just one of them."""
+    import time as _time
+
+    import numpy as np
+    import oncoscope.api.main as main_mod
+    from oncoscope.inference.predict import InferenceResult
+
+    study_id = client.post("/api/v1/studies", json={"name": "comparative persistence test"}).json()["id"]
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    study.files.append(dbmod.StudyFile(modality="4D", relative_path="fake.nii.gz"))
+    session.commit()
+    session.close()
+    client.post(f"/api/v1/studies/{study_id}/validate")
+
+    baseline_mask = np.zeros((3, 8, 8, 8), dtype="uint8")
+    baseline_mask[1, 0:2, 0:2, 0:2] = 1  # WT: one small lesion, 8 voxels
+    improved_mask = np.zeros((3, 8, 8, 8), dtype="uint8")
+    improved_mask[1, 2:6, 2:6, 2:6] = 1  # WT: one larger, differently-positioned lesion, 64 voxels
+
+    def fake_run_inference(**kwargs):
+        mask = baseline_mask if "checkpoint_path" in kwargs else improved_mask
+        return InferenceResult(
+            probabilities=mask.astype("float32"), binary_masks=mask, affine=np.eye(4),
+            original_shape=mask.shape[1:], present_modalities=["FLAIR", "T1w", "T1gd", "T2w"],
+            missing_modalities=[], latency_seconds=0.01, peak_rss_mb=None, device="cpu",
+        )
+
+    monkeypatch.setattr(main_mod, "run_inference", fake_run_inference)
+    monkeypatch.setattr(main_mod, "_checkpoint_available", lambda: True)
+    monkeypatch.setattr(main_mod, "is_improved_checkpoint_available", lambda: True)
+    monkeypatch.setattr(main_mod, "load_improved_model", lambda: object())
+
+    job_id = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "comparative"}).json()["job_id"]
+    status = None
+    for _ in range(20):
+        status = client.get(f"/api/v1/jobs/{job_id}").json()
+        if status["status"] in ("completed", "failed"):
+            break
+        _time.sleep(0.1)
+    assert status["status"] == "completed", status
+
+    session = dbmod.get_session()
+    row = session.query(dbmod.InferenceResultRow).filter(dbmod.InferenceResultRow.job_id == job_id).one()
+    assert row.baseline_mask_relative_path is not None
+    assert row.baseline_mask_relative_path != row.mask_relative_path
+    session.close()
+
+    measurements_improved = client.get(f"/api/v1/jobs/{job_id}/measurements").json()
+    measurements_baseline = client.get(f"/api/v1/jobs/{job_id}/measurements?variant=baseline").json()
+    assert measurements_improved["WT"]["lesions"][0]["voxel_count"] == 64
+    assert measurements_baseline["WT"]["lesions"][0]["voxel_count"] == 8
+    assert measurements_improved["variant"] == "improved"
+    assert measurements_baseline["variant"] == "baseline"
+
+    mesh_improved = client.get(f"/api/v1/jobs/{job_id}/mesh/WT")
+    mesh_baseline = client.get(f"/api/v1/jobs/{job_id}/mesh/WT?variant=baseline")
+    assert mesh_improved.status_code == 200 and mesh_baseline.status_code == 200
+
+    slice_baseline = client.get(f"/api/v1/jobs/{job_id}/slices/axial/4?variant=baseline").json()
+    assert slice_baseline["variant"] == "baseline"
+
+
+def test_variant_query_param_rejects_unknown_value():
+    r = client.post("/api/v1/studies", json={"name": "bad variant"})
+    study_id = r.json()["id"]
+    r2 = client.get(f"/api/v1/jobs/{study_id}/measurements?variant=not_a_real_variant")
+    assert r2.status_code == 400
+
+
+def test_baseline_variant_404s_for_a_non_comparative_job(monkeypatch):
+    """A baseline-mode (or improved-mode) job never populates
+    baseline_mask_relative_path -- requesting variant=baseline on one must
+    404, not silently fall back to the improved/baseline mask it does have
+    (that would quietly show the wrong data as if it were the other arm)."""
+    import time as _time
+
+    import numpy as np
+    import oncoscope.api.main as main_mod
+    from oncoscope.inference.predict import InferenceResult
+
+    study_id = client.post("/api/v1/studies", json={"name": "non-comparative variant test"}).json()["id"]
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    study.files.append(dbmod.StudyFile(modality="4D", relative_path="fake.nii.gz"))
+    session.commit()
+    session.close()
+    client.post(f"/api/v1/studies/{study_id}/validate")
+
+    mask = np.zeros((3, 8, 8, 8), dtype="uint8")
+    mask[1, 2:5, 2:5, 2:5] = 1
+
+    def fake_run_inference(**kwargs):
+        return InferenceResult(
+            probabilities=mask.astype("float32"), binary_masks=mask, affine=np.eye(4),
+            original_shape=mask.shape[1:], present_modalities=["FLAIR", "T1w", "T1gd", "T2w"],
+            missing_modalities=[], latency_seconds=0.01, peak_rss_mb=None, device="cpu",
+        )
+
+    monkeypatch.setattr(main_mod, "run_inference", fake_run_inference)
+    monkeypatch.setattr(main_mod, "_checkpoint_available", lambda: True)
+
+    job_id = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "baseline"}).json()["job_id"]
+    status = None
+    for _ in range(20):
+        status = client.get(f"/api/v1/jobs/{job_id}").json()
+        if status["status"] in ("completed", "failed"):
+            break
+        _time.sleep(0.1)
+    assert status["status"] == "completed", status
+
+    r = client.get(f"/api/v1/jobs/{job_id}/measurements?variant=baseline")
+    assert r.status_code == 404

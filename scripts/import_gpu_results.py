@@ -52,6 +52,16 @@ def main() -> None:
         with zipfile.ZipFile(results_zip) as zf:
             if zf.testzip() is not None:
                 raise RuntimeError(f"{results_zip} failed its own integrity check")
+            # Audit-correction (M2-C, confirmed finding #10): path-traversal guard before
+            # extraction, matching the same check already in notebooks/OncoScope3D_Final_
+            # GPU_Training.ipynb's Step 5 -- this script's input is normally a file the user
+            # downloaded from their own Drive, but a malformed/hostile zip member path
+            # (e.g. "../../../something") should still be refused, not silently extracted
+            # outside tmp_path.
+            for member in zf.namelist():
+                target = (tmp_path / member).resolve()
+                if not str(target).startswith(str(tmp_path.resolve())):
+                    raise RuntimeError(f"refusing to extract unsafe path from {results_zip}: {member}")
             zf.extractall(tmp_path)
 
         distilled_path = tmp_path / "distilled_student_best.pt"

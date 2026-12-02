@@ -31,6 +31,10 @@ class MissingModalityError(ValueError):
     pass
 
 
+class IncompatibleModalityGeometryError(ValueError):
+    pass
+
+
 @dataclass
 class InferenceResult:
     probabilities: np.ndarray  # (3, H, W, D) float32, TC/WT/ET, in ORIGINAL geometry
@@ -73,23 +77,48 @@ def _load_single_4d(path: Path) -> tuple[np.ndarray, np.ndarray]:
     data = np.asarray(img.dataobj, dtype=np.float32)
     if data.ndim != 4 or data.shape[-1] != 4:
         raise ValueError(f"{path} is not a (H,W,D,4) 4D multimodal volume, got shape {data.shape}")
+    if not np.isfinite(data).all():
+        raise ValueError(f"{path} contains non-finite (NaN/Inf) values")
     # MSD stores channel-last in order FLAIR, T1w, T1gd, T2w (dataset.json 'modality' field)
     channels = {name: data[..., i] for i, name in enumerate(MSD_BRAIN_MODALITY_ORDER)}
     return channels, img.affine
 
 
 def _load_separate_modalities(paths: dict[str, Path]) -> tuple[dict[str, np.ndarray], np.ndarray]:
-    channels = {}
-    affine = None
+    """Audit-correction (M2-C, confirmed finding #10): previously captured
+    only the FIRST modality's affine and never checked that the others
+    actually agreed with it in shape or affine -- silently proceeding on
+    spatially misaligned input (or garbage values) and letting the
+    resulting segmentation be presented as if the input were valid. Every
+    modality's shape and affine are now checked against the first, and
+    every modality's values are confirmed finite, before anything is
+    returned -- raises loudly on the first mismatch rather than warning
+    and continuing."""
+    channels: dict[str, np.ndarray] = {}
+    reference_affine: Optional[np.ndarray] = None
+    reference_shape: Optional[tuple] = None
+    reference_name: Optional[str] = None
     for name, p in paths.items():
         img = nib.load(str(p))
         arr = np.asarray(img.dataobj, dtype=np.float32)
         if arr.ndim == 4:
             arr = arr[..., 0]
+        if not np.isfinite(arr).all():
+            raise ValueError(f"modality {name!r} ({p}) contains non-finite (NaN/Inf) values")
+        if reference_affine is None:
+            reference_affine, reference_shape, reference_name = img.affine, arr.shape, name
+        else:
+            if arr.shape != reference_shape:
+                raise IncompatibleModalityGeometryError(
+                    f"modality {name!r} has shape {arr.shape}, does not match {reference_name!r}'s shape {reference_shape}"
+                )
+            if not np.allclose(img.affine, reference_affine, atol=1e-3):
+                raise IncompatibleModalityGeometryError(
+                    f"modality {name!r}'s affine does not match {reference_name!r}'s affine -- modalities "
+                    "are not spatially aligned; refusing to segment a geometrically inconsistent input set"
+                )
         channels[name] = arr
-        if affine is None:
-            affine = img.affine
-    return channels, affine
+    return channels, reference_affine
 
 
 def detect_missing_modalities(channels: dict[str, np.ndarray]) -> list[str]:

@@ -31,6 +31,7 @@ from oncoscope.inference.model_registry import improved_checkpoint_metadata_path
 from oncoscope.inference.predict import CheckpointRegistry, REQUIRED_MODALITIES, run_inference, save_segmentation_nifti
 from oncoscope.storage import db as dbmod
 from oncoscope.storage.files import (
+    MAX_UPLOAD_BYTES,
     PathTraversalError,
     UnsupportedFileTypeError,
     UploadTooLargeError,
@@ -253,6 +254,28 @@ def delete_study(study_id: str) -> dict:
         session.close()
 
 
+async def _read_upload_bounded(file: UploadFile, max_bytes: int) -> bytes:
+    """Audit-correction (M2-C, confirmed finding #10): reads in bounded
+    chunks and aborts as soon as the cumulative size exceeds max_bytes,
+    instead of buffering the entire file into memory first and only then
+    checking the limit (the previous `await file.read()` followed by a
+    size check inside save_upload) -- a large or hostile upload previously
+    had to be fully read into process memory before the 413 was ever
+    raised, which defeats the purpose of having a size limit at all."""
+    chunk_size = 1 << 20  # 1MB
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(chunk_size)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise UploadTooLargeError(f"upload exceeds {max_bytes} byte limit (aborted after reading {total} bytes, before buffering the rest)")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 @app.post("/api/v1/studies/{study_id}/upload")
 async def upload_scan(study_id: str, modality: str, file: UploadFile) -> dict:
     session = dbmod.get_session()
@@ -262,7 +285,10 @@ async def upload_scan(study_id: str, modality: str, file: UploadFile) -> dict:
             raise HTTPException(status_code=404, detail=f"study {study_id} not found")
         if modality not in REQUIRED_MODALITIES and modality != "4D":
             raise HTTPException(status_code=400, detail=f"modality must be one of {REQUIRED_MODALITIES + ['4D']}")
-        content = await file.read()
+        try:
+            content = await _read_upload_bounded(file, MAX_UPLOAD_BYTES)
+        except UploadTooLargeError as e:
+            raise HTTPException(status_code=413, detail=str(e))
         try:
             dest = save_upload(study_id, file.filename, content)
         except UploadTooLargeError as e:
@@ -359,9 +385,20 @@ def _run_job(job_id: str) -> None:
         mask_path = study_dir(study.id) / f"job_{job.id}_mask.nii.gz"
         nib.save(nib.Nifti1Image(result.binary_masks.astype(np.uint8).transpose(1, 2, 3, 0), result.affine), str(mask_path))
 
+        # Audit-correction (M2-C, confirmed finding #11): persist the baseline mask too for
+        # comparative jobs (previously only its voxel counts survived, in comparison_json) --
+        # the frontend can now address either variant's slice/overlay/measurements/mesh without
+        # rerunning baseline inference itself.
+        baseline_mask_relative_path = None
+        if job.mode == "comparative":
+            baseline_mask_path = study_dir(study.id) / f"job_{job.id}_baseline_mask.nii.gz"
+            nib.save(nib.Nifti1Image(baseline_result.binary_masks.astype(np.uint8).transpose(1, 2, 3, 0), baseline_result.affine), str(baseline_mask_path))
+            baseline_mask_relative_path = str(baseline_mask_path.relative_to(dbmod.storage_root()))
+
         row = dbmod.InferenceResultRow(
             job_id=job.id,
             mask_relative_path=str(mask_path.relative_to(dbmod.storage_root())),
+            baseline_mask_relative_path=baseline_mask_relative_path,
             latency_seconds=result.latency_seconds,
             peak_rss_mb=result.peak_rss_mb,
             device=result.device,
@@ -488,25 +525,37 @@ def cancel_job(job_id: str) -> dict:
 
 # -------------------------------------------------------------- VIEWER -------
 
-def _load_job_mask(session, job_id: str) -> tuple[np.ndarray, np.ndarray]:
+def _load_job_mask(session, job_id: str, variant: str = "improved") -> tuple[np.ndarray, np.ndarray]:
+    """Audit-correction (M2-C, confirmed finding #11): `variant` lets a
+    comparative job's viewer endpoints address the baseline mask too,
+    without rerunning baseline inference -- defaults to "improved"
+    (the pre-existing behavior, unchanged for baseline/improved-mode jobs,
+    backward compatible)."""
+    if variant not in ("improved", "baseline"):
+        raise HTTPException(status_code=400, detail="variant must be 'improved' or 'baseline'")
     job = session.get(dbmod.InferenceJob, job_id)
     if job is None or job.result is None:
         raise HTTPException(status_code=404, detail=f"no completed result for job {job_id}")
-    mask_path = dbmod.storage_root() / job.result.mask_relative_path
+    if variant == "baseline":
+        if not job.result.baseline_mask_relative_path:
+            raise HTTPException(status_code=404, detail=f"job {job_id} has no persisted baseline mask (only comparative-mode jobs do)")
+        mask_path = dbmod.storage_root() / job.result.baseline_mask_relative_path
+    else:
+        mask_path = dbmod.storage_root() / job.result.mask_relative_path
     img = nib.load(str(mask_path))
     data = np.asarray(img.dataobj)  # (H, W, D, 3) TC/WT/ET
     return data, img.affine
 
 
 @app.get("/api/v1/jobs/{job_id}/slices/{plane}/{index}")
-def get_slice(job_id: str, plane: str, index: int, region: str = "WT") -> dict:
+def get_slice(job_id: str, plane: str, index: int, region: str = "WT", variant: str = "improved") -> dict:
     if plane not in ("axial", "sagittal", "coronal"):
         raise HTTPException(status_code=400, detail="plane must be axial, sagittal, or coronal")
     if region not in REGION_CHANNEL:
         raise HTTPException(status_code=400, detail=f"region must be one of {list(REGION_CHANNEL)}")
     session = dbmod.get_session()
     try:
-        data, affine = _load_job_mask(session, job_id)
+        data, affine = _load_job_mask(session, job_id, variant)
         if not is_axis_aligned(affine):
             raise HTTPException(status_code=422, detail=_OBLIQUE_AFFINE_DETAIL)
         channel = REGION_CHANNEL[region]
@@ -516,7 +565,7 @@ def get_slice(job_id: str, plane: str, index: int, region: str = "WT") -> dict:
             raise HTTPException(status_code=400, detail=f"index {index} out of range [0,{vol.shape[axis]}) for plane {plane}")
         sl = np.take(vol, index, axis=axis)
         png_bytes = _array_to_png_bytes(sl)
-        return JSONResponse({"plane": plane, "index": index, "region": region, "shape": list(sl.shape), "png_base64": base64.b64encode(png_bytes).decode()})
+        return JSONResponse({"plane": plane, "index": index, "region": region, "variant": variant, "shape": list(sl.shape), "png_base64": base64.b64encode(png_bytes).decode()})
     finally:
         session.close()
 
@@ -539,15 +588,15 @@ def _array_to_png_bytes(arr: np.ndarray) -> bytes:
 # ------------------------------------------------------------- ANALYTICS ----
 
 @app.get("/api/v1/jobs/{job_id}/measurements")
-def get_measurements(job_id: str) -> dict:
+def get_measurements(job_id: str, variant: str = "improved") -> dict:
     session = dbmod.get_session()
     try:
-        data, affine = _load_job_mask(session, job_id)
+        data, affine = _load_job_mask(session, job_id, variant)
         if not is_axis_aligned(affine):
             raise HTTPException(status_code=422, detail=_OBLIQUE_AFFINE_DETAIL)
         spacing = spacing_from_affine(affine)
         voxel_volume = spacing[0] * spacing[1] * spacing[2]
-        out = {}
+        out = {"variant": variant}
         for region, channel in REGION_CHANNEL.items():
             mask = data[..., channel]
             lesions = connected_components(mask, voxel_volume)
@@ -575,14 +624,14 @@ def get_measurements(job_id: str) -> dict:
 # ------------------------------------------------------------------ MESH -----
 
 @app.get("/api/v1/jobs/{job_id}/mesh/{region}")
-def get_mesh(job_id: str, region: str, format: str = "glb") -> FileResponse:
+def get_mesh(job_id: str, region: str, format: str = "glb", variant: str = "improved") -> FileResponse:
     if region not in REGION_CHANNEL:
         raise HTTPException(status_code=400, detail=f"region must be one of {list(REGION_CHANNEL)}")
     if format != "glb":
         raise HTTPException(status_code=400, detail="only glb export is implemented")
     session = dbmod.get_session()
     try:
-        data, affine = _load_job_mask(session, job_id)
+        data, affine = _load_job_mask(session, job_id, variant)
         if not is_axis_aligned(affine):
             raise HTTPException(status_code=422, detail=_OBLIQUE_AFFINE_DETAIL)
         spacing = spacing_from_affine(affine)
@@ -591,7 +640,9 @@ def get_mesh(job_id: str, region: str, format: str = "glb") -> FileResponse:
             mesh = extract_mesh(mask, spacing=spacing)
         except EmptySegmentationError:
             raise HTTPException(status_code=404, detail=f"region {region} has no segmented voxels for job {job_id} -- nothing to mesh")
-        out_path = dbmod.storage_root() / "meshes" / f"{job_id}_{region}.glb"
+        # variant in the filename (audit-correction, M2-C, confirmed finding #11): a comparative
+        # job's baseline and improved meshes for the same region must not collide on one cached path.
+        out_path = dbmod.storage_root() / "meshes" / f"{job_id}_{region}_{variant}.glb"
         write_glb(mesh, out_path)
         return FileResponse(out_path, media_type="model/gltf-binary", filename=out_path.name)
     finally:
