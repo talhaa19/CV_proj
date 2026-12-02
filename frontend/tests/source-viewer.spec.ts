@@ -1,0 +1,46 @@
+import { test, expect } from "@playwright/test";
+test("real historical source reattachment, visible anatomy, frame and region controls", async ({
+  page,
+  request,
+}) => {
+  const dashboard = await (await request.get("/api/v1/dashboard")).json();
+  const id = dashboard.recent_activity.find(
+    (j: { status: string }) => j.status === "completed",
+  ).job_id;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/workspace/viewer/${id}`);
+  await page
+    .getByLabel("Attach original NIfTI source")
+    .setInputFiles(
+      "D:/Projects/TZ_CV_Proj/data/raw/msd_task01/Task01_BrainTumour/imagesTr/BRATS_004.nii.gz",
+    );
+  await expect(
+    page.getByText("Geometry verified:", { exact: false }),
+  ).toBeVisible({ timeout: 60000 });
+  const canvas = page.getByLabel(
+    "Local original MRI with geometry-checked segmentation",
+  );
+  const bounds = await canvas.boundingBox();
+  expect(bounds?.height).toBeGreaterThan(300);
+  expect(bounds?.width).toBeGreaterThan(500);
+  await expect(page.locator(".region-measure").first()).toContainText(
+    /\d+\.\d+/,
+    { timeout: 60000 },
+  );
+  await expect(page.locator(".mesh-host .canvas-message")).toHaveCount(0);
+  await page.getByLabel("Source MRI modality").selectOption("T1gd");
+  await page.getByRole("button", { name: "TC", exact: true }).click();
+  await page.getByLabel("Overlay opacity", { exact: true }).fill(".65");
+  await expect(page.getByAltText(/axial TC segmentation/)).toBeVisible();
+  await expect(page.locator(".mesh-host .canvas-message")).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: "artifacts/source-mri-verified.png",
+    fullPage: true,
+  });
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "NIfTI", exact: true }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toContain("segmentation.nii.gz");
+  expect(await download.failure()).toBeNull();
+});

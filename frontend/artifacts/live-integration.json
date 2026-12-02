@@ -1,0 +1,419 @@
+{
+  "id": "e4d271fb-de3e-417a-8c3c-f95a22d7539c",
+  "measurements": {
+    "variant": "improved",
+    "TC": {
+      "total_volume_mm3": 42150,
+      "lesion_count": 4,
+      "lesions": [
+        {
+          "component_index": 1,
+          "voxel_count": 42096,
+          "volume_mm3": 42096,
+          "centroid": [
+            81.4854855568225,
+            119.52765108323831,
+            85.48850247054352
+          ],
+          "bbox_min": [
+            62,
+            90,
+            64
+          ],
+          "bbox_max": [
+            113,
+            144,
+            106
+          ],
+          "physical_dimensions_mm": [
+            52,
+            55,
+            43
+          ]
+        },
+        {
+          "component_index": 2,
+          "voxel_count": 10,
+          "volume_mm3": 10,
+          "centroid": [
+            73.1,
+            135.6,
+            101.3
+          ],
+          "bbox_min": [
+            72,
+            135,
+            100
+          ],
+          "bbox_max": [
+            74,
+            136,
+            102
+          ],
+          "physical_dimensions_mm": [
+            3,
+            2,
+            3
+          ]
+        },
+        {
+          "component_index": 3,
+          "voxel_count": 38,
+          "volume_mm3": 38,
+          "centroid": [
+            77.15789473684211,
+            136.26315789473685,
+            107.26315789473684
+          ],
+          "bbox_min": [
+            75,
+            135,
+            106
+          ],
+          "bbox_max": [
+            80,
+            138,
+            109
+          ],
+          "physical_dimensions_mm": [
+            6,
+            4,
+            4
+          ]
+        },
+        {
+          "component_index": 4,
+          "voxel_count": 6,
+          "volume_mm3": 6,
+          "centroid": [
+            76.33333333333333,
+            146.5,
+            84.33333333333333
+          ],
+          "bbox_min": [
+            76,
+            146,
+            84
+          ],
+          "bbox_max": [
+            77,
+            147,
+            85
+          ],
+          "physical_dimensions_mm": [
+            2,
+            2,
+            2
+          ]
+        }
+      ]
+    },
+    "WT": {
+      "total_volume_mm3": 104028,
+      "lesion_count": 1,
+      "lesions": [
+        {
+          "component_index": 1,
+          "voxel_count": 104028,
+          "volume_mm3": 104028,
+          "centroid": [
+            86.83580382204791,
+            116.11197946706656,
+            93.87975352789634
+          ],
+          "bbox_min": [
+            61,
+            83,
+            63
+          ],
+          "bbox_max": [
+            117,
+            148,
+            129
+          ],
+          "physical_dimensions_mm": [
+            57,
+            66,
+            67
+          ]
+        }
+      ]
+    },
+    "ET": {
+      "total_volume_mm3": 12774,
+      "lesion_count": 10,
+      "lesions": [
+        {
+          "component_index": 1,
+          "voxel_count": 231,
+          "volume_mm3": 231,
+          "centroid": [
+            66.12121212121212,
+            104.67099567099567,
+            86.71861471861472
+          ],
+          "bbox_min": [
+            63,
+            102,
+            83
+          ],
+          "bbox_max": [
+            70,
+            108,
+            91
+          ],
+          "physical_dimensions_mm": [
+            8,
+            7,
+            9
+          ]
+        },
+        {
+          "component_index": 2,
+          "voxel_count": 12443,
+          "volume_mm3": 12443,
+          "centroid": [
+            78.80896889817568,
+            121.21240858313911,
+            81.07666961343728
+          ],
+          "bbox_min": [
+            63,
+            95,
+            64
+          ],
+          "bbox_max": [
+            101,
+            144,
+            104
+          ],
+          "physical_dimensions_mm": [
+            39,
+            50,
+            41
+          ]
+        },
+        {
+          "component_index": 3,
+          "voxel_count": 8,
+          "volume_mm3": 8,
+          "centroid": [
+            76.875,
+            136.75,
+            107.625
+          ],
+          "bbox_min": [
+            76,
+            136,
+            107
+          ],
+          "bbox_max": [
+            78,
+            137,
+            108
+          ],
+          "physical_dimensions_mm": [
+            3,
+            2,
+            2
+          ]
+        },
+        {
+          "component_index": 4,
+          "voxel_count": 1,
+          "volume_mm3": 1,
+          "centroid": [
+            78,
+            113,
+            66
+          ],
+          "bbox_min": [
+            78,
+            113,
+            66
+          ],
+          "bbox_max": [
+            78,
+            113,
+            66
+          ],
+          "physical_dimensions_mm": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "component_index": 5,
+          "voxel_count": 83,
+          "volume_mm3": 83,
+          "centroid": [
+            81.91566265060241,
+            92.8433734939759,
+            99.6987951807229
+          ],
+          "bbox_min": [
+            79,
+            91,
+            97
+          ],
+          "bbox_max": [
+            84,
+            95,
+            102
+          ],
+          "physical_dimensions_mm": [
+            6,
+            5,
+            6
+          ]
+        },
+        {
+          "component_index": 6,
+          "voxel_count": 1,
+          "volume_mm3": 1,
+          "centroid": [
+            79,
+            114,
+            66
+          ],
+          "bbox_min": [
+            79,
+            114,
+            66
+          ],
+          "bbox_max": [
+            79,
+            114,
+            66
+          ],
+          "physical_dimensions_mm": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "component_index": 7,
+          "voxel_count": 1,
+          "volume_mm3": 1,
+          "centroid": [
+            82,
+            103,
+            91
+          ],
+          "bbox_min": [
+            82,
+            103,
+            91
+          ],
+          "bbox_max": [
+            82,
+            103,
+            91
+          ],
+          "physical_dimensions_mm": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "component_index": 8,
+          "voxel_count": 3,
+          "volume_mm3": 3,
+          "centroid": [
+            88.33333333333333,
+            102.66666666666667,
+            73
+          ],
+          "bbox_min": [
+            88,
+            102,
+            73
+          ],
+          "bbox_max": [
+            89,
+            103,
+            73
+          ],
+          "physical_dimensions_mm": [
+            2,
+            2,
+            1
+          ]
+        },
+        {
+          "component_index": 9,
+          "voxel_count": 2,
+          "volume_mm3": 2,
+          "centroid": [
+            88.5,
+            118,
+            77
+          ],
+          "bbox_min": [
+            88,
+            118,
+            77
+          ],
+          "bbox_max": [
+            89,
+            118,
+            77
+          ],
+          "physical_dimensions_mm": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "component_index": 10,
+          "voxel_count": 1,
+          "volume_mm3": 1,
+          "centroid": [
+            89,
+            102,
+            74
+          ],
+          "bbox_min": [
+            89,
+            102,
+            74
+          ],
+          "bbox_max": [
+            89,
+            102,
+            74
+          ],
+          "physical_dimensions_mm": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  "result": {
+    "job_id": "e4d271fb-de3e-417a-8c3c-f95a22d7539c",
+    "latency_seconds": 49.26261849999719,
+    "peak_rss_mb": 1031.203125,
+    "device": "cpu",
+    "missing_modalities": [],
+    "voxel_counts": {
+      "TC": 42150,
+      "WT": 104028,
+      "ET": 12774
+    },
+    "mask_path": "studies\\5d06395b-bccd-4422-ad26-889ee064c175\\job_e4d271fb-de3e-417a-8c3c-f95a22d7539c_mask.nii.gz",
+    "comparison": null
+  },
+  "verified_exports": [
+    "nifti",
+    "json",
+    "glb"
+  ],
+  "browser_errors": []
+}

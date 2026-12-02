@@ -1,0 +1,198 @@
+{
+  "date": "2026-12-02",
+  "timezone": "Asia/Karachi",
+  "backend_reference": "f18c52022aa4e8ff4d195ad59944cbb6a5aead77",
+  "checks": {
+    "playwright": {
+      "failed": 0,
+      "passed": 9,
+      "duration": "3.7 minutes"
+    },
+    "typecheck": "passed",
+    "windows_startup_syntax": "passed",
+    "unit_tests": {
+      "passed": 5,
+      "failed": 0
+    },
+    "production_build": "passed, lazy medical chunk size advisory",
+    "lint": "passed",
+    "focused_screenshot_recheck": "passed (1 test, 1.4 minutes; expanded mesh awaited before capture)"
+  },
+  "viewports": [
+    {
+      "height": 1080,
+      "width": 1920
+    },
+    {
+      "height": 900,
+      "width": 1440
+    },
+    {
+      "height": 720,
+      "width": 1280
+    },
+    {
+      "height": 844,
+      "width": 390
+    }
+  ],
+  "live_job": "e4d271fb-de3e-417a-8c3c-f95a22d7539c",
+  "screenshots": [
+    {
+      "file": "3d-viewer-1440.png",
+      "bytes": 336292
+    },
+    {
+      "file": "comparison-1280.png",
+      "bytes": 99948
+    },
+    {
+      "file": "comparison-1440.png",
+      "bytes": 101222
+    },
+    {
+      "file": "comparison-1920.png",
+      "bytes": 104629
+    },
+    {
+      "file": "comparison-390.png",
+      "bytes": 59943
+    },
+    {
+      "file": "dashboard-1280.png",
+      "bytes": 164037
+    },
+    {
+      "file": "dashboard-1440.png",
+      "bytes": 164610
+    },
+    {
+      "file": "dashboard-1920.png",
+      "bytes": 173533
+    },
+    {
+      "file": "dashboard-390.png",
+      "bytes": 111703
+    },
+    {
+      "file": "experiments-1280.png",
+      "bytes": 76546
+    },
+    {
+      "file": "experiments-1440.png",
+      "bytes": 77383
+    },
+    {
+      "file": "experiments-1920.png",
+      "bytes": 79655
+    },
+    {
+      "file": "experiments-390.png",
+      "bytes": 42316
+    },
+    {
+      "file": "imaging-workstation-1280.png",
+      "bytes": 151828
+    },
+    {
+      "file": "imaging-workstation-1440.png",
+      "bytes": 187446
+    },
+    {
+      "file": "imaging-workstation-1920.png",
+      "bytes": 242240
+    },
+    {
+      "file": "imaging-workstation-390.png",
+      "bytes": 55087
+    },
+    {
+      "file": "landing-1280.png",
+      "bytes": 331005
+    },
+    {
+      "file": "landing-1440.png",
+      "bytes": 356627
+    },
+    {
+      "file": "landing-1920.png",
+      "bytes": 375824
+    },
+    {
+      "file": "landing-390.png",
+      "bytes": 229190
+    },
+    {
+      "file": "live-workstation.png",
+      "bytes": 232426
+    },
+    {
+      "file": "new-analysis-1280.png",
+      "bytes": 112959
+    },
+    {
+      "file": "new-analysis-1440.png",
+      "bytes": 113436
+    },
+    {
+      "file": "new-analysis-1920.png",
+      "bytes": 116111
+    },
+    {
+      "file": "new-analysis-390.png",
+      "bytes": 77146
+    },
+    {
+      "file": "research-1280.png",
+      "bytes": 269642
+    },
+    {
+      "file": "research-1440.png",
+      "bytes": 274007
+    },
+    {
+      "file": "research-1920.png",
+      "bytes": 294481
+    },
+    {
+      "file": "research-390.png",
+      "bytes": 198022
+    },
+    {
+      "file": "source-mri-verified.png",
+      "bytes": 276541
+    },
+    {
+      "file": "study-library-1280.png",
+      "bytes": 90359
+    },
+    {
+      "file": "study-library-1440.png",
+      "bytes": 91734
+    },
+    {
+      "file": "study-library-1920.png",
+      "bytes": 95156
+    },
+    {
+      "file": "study-library-390.png",
+      "bytes": 51724
+    },
+    {
+      "file": "system-1280.png",
+      "bytes": 208618
+    },
+    {
+      "file": "system-1440.png",
+      "bytes": 214593
+    },
+    {
+      "file": "system-1920.png",
+      "bytes": 220076
+    },
+    {
+      "file": "system-390.png",
+      "bytes": 174745
+    }
+  ]
+}
