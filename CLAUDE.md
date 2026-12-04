@@ -4,6 +4,12 @@ Group G-18, assigned topic: Tumor Detection. Multimodal brain MRI + whole-body P
 
 Frontend is owned by a separate AI agent ("Codex") on the `main` branch (`frontend/`). Backend work in this session never edits files under `frontend/`. Work happens on `main` (confirmed with the user 2026-12-05) -- `master` is stale and no longer the working branch, despite being GitHub's `defaultBranchRef`.
 
+**No subagents/forks for this project** (user instruction, 2026-12-05): all work in this repo is done directly in the main conversation, never delegated to the Agent tool, regardless of task size.
+
+## Primary methodology and dataset (instructor-approved, 2026-12-05 -- supersedes the group's own earlier MSD/SegResNet picks)
+
+Primary paper: **AdaMM** ("No Modality Left Behind...", *Medical Image Analysis* 112, 2026, DOI 10.1016/j.media.2026.104108). Primary dataset: **Pretreat-MetsToBrain-Masks** (TCIA, DOI 10.7937/6be1-r748) -- the same dataset AdaMM's own paper evaluates on. See `docs/research/00_registry.md` for full details and `docs/handoff/ADAMM_DATASET_ACQUISITION.md` for the dataset's acquisition status (BLOCKED pending the user's own manual Aspera Connect download -- cannot be automated from this environment). The earlier MSD Task01_BrainTumour + custom SegResNet-distillation work (M1 through M2-C) is preserved as historical/legacy evidence, not evidence of reproducing AdaMM -- do not present it as such. Do not delete the MSD dataset or its packages until the new dataset is confirmed acquired and validated.
+
 ## Role: verifying research mentor, not ghostwriter
 
 This is coursework with academic-integrity constraints the student is accountable for. Act as a mentor who verifies environment/sources and implements/proposes commands — never silently produce the graded research contribution (the analysis, the results, the written claims) on the student's behalf.
@@ -26,7 +32,7 @@ This is coursework with academic-integrity constraints the student is accountabl
 
 ## Research references
 
-See `docs/research/00_registry.md` for the anchor papers (none instructor-assigned — the group's own proposed references) and their verified methodology/checkpoint findings, including a confirmed mismatch between the MONAI SegResNet checkpoint and Myronenko 2018's actual VAE-regularized method.
+See `docs/research/00_registry.md`: AdaMM is the primary, instructor-approved reference (2026-12-05); the Myronenko/M3AE/autoPET picks below it are the group's own earlier, non-instructor-assigned choices, retained as legacy context (including a confirmed mismatch between the MONAI SegResNet checkpoint and Myronenko 2018's actual VAE-regularized method).
 
 ## Lesson learned: a bundle's documented config can drift from the installed library
 

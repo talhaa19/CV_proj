@@ -2,7 +2,19 @@
 
 Status legend: VERIFIED (directly confirmed from a primary source) · PARTIAL (plausible, not fully primary-source-confirmed) · BLOCKED (unavailable).
 
-None of these were instructor-assigned — confirmed directly by the project owner (2026-11-27, M0 gate). They are the project's own chosen anchor references, proposed "subject to instructor approval where required."
+## Primary reference (instructor-approved, 2026-12-05 — supersedes the group's own prior picks below)
+
+| # | Role | Reference | Status | Checkpoint/code | License |
+|---|---|---|---|---|---|
+| 0 | **Primary methodology** | Zhu, Chen, Chen, Jiang, Zhou, Wang, Qin, Wang, Tian, "No Modality Left Behind: Adapting to Missing Modalities via Knowledge Distillation for Brain Tumor Segmentation" (**AdaMM**), *Medical Image Analysis* 112, Article 104108 (2026). [DOI:10.1016/j.media.2026.104108](https://doi.org/10.1016/j.media.2026.104108) · author-accepted manuscript: [arXiv:2509.15017v2 (HTML)](https://arxiv.org/html/2509.15017v2) | VERIFIED (read directly, Method §3.1-3.4 + Experiments §4.1-4.3, 4.5 captured in full) | [github.com/Quanato607/AdaMM](https://github.com/Quanato607/AdaMM) — **no LICENSE file present** (confirmed: GitHub detects none, no license badge on repo page) → re-implementing from the paper's own equations/architecture description in this project's own code, not copying/vendoring the official repo's source, per CLAUDE.md's redistribution-permission rule | Paper (arXiv copy): CC BY-NC-ND (Elsevier sharing policy, stated on the manuscript itself) — informs citation/quoting discipline, not code reuse, since no code was copied. Repo: unlicensed (all-rights-reserved by default) |
+
+**Primary dataset (same instructor directive):** Ramakrishnan et al., "A Large Open Access Dataset of Brain Metastasis 3D Segmentations on MRI with Clinical and Imaging Feature Information" (Pretreat-MetsToBrain-Masks), *Scientific Data* 11 (2024). [DOI:10.1038/s41597-024-03021-9](https://doi.org/10.1038/s41597-024-03021-9) · dataset DOI [10.7937/6be1-r748](https://doi.org/10.7937/6be1-r748), [TCIA collection page](https://www.cancerimagingarchive.net/collection/pretreat-metstobrain-masks/). 200 patients, 4 MRI modalities (T1, T1Gd, T2, FLAIR) + expert segmentation masks, NIfTI, CC BY 4.0, ~1.7GB. **Acquisition status: BLOCKED pending manual action** — see `docs/handoff/ADAMM_DATASET_ACQUISITION.md` (confirmed via direct inspection: TCIA's download requires the IBM Aspera Connect desktop client; the web-only Faspex portal cannot complete the transfer — "Package content is not available" with no non-Aspera fallback found).
+
+This dataset is explicitly the one AdaMM's own paper evaluates on (§4.1.3) — not a project-chosen substitute. Its label taxonomy follows BraTS 2018 (NET/ED/ET-style regions per the paper); it must NOT be mislabeled as a glioma (BraTS) cohort — these are brain **metastasis** cases, a clinically distinct population, even though the segmentation-region naming convention is shared for comparability.
+
+## Legacy/supplementary references (group's own prior picks, M0 gate 2026-11-27 — retained as historical record, no longer primary)
+
+None of these were instructor-assigned. They were the project's own chosen anchor references before the 2026-12-05 instructor realignment to AdaMM above. The MSD-based SegResNet/distillation work built against them (M1 through M2-C) is preserved as legacy/historical evidence, not evidence of reproducing AdaMM.
 
 | # | Role | Reference | Status | Checkpoint/code | License |
 |---|---|---|---|---|---|
