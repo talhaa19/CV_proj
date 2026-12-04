@@ -2,7 +2,7 @@
 
 Tracks the instructor-approved research realignment (2026-12-05 directive: "ONCOSCOPE 3D — MANDATORY RESEARCH REALIGNMENT AND COMPLETE CPU EXECUTION"). Working alone, directly, no subagents (user instruction), on branch `main`.
 
-## Current phase: research realignment + unblocked preparation (dataset acquisition blocked on user action)
+## Current phase: AdaMM architecture re-implementation (dataset acquisition still blocked on user action)
 
 ## Completed
 
@@ -13,24 +13,41 @@ Tracks the instructor-approved research realignment (2026-12-05 directive: "ONCO
 5. **Updated documentation**: `docs/research/00_registry.md` (AdaMM + Pretreat-MetsToBrain-Masks as primary, legacy references demoted, not deleted), `CLAUDE.md` (primary methodology/dataset section, no-subagents instruction, branch note), this file, and the dataset-acquisition doc.
 6. **Did NOT delete or quarantine the MSD dataset/packages** — correctly following the directive's own safety rule (no irreversible deletion before the new dataset is acquired and validated). Nothing removed yet.
 
+## Completed (continued) -- architecture re-implementation
+
+7. **AdaMM architecture fully re-implemented** under `oncoscope/models/adamm/`, module by module, each committed and pushed separately with its own correctness tests before moving to the next (same discipline as every prior milestone in this project):
+   - `backbone.py`: Encoder3D (init conv + 3 stride-2 downsampling stages), AdapterBank (15 independent lightweight residual adapters, one per non-empty modality combination), Decoder3D (U-Net-style, not shared between teacher/student). 6/6 tests.
+   - `graph_module.py`: GARM -- GraphNet3D (graph-node alignment, Eq. 5-6), CrossGraphEnhancement (Eq. 7-8), GraphRefinementAndReprojection (Eq. 9-14, thresholded cosine adjacency + joint GAT + voxel reprojection). 6/6 tests.
+   - `bbdm.py`: GSME (global style matching, Eq. 1-2), BottleneckDiscriminator + adversarial loss (Eq. 3), combined BBDM loss (Eq. 4). 7/7 tests. **Real bug found and fixed**: the shared teacher-bottleneck anchor leaked gradient into the teacher through the student-side computation (fixed with an explicit `.detach()`).
+   - `lgrm.py`: LesionPresenceHead (Eq. 15), presence gating (Eq. 16), disagreement weighting (Eq. 17), weighted Dice + BCE loss (Eq. 18-19). 6/6 tests.
+   - `model.py`: AdaMMTeacher, AdaMMStudent, and `joint_loss` (Eq. 20) tying everything together. 4/4 integration tests. **Real bug found and fixed**: LGRM's probability volume (from an intermediate decoder stage) was never resized to the ground truth's full resolution before computing Dice -- a genuine shape-mismatch crash.
+   - **One documented (not a bug) finding**: with random/untrained features, GARM's thresholded (tau=0.8) cross-graph adjacency is provably empty (cosine similarity between random high-dimensional vectors essentially never exceeds 0.8), so two specific parameter groups receive exactly zero gradient at cold start. Confirmed by direct inspection, documented in `graph_module.py`'s own docstring, explicitly carved out (not silently ignored) in the test suite.
+   - 29/29 AdaMM-specific tests passing; full project suite re-run after each module to confirm no regression to the existing (now-legacy) M1-M2-C work.
+8. **Paper-to-code traceability matrix** written: `docs/research/adamm_traceability.md` -- every equation mapped to its code, every interpretation/ambiguity stated plainly, every "VERIFIED" claim scoped honestly (shape/gradient correctness on synthetic tensors, not numerical agreement with the unavailable official implementation, not a trained model).
+
 ## In progress / next
 
-- Re-implementing GARM, BBDM, LGRM as new modules under `oncoscope/models/adamm/`, with CPU correctness tests on synthetic tensors (shapes matching the paper's described dimensions) — this does not need the real dataset to start, same pattern as the M2-B/M2-C distillation work's own bounded correctness tests.
-- Paper-to-code traceability matrix (directive §8) — will be written alongside the implementation, not after, so each module's doc comment can point at its exact equation number.
-- Checkpoint investigation (author-provided AdaMM weights) — not yet checked; next step.
-- CPU-compatibility audit of the new implementation (no accidental `.cuda()`, GPU-only AMP, etc.) — straightforward given this is being written CPU-first from the start, but will be explicitly verified, not assumed.
+- CPU-compatibility audit: straightforward so far (no `.cuda()`/GPU-only AMP calls exist anywhere in the new code -- it was written CPU-first from the start), but a final explicit grep/review pass is still worth doing before claiming it complete.
+- Checkpoint investigation (author-provided AdaMM weights): checked directly (not assumed) -- confirmed **no checkpoint exists**: no GitHub Releases, no mention of "checkpoint" anywhere on the repo's README page, same outcome as M3AE in the prior cycle. Will initialize from scratch (random init) once real training is possible.
+- Training loop for AdaMM (analogous to `oncoscope/models/improved/training.py`'s resumable-checkpoint pattern) -- not yet written; the architecture + loss are verified, the training orchestration (optimizer scheduling, checkpointing, resumability, logging) is the next real piece of work, but doesn't need to happen before the dataset arrives.
 
 ## Not started (blocked or sequenced after the above)
 
 - Dataset download, verification, manifest generation, split — blocked on the user's manual Aspera step.
-- Feasibility pilot, overnight training, evaluation, deployment, backend integration, end-to-end demo — all depend on having real data; architecture code can be written and unit-tested first, but no real training claim will be made until real data exists.
+- Feasibility pilot, overnight training, evaluation, deployment, backend integration, end-to-end demo — all depend on having real data; architecture code is written and unit-tested, but no real training claim will be made until real data exists.
 
 ## Blockers
 
 1. **Pretreat-MetsToBrain-Masks acquisition** — requires the user's own Aspera Connect download (see `docs/handoff/ADAMM_DATASET_ACQUISITION.md`). Not automatable from this environment.
-2. **AdaMM author checkpoint availability** — not yet investigated (next step); likely similar outcome to M3AE in the prior cycle (no releases published on the repo), but will be checked directly, not assumed.
+2. **AdaMM author checkpoint availability** — CONFIRMED unavailable (checked directly: no releases, no checkpoint link anywhere on the repo page). Training will start from scratch once data exists.
 
 ## Commits this cycle (chronological)
 
 - `51d7f1a`, `2a0872e`, `d656687`, `afc8642` — tail end of the (now legacy) MSD/CPU-overnight track, stopped cleanly before the pivot.
-- (this checkpoint) — research realignment documentation: registry, CLAUDE.md, this file, dataset-acquisition doc.
+- `0c22c93` — research realignment documentation: registry, CLAUDE.md, this file, dataset-acquisition doc.
+- `1bbbf3b` — GARM re-implementation + tests.
+- `a99613d` — backbone (encoder/decoder/Adapter Bank) + tests.
+- `e056986` — BBDM re-implementation + tests (includes the teacher-gradient-leak fix).
+- `4e54dd5` — LGRM re-implementation + tests.
+- `51eaf8c` — joint model wiring + `joint_loss` + integration tests (includes the LGRM-resize-shape-mismatch fix).
+- (this checkpoint) — traceability matrix, this progress update.
