@@ -1,0 +1,95 @@
+"""Bounded CPU correctness tests for BBDM (AdaMM paper Section 3.1, Eq. 1-4)
+-- synthetic tensors, gradient-flow and documented-interpretation checks
+only (no numerical match to the unavailable official implementation)."""
+from __future__ import annotations
+
+import torch
+
+from oncoscope.models.adamm.bbdm import (
+    BottleneckDiscriminator,
+    adversarial_loss,
+    bbdm_loss,
+    global_style_matching_loss,
+)
+
+
+def test_gsme_loss_is_zero_when_student_exactly_matches_teacher():
+    enc = torch.randn(1, 8, 4, 4, 4)
+    dec = torch.randn(1, 8, 4, 4, 4)
+    bottleneck = torch.randn(1, 8, 4, 4, 4)
+    out = global_style_matching_loss(enc.clone(), dec.clone(), enc, dec, bottleneck)
+    assert torch.allclose(out.loss, torch.tensor(0.0), atol=1e-5)
+
+
+def test_gsme_loss_is_positive_and_differentiable_when_student_differs():
+    student_enc = torch.randn(1, 8, 4, 4, 4, requires_grad=True)
+    student_dec = torch.randn(1, 8, 4, 4, 4, requires_grad=True)
+    teacher_enc = torch.randn(1, 8, 4, 4, 4)
+    teacher_dec = torch.randn(1, 8, 4, 4, 4)
+    teacher_bn = torch.randn(1, 8, 4, 4, 4)
+    out = global_style_matching_loss(student_enc, student_dec, teacher_enc, teacher_dec, teacher_bn)
+    assert out.loss.item() > 0.0
+    out.loss.backward()
+    assert student_enc.grad is not None and torch.isfinite(student_enc.grad).all()
+    assert student_dec.grad is not None and torch.isfinite(student_dec.grad).all()
+
+
+def test_gsme_handles_mismatched_spatial_sizes_via_pooling():
+    # encoder feature at a coarser spatial size than decoder/bottleneck -- common in practice since
+    # these come from different stages of the network.
+    student_enc = torch.randn(1, 8, 2, 2, 2)
+    student_dec = torch.randn(1, 8, 4, 4, 4)
+    teacher_enc = torch.randn(1, 8, 2, 2, 2)
+    teacher_dec = torch.randn(1, 8, 4, 4, 4)
+    teacher_bn = torch.randn(1, 8, 4, 4, 4)
+    out = global_style_matching_loss(student_enc, student_dec, teacher_enc, teacher_dec, teacher_bn)
+    assert torch.isfinite(out.loss)
+
+
+def test_gradient_does_not_flow_into_teacher_through_gsme():
+    """The teacher must be a fixed distillation target -- GSME detaches the
+    teacher side (see global_style_matching_loss's F.mse_loss(s, t.detach())),
+    so no gradient should reach it even if it requires_grad=True."""
+    student_enc = torch.randn(1, 8, 4, 4, 4, requires_grad=True)
+    student_dec = torch.randn(1, 8, 4, 4, 4, requires_grad=True)
+    teacher_enc = torch.randn(1, 8, 4, 4, 4, requires_grad=True)
+    teacher_dec = torch.randn(1, 8, 4, 4, 4, requires_grad=True)
+    teacher_bn = torch.randn(1, 8, 4, 4, 4, requires_grad=True)
+    out = global_style_matching_loss(student_enc, student_dec, teacher_enc, teacher_dec, teacher_bn)
+    out.loss.backward()
+    assert teacher_enc.grad is None
+    assert teacher_dec.grad is None
+    assert teacher_bn.grad is None
+
+
+def test_discriminator_output_shape_and_gradient_flow():
+    disc = BottleneckDiscriminator(channels=16)
+    x = torch.randn(2, 16, 4, 4, 4)
+    out = disc(x)
+    assert out.shape == (2, 1)
+    out.sum().backward()
+    for p in disc.parameters():
+        assert p.grad is not None and torch.isfinite(p.grad).all()
+
+
+def test_adversarial_loss_is_finite_and_differentiable_wrt_student_and_discriminator():
+    disc = BottleneckDiscriminator(channels=8)
+    f_teacher = torch.randn(1, 8, 4, 4, 4)  # teacher side: no grad needed to flow back into the backbone here
+    f_student = torch.randn(1, 8, 4, 4, 4, requires_grad=True)
+    loss = adversarial_loss(disc, f_teacher, f_student)
+    assert torch.isfinite(loss)
+    loss.backward()
+    assert f_student.grad is not None and torch.isfinite(f_student.grad).all()
+    for p in disc.parameters():
+        assert p.grad is not None and torch.isfinite(p.grad).all()
+
+
+def test_bbdm_loss_combines_gsme_and_adversarial_correctly():
+    disc = BottleneckDiscriminator(channels=8)
+    shape = (1, 8, 4, 4, 4)
+    student_enc, student_dec, student_garm = (torch.randn(*shape) for _ in range(3))
+    teacher_enc, teacher_dec, teacher_bn, teacher_garm = (torch.randn(*shape) for _ in range(4))
+    out = bbdm_loss(disc, student_enc, student_dec, student_garm, teacher_enc, teacher_dec, teacher_bn, teacher_garm, lambda_adv=2.0, theta_gsme=3.0)
+    expected_total = 2.0 * out.adversarial + out.gsme
+    assert torch.allclose(out.total, expected_total, atol=1e-5)
+    assert torch.isfinite(out.total)
