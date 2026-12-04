@@ -99,20 +99,30 @@ def lgrm_loss(
     q_miss: torch.Tensor, p_hat_miss: torch.Tensor,
     ground_truth: torch.Tensor,
 ) -> LGRMLossOutput:
-    """Eq. 15-19. q_full/q_miss: (B, 3, H, W, D) per-lesion-type probability
-    volumes from the complete-modality (teacher) and missing-modality
-    (student) branches respectively. ground_truth: (B, 3, H, W, D) binary
-    masks in the same NET/ED/ET channel order. y_cls (Eq. 19's hard labels)
-    is derived here via max-pooling ground_truth over the spatial dims, as
-    the paper specifies ("obtained by max pooling the ground-truth
-    segmentation masks")."""
+    """Eq. 15-19. q_full/q_miss: (B, 3, H', W', D') per-lesion-type
+    probability volumes from the complete-modality (teacher) and
+    missing-modality (student) branches respectively -- H'/W'/D' is
+    whatever decoder stage feeds LesionPresenceHead (the paper's "u2", an
+    intermediate, not-yet-full-resolution decoder feature), which is why
+    this function resizes q_full/q_miss up to ground_truth's spatial size
+    before computing Dice: the two are not guaranteed to already match, and
+    Eq. 16's own use of q (gating a "final segmentation output" S*) only
+    makes sense at full resolution. ground_truth: (B, 3, H, W, D) binary
+    masks in the same NET/ED/ET channel order, at full resolution. y_cls
+    (Eq. 19's hard labels) is derived here via max-pooling ground_truth over
+    the spatial dims, as the paper specifies ("obtained by max pooling the
+    ground-truth segmentation masks")."""
     y_cls = F.adaptive_max_pool3d(ground_truth, 1).flatten(1)  # (B, 3), hard 0/1 presence labels
 
     w_full = presence_weights(p_hat_full, y_cls)
     w_miss = presence_weights(p_hat_miss, y_cls)
 
-    dice_full_per_type = 1.0 - _soft_dice_coefficient(q_full, ground_truth)  # (B, 3)
-    dice_miss_per_type = 1.0 - _soft_dice_coefficient(q_miss, ground_truth)
+    target_size = ground_truth.shape[2:]
+    q_full_resized = q_full if q_full.shape[2:] == target_size else F.interpolate(q_full, size=target_size, mode="trilinear", align_corners=False)
+    q_miss_resized = q_miss if q_miss.shape[2:] == target_size else F.interpolate(q_miss, size=target_size, mode="trilinear", align_corners=False)
+
+    dice_full_per_type = 1.0 - _soft_dice_coefficient(q_full_resized, ground_truth)  # (B, 3)
+    dice_miss_per_type = 1.0 - _soft_dice_coefficient(q_miss_resized, ground_truth)
 
     loss_dice_full = (w_full * dice_full_per_type).mean()
     loss_dice_miss = (w_miss * dice_miss_per_type).mean()

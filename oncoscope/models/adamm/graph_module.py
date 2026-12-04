@@ -137,7 +137,37 @@ class GraphRefinementAndReprojection(nn.Module):
     diagonal blocks), applies a single joint GAT pass, then reprojects the
     refined CF-side node features back to dense voxel space using the
     original soft-assignment matrices (combined per Eq. 13's softmax-weighted
-    merge), finally refining with 1x1x1 convs and a residual add (Eq. 14)."""
+    merge), finally refining with 1x1x1 convs and a residual add (Eq. 14).
+
+    KNOWN COLD-START CHARACTERISTIC (confirmed by direct test, not just
+    suspected): only `g_cf_final` (the CF half of the joint GAT's output) is
+    reprojected -- `g_gf_final` is computed (it participates in the joint
+    attention, potentially influencing `g_cf_final` through cross-attention)
+    but otherwise discarded, matching Eq. 14's residual term using the
+    original `f_gf`/`f_cf`, not a GF-side reprojection. With random/
+    untrained features, cosine similarity between GF and CF graph nodes
+    essentially never exceeds the tau=0.8 threshold (confirmed: adjacency is
+    entirely zero for random inputs), so the joint graph's cross-attention
+    block is the identity self-loop only, and `CrossGraphEnhancement.gcn_g`
+    (which exclusively feeds the discarded `g_gf_final` path) receives
+    EXACTLY zero gradient at initialization -- not approximately small, but
+    identically zero (verified directly). This is a faithful consequence of
+    the paper's hard-threshold design, not a bug in this re-implementation;
+    as encoder features become more structured during training, GF/CF
+    cosine similarity is expected to rise, and real cross-graph edges (and
+    gradient to gcn_g) should appear. See tests/test_adamm_model.py's
+    optimizer-step test for where this is exercised and explicitly
+    documented, rather than silently assumed away.
+
+    The same cause cascades into `_SimpleGAT.attn`: when every node's only
+    unmasked neighbor is itself (the cold-start case above), `F.softmax`
+    over a single valid logit is identically 1.0 regardless of that
+    logit's value -- so the attention-SCORING linear layer's output has no
+    effect on the result, and it too receives exactly zero gradient.
+    `_SimpleGAT.linear` (the feature transform actually used as the
+    output) is unaffected by this and still receives real gradient, since
+    the self-attention-only case reduces to `output = linear(nodes)`
+    directly."""
 
     def __init__(self, channels: int):
         super().__init__()
