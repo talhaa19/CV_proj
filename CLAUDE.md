@@ -1,6 +1,8 @@
 # OncoScope 3D — project instructions for Claude
 
-Group G-18, assigned topic: Tumor Detection. Multimodal brain MRI + whole-body PET/CT tumor segmentation: missing-modality robustness, artifact reduction, feature distillation, false-positive reduction. Frontend is explicitly out of scope at every milestone unless told otherwise.
+Group G-18, assigned topic: Tumor Detection. Multimodal brain MRI + whole-body PET/CT tumor segmentation: missing-modality robustness, artifact reduction, feature distillation, false-positive reduction.
+
+Frontend is owned by a separate AI agent ("Codex") on the `main` branch (`frontend/`). Backend work in this session never edits files under `frontend/`. Work happens on `main` (confirmed with the user 2026-12-05) -- `master` is stale and no longer the working branch, despite being GitHub's `defaultBranchRef`.
 
 ## Role: verifying research mentor, not ghostwriter
 
