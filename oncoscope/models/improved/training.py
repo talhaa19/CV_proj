@@ -124,6 +124,7 @@ def run_distillation_training(
     manifest_sha256: str = "unknown",
     allow_full_run: bool = False,
     resume_from: Path | None = None,
+    on_step: "callable | None" = None,
 ) -> dict:
     """Resume semantics (audit-correction, M2-C): this is COMPLETED-EPOCH
     recovery, not true mid-batch recovery. A checkpoint saved at an epoch
@@ -147,7 +148,16 @@ def run_distillation_training(
     `use_distillation` flag against the current call's arguments and
     raises rather than silently continuing on a mismatch -- resuming a run
     against the wrong dataset subset or the wrong arm would otherwise fail
-    silently, not loudly."""
+    silently, not loudly.
+
+    `on_step` (CPU-overnight addition): optional callable invoked once per
+    optimizer step with a dict (run_id, epoch, total_epochs, step,
+    total_steps, loss, segmentation_loss, distillation_loss, lr,
+    elapsed_seconds_this_epoch). Purely additive -- omitting it changes
+    nothing about training itself; it exists so a caller (e.g. an overnight
+    CPU orchestration script) can log/persist live per-step progress without
+    this already-verified loop needing to know anything about logging,
+    CPU/RAM measurement, or git checkpointing."""
     if config.epochs > config.max_smoke_epochs and not allow_full_run:
         raise RuntimeError(
             f"epochs={config.epochs} exceeds max_smoke_epochs={config.max_smoke_epochs} and "
@@ -246,10 +256,19 @@ def run_distillation_training(
         total_loss, n_batches = 0.0, 0
         start = time.time()
 
+        total_steps = len(train_loader) if hasattr(train_loader, "__len__") else None
         for step, batch in enumerate(train_loader):
             step_result = train_step(teacher, student, batch, optimizer, config, device, scaler, generator)
             total_loss += step_result["loss"]
             n_batches += 1
+            if on_step is not None:
+                on_step({
+                    "run_id": run_id, "epoch": epoch, "total_epochs": config.epochs,
+                    "step": step, "total_steps": total_steps,
+                    "loss": step_result["loss"], "segmentation_loss": step_result.get("seg_loss"),
+                    "distillation_loss": step_result.get("distill_loss"),
+                    "lr": optimizer.param_groups[0]["lr"], "elapsed_seconds_this_epoch": time.time() - start,
+                })
             if config.checkpoint_every_n_steps and (step + 1) % config.checkpoint_every_n_steps == 0:
                 save_checkpoint(
                     last_ckpt_path, student, optimizer, scheduler, epoch, best_metric, scaler,

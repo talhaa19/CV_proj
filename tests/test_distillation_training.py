@@ -435,3 +435,33 @@ def test_import_gpu_results_rejects_a_path_traversal_zip_member(tmp_path):
             import_gpu_results.main()
     finally:
         sys.argv = old_argv
+
+
+def test_on_step_callback_fires_once_per_real_step_with_correct_fields(tmp_path):
+    """CPU-overnight addition: on_step is purely additive -- training behavior
+    (loss/history/checkpoints) must be identical whether or not it's passed;
+    this only checks the callback itself fires correctly and carries real,
+    per-step-varying values (not a static/stubbed dict)."""
+    loader = [_tiny_batch(), _tiny_batch()]
+    teacher, student = build_teacher_student_pair()
+    config = DistillationTrainingConfig(epochs=2, use_distillation=True, amp=False, checkpoint_dir=tmp_path)
+
+    calls = []
+    result = run_distillation_training(
+        teacher, student, loader, loader, config, run_id="on_step_test",
+        allow_full_run=True, on_step=lambda info: calls.append(info),
+    )
+
+    assert len(calls) == 2 * len(loader), "on_step must fire exactly once per real optimizer step, every epoch"
+    for i, info in enumerate(calls):
+        assert info["run_id"] == "on_step_test"
+        assert info["total_epochs"] == 2
+        assert info["total_steps"] == len(loader)
+        assert info["step"] == i % len(loader)
+        assert isinstance(info["loss"], float) and info["loss"] == info["loss"], "loss must be a real finite float, not NaN/missing"
+        assert info["segmentation_loss"] is not None and info["distillation_loss"] is not None, "use_distillation=True must populate both loss components"
+        assert info["lr"] > 0.0
+    # epoch field must actually vary (not a constant placeholder) across the two real epochs
+    assert {c["epoch"] for c in calls} == {0, 1}
+    # training itself is unaffected: result shape matches a call with no callback at all
+    assert "history" in result and len(result["history"]) == 2
