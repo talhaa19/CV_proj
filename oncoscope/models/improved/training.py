@@ -190,6 +190,33 @@ def run_distillation_training(
                 "a control run as a distilled run (or vice versa)."
             )
 
+        # CPU-overnight-correction: the cosine scheduler's T_max is constructed from
+        # config.epochs (above), and load_checkpoint's scheduler.load_state_dict overwrites
+        # that freshly-constructed T_max with whatever T_max the checkpoint was ORIGINALLY
+        # saved under -- CosineAnnealingLR.state_dict() includes T_max as plain instance
+        # state, confirmed empirically (torch 2.15). This is fine as long as config.epochs
+        # is the same across every call for a given run_id. It silently corrupts the LR
+        # schedule if it ISN'T: a 1-epoch "probe" call (T_max=1) whose checkpoint is then
+        # resumed by a "real" call with a larger config.epochs (as the GPU notebook's
+        # probe-then-extend pattern does) leaves the scheduler permanently stuck at
+        # T_max=1 for the rest of training -- confirmed by direct reproduction: LR
+        # oscillates [0.0001, 0.0, 0.0001, 0.0, ...] every epoch instead of decaying
+        # smoothly across the intended full budget, effectively zeroing the learning rate
+        # on every other epoch. Same fail-loud pattern as the two checks above: a caller
+        # MUST keep config.epochs constant across every call that resumes the same run_id
+        # (a genuinely different epoch budget needs a fresh run_id/checkpoint path, not a
+        # resume), or this raises instead of silently producing a corrupted schedule.
+        prior_total_epochs = ckpt_extra.get("total_epochs")
+        if prior_total_epochs is not None and prior_total_epochs != config.epochs:
+            raise ValueError(
+                f"resume_from={resume_from} was scheduled against config.epochs={prior_total_epochs}, "
+                f"this call's config.epochs={config.epochs} -- resuming with a different total epoch "
+                "budget would silently corrupt the CosineAnnealingLR schedule (T_max round-trips "
+                "through the scheduler's own state_dict, so the loaded checkpoint's original T_max "
+                "wins, not this call's). Use a fresh run_id for a genuinely different epoch budget "
+                "instead of resuming this one."
+            )
+
         epoch_completed = ckpt_extra.get("epoch_completed", True)  # old checkpoints (no flag) assumed epoch-complete
         start_epoch = ckpt["epoch"] + 1 if epoch_completed else ckpt["epoch"]
         best_metric = ckpt.get("best_metric", best_metric)
@@ -210,6 +237,7 @@ def run_distillation_training(
             "history": history,
             "epochs_without_improvement": epochs_without_improvement,
             "cuda_rng_state": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+            "total_epochs": config.epochs,
         }
 
     for epoch in range(start_epoch, config.epochs):

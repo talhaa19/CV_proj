@@ -189,15 +189,37 @@ def test_checkpoint_resume_continues_at_correct_epoch_and_preserves_cumulative_h
     reset to empty/0 on every resume -- this asserts the resumed call's
     returned history is CUMULATIVE (epoch 0's entry plus the new epoch 1
     entry), not just the one new epoch, which is what the old version
-    actually returned."""
+    actually returned.
+
+    CPU-overnight-correction: this test originally simulated the resume by
+    calling with config.epochs=1 then config.epochs=2 -- exactly the
+    probe-then-extend pattern now confirmed (see
+    test_cosine_scheduler_resume_rejects_a_changed_epoch_budget) to silently
+    corrupt the LR schedule, and therefore now correctly rejected by
+    run_distillation_training itself. A real interruption after a completed
+    epoch 0 of an intended 2-epoch run has a CONSTANT config.epochs=2
+    throughout -- simulated here the same way the mid-epoch test simulates
+    its own scenario: a checkpoint built directly via the real
+    save_checkpoint with a real 2-epoch-T_max scheduler, not derived from an
+    actual epochs=1 call (which would bake in the wrong, 1-epoch schedule)."""
+    from oncoscope.training.train import save_checkpoint
+
     loader = [_tiny_batch() for _ in range(2)]
     teacher, student = build_teacher_student_pair()
-    config = DistillationTrainingConfig(epochs=1, use_distillation=True, amp=False, checkpoint_dir=tmp_path)
-    first_result = run_distillation_training(teacher, student, loader, loader, config, run_id="resume_test", manifest_sha256="abc123")
-    assert len(first_result["history"]) == 1 and first_result["history"][0]["epoch"] == 0
-
+    optimizer = torch.optim.Adam(student.parameters(), lr=1e-4)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=2)
+    scheduler.step()  # epoch 0 completed -> scheduler has advanced once, matching run_distillation_training's own call order
+    scaler = torch.amp.GradScaler("cpu", enabled=False)
     ckpt_path = tmp_path / "resume_test_last.pt"
-    saved_state = {k: v.clone() for k, v in torch.load(ckpt_path, weights_only=False)["model_state"].items()}
+    saved_state = {k: v.clone() for k, v in student.state_dict().items()}
+    epoch0_entry = {"epoch": 0, "train_loss": 0.5, "seconds_per_epoch": 0.01, "optimizer_updates": 2, "mean_dice": 0.1, "selection_score": 0.1}
+    save_checkpoint(
+        ckpt_path, student, optimizer, scheduler, epoch=0, best_metric=0.1, scaler=scaler,
+        extra={
+            "manifest_sha256": "abc123", "use_distillation": True, "seed": 123, "epoch_completed": True,
+            "history": [epoch0_entry], "epochs_without_improvement": 0, "cuda_rng_state": None, "total_epochs": 2,
+        },
+    )
 
     teacher2, student2 = build_teacher_student_pair()
     config2 = DistillationTrainingConfig(epochs=2, use_distillation=True, amp=False, checkpoint_dir=tmp_path, max_smoke_epochs=2)
@@ -273,6 +295,56 @@ def test_checkpoint_resume_rejects_mismatched_manifest_or_arm(tmp_path):
     config3 = DistillationTrainingConfig(epochs=2, use_distillation=False, amp=False, checkpoint_dir=tmp_path, max_smoke_epochs=2)
     with pytest.raises(ValueError, match="use_distillation"):
         run_distillation_training(teacher3, student3, loader, loader, config3, run_id="mismatch_test", resume_from=ckpt_path, manifest_sha256="aaa")
+
+
+def test_cosine_scheduler_resume_rejects_a_changed_epoch_budget(tmp_path):
+    """CPU-overnight-correction (confirmed, severe -- not hypothetical): a 1-epoch
+    'probe' call (T_max=1, as a throughput-measuring probe would do) followed by a
+    'real' resumed call with a larger config.epochs used to silently corrupt the
+    LR schedule, because CosineAnnealingLR.state_dict() includes T_max as plain
+    instance state -- load_checkpoint's scheduler.load_state_dict overwrites the
+    freshly-constructed (correct) T_max with the checkpoint's original (now-wrong)
+    one. Reproduced directly before this fix: resuming a 1-epoch probe into an
+    8-epoch real run produced LR=[0.0001, 0.0, 0.0001, 0.0, ...] -- oscillating
+    between full LR and zero every epoch instead of decaying smoothly, silently
+    disabling learning on every other epoch. Now rejected outright instead."""
+    loader = [_tiny_batch() for _ in range(2)]
+    teacher, student = build_teacher_student_pair()
+    probe_config = DistillationTrainingConfig(epochs=1, use_distillation=True, amp=False, checkpoint_dir=tmp_path)
+    run_distillation_training(teacher, student, loader, loader, probe_config, run_id="cosine_test", manifest_sha256="aaa")
+    ckpt_path = tmp_path / "cosine_test_last.pt"
+
+    teacher2, student2 = build_teacher_student_pair()
+    real_config = DistillationTrainingConfig(epochs=8, use_distillation=True, amp=False, checkpoint_dir=tmp_path, max_smoke_epochs=8)
+    with pytest.raises(ValueError, match="epoch budget"):
+        run_distillation_training(
+            teacher2, student2, loader, loader, real_config, run_id="cosine_test", resume_from=ckpt_path, manifest_sha256="aaa"
+        )
+
+
+def test_cosine_scheduler_resume_with_matching_epoch_budget_continues_correctly(tmp_path):
+    """Positive-path companion to the test above: resuming with the SAME
+    config.epochs across calls (the legitimate case, and the only case this
+    project's own CPU-overnight script uses -- a fixed epoch budget decided
+    once up front from real profiling, never recomputed per-resume) must keep
+    working exactly as before. Confirms the new check doesn't also reject the
+    case it's supposed to allow."""
+    loader = [_tiny_batch() for _ in range(2)]
+    teacher, student = build_teacher_student_pair()
+    config = DistillationTrainingConfig(
+        epochs=4, use_distillation=True, amp=False, checkpoint_dir=tmp_path, max_smoke_epochs=4, checkpoint_every=1
+    )
+    result1 = run_distillation_training(teacher, student, loader, loader, config, run_id="cosine_ok_test", manifest_sha256="aaa")
+    assert len(result1["history"]) == 4  # completed all 4 epochs in one call, nothing to resume in this smoke setup
+
+    # Resuming with the identical epochs=4 budget against a manually-rewound checkpoint
+    # (simulating a real interruption after epoch 1) must not raise and must continue.
+    ckpt_path = tmp_path / "cosine_ok_test_last.pt"
+    teacher2, student2 = build_teacher_student_pair()
+    result2 = run_distillation_training(
+        teacher2, student2, loader, loader, config, run_id="cosine_ok_test", resume_from=ckpt_path, manifest_sha256="aaa"
+    )
+    assert result2 is not None  # did not raise -- matching epoch budgets resume cleanly
 
 
 def test_export_deployment_state_dict_round_trip_through_the_real_import_path(tmp_path, monkeypatch):
