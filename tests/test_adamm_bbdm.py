@@ -46,6 +46,21 @@ def test_gsme_handles_mismatched_spatial_sizes_via_pooling():
     assert torch.isfinite(out.loss)
 
 
+def test_gsme_handles_non_cubic_mismatched_spatial_sizes():
+    """Real bug, found via scripts/run_adamm_feasibility_probe.py at the
+    paper's actual non-cubic 160x192x168 input resolution: to_common()
+    pooled to a cube-root-derived target shape, which either errors or
+    silently distorts the aspect ratio once any feature map isn't cubic.
+    Fixed to pool to the smallest map's own actual (h, w, d) shape."""
+    student_enc = torch.randn(1, 8, 3, 5, 4)  # deliberately non-cubic in all three dims
+    student_dec = torch.randn(1, 8, 6, 10, 8)
+    teacher_enc = torch.randn(1, 8, 3, 5, 4)
+    teacher_dec = torch.randn(1, 8, 6, 10, 8)
+    teacher_bn = torch.randn(1, 8, 6, 10, 8)
+    out = global_style_matching_loss(student_enc, student_dec, teacher_enc, teacher_dec, teacher_bn)
+    assert torch.isfinite(out.loss)
+
+
 def test_gradient_does_not_flow_into_teacher_through_gsme():
     """The teacher must be a fixed distillation target -- GSME detaches the
     teacher side (see global_style_matching_loss's F.mse_loss(s, t.detach())),

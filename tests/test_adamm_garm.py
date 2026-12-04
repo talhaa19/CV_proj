@@ -80,15 +80,28 @@ def test_garm_end_to_end_shape_and_gradient_flow():
         assert torch.isfinite(p.grad).all(), f"parameter {name} has a non-finite gradient"
 
 
-def test_garm_rejects_non_cubic_bottleneck_gracefully_or_handles_it():
-    """The reprojection step assumes a cubic bottleneck (H=W=D) to reshape the
-    flattened voxel dimension back to 3D -- this is true by construction for
-    this project's patch-based 3D training (see oncoscope/preprocessing), so
-    this test documents and locks in that assumption rather than silently
-    letting a non-cubic input produce a wrong reshape."""
+def test_garm_handles_cubic_bottleneck():
     channels = 8
     garm = GARM(channels, n_nodes=4)
     f_gf = torch.randn(1, channels, 4, 4, 4)
     f_cf = torch.randn(1, channels, 4, 4, 4)
     out = garm(f_gf, f_cf)
     assert out.shape == (1, channels, 4, 4, 4)
+
+
+def test_garm_handles_non_cubic_bottleneck():
+    """Real bug, found via scripts/run_adamm_feasibility_probe.py at the
+    paper's actual 160x192x168 input resolution: the reprojection step used
+    to assume a cubic bottleneck (reshaping via round(N ** (1/3))), which
+    silently breaks for any non-cubic spatial shape -- the paper's own
+    downsampled bottleneck for 160x192x168 (3 stride-2 layers -> 20x24x21)
+    is not cubic. Fixed by reshaping from f_gf's own actual spatial shape
+    instead of a derived guess; this test locks that fix in with a shape
+    that is deliberately non-cubic in all three dimensions, not just two."""
+    channels = 8
+    garm = GARM(channels, n_nodes=4)
+    f_gf = torch.randn(1, channels, 5, 6, 7)
+    f_cf = torch.randn(1, channels, 5, 6, 7)
+    out = garm(f_gf, f_cf)
+    assert out.shape == (1, channels, 5, 6, 7)
+    out.sum().backward()  # also confirm gradients still flow through the corrected reshape

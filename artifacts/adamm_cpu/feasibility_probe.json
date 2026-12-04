@@ -1,0 +1,91 @@
+{
+  "results": [
+    {
+      "shape": [
+        32,
+        32,
+        32
+      ],
+      "base_channels": 16,
+      "rss_before_mb": 268.6976,
+      "rss_after_forward_mb": 322.486272,
+      "rss_after_backward_mb": 346.99264,
+      "peak_rss_delta_mb": 78.29504,
+      "forward_teacher_s": 0.07431259999975737,
+      "forward_student_s": 0.08518249999997352,
+      "backward_s": 0.39095279999946797,
+      "total_s": 0.550618399999621,
+      "loss_value": 3.505034923553467
+    },
+    {
+      "shape": [
+        64,
+        64,
+        64
+      ],
+      "base_channels": 16,
+      "rss_before_mb": 349.0816,
+      "rss_after_forward_mb": 582.475776,
+      "rss_after_backward_mb": 432.16896,
+      "peak_rss_delta_mb": 83.08736,
+      "forward_teacher_s": 0.4324914999997418,
+      "forward_student_s": 0.5063021000005392,
+      "backward_s": 4.379381000000649,
+      "total_s": 5.3183397000002515,
+      "loss_value": 37.02366256713867
+    },
+    {
+      "shape": [
+        96,
+        96,
+        96
+      ],
+      "base_channels": 16,
+      "rss_before_mb": 439.58272,
+      "rss_after_forward_mb": 1197.142016,
+      "rss_after_backward_mb": 577.634304,
+      "peak_rss_delta_mb": 138.051584,
+      "forward_teacher_s": 0.8759047999992617,
+      "forward_student_s": 1.2801461999997628,
+      "backward_s": 5.888877899999898,
+      "total_s": 8.04509969999981,
+      "loss_value": 212.18763732910156
+    },
+    {
+      "shape": [
+        128,
+        128,
+        128
+      ],
+      "base_channels": 16,
+      "rss_before_mb": 507.86304,
+      "rss_after_forward_mb": 2551.668736,
+      "rss_after_backward_mb": 1043.27168,
+      "peak_rss_delta_mb": 535.40864,
+      "forward_teacher_s": 2.5058140000001004,
+      "forward_student_s": 2.5029545999996117,
+      "backward_s": 15.44888600000013,
+      "total_s": 20.457818199999565,
+      "loss_value": 596.035400390625
+    },
+    {
+      "shape": [
+        160,
+        192,
+        168
+      ],
+      "base_channels": 16,
+      "rss_before_mb": 619.241472,
+      "rss_after_forward_mb": 5185.581056,
+      "rss_after_backward_mb": 1985.9456,
+      "peak_rss_delta_mb": 1366.704128,
+      "forward_teacher_s": 5.183096700000533,
+      "forward_student_s": 6.131916799999999,
+      "backward_s": 41.8055746,
+      "total_s": 53.12078490000022,
+      "loss_value": 3440.136962890625
+    }
+  ],
+  "aborted_reason": null,
+  "complete": true
+}

@@ -67,15 +67,17 @@ def global_style_matching_loss(
     flattening, since the Gram product requires matching voxel-count on the
     shared axis)."""
     def to_common(*maps: torch.Tensor) -> list[torch.Tensor]:
-        target_n = min(m.shape[2:].numel() for m in maps)
+        # Target is the ACTUAL (h, w, d) spatial shape of whichever map has the fewest voxels, not a
+        # cube root derived from voxel count. Bug found and fixed via
+        # scripts/run_adamm_feasibility_probe.py at the paper's own non-cubic 160x192x168 resolution:
+        # a cube-root-derived target shape doesn't match any real feature map's shape once the input
+        # itself isn't cubic, and adaptive_avg_pool3d to a wrong-shaped target either errors or
+        # silently distorts the aspect ratio.
+        target_shape = min((m.shape[2:] for m in maps), key=lambda s: s.numel())
         out = []
         for m in maps:
-            n = m.shape[2:].numel()
-            if n != target_n:
-                # cube root works for this project's cubic-patch convention; a non-cubic spatial
-                # shape would need a differently-shaped pool, which this project's data never has.
-                side = round(target_n ** (1 / 3))
-                m = F.adaptive_avg_pool3d(m, (side, side, side))
+            if tuple(m.shape[2:]) != tuple(target_shape):
+                m = F.adaptive_avg_pool3d(m, target_shape)
             out.append(_flatten_spatial(m))
         return out
 

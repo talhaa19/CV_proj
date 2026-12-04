@@ -205,9 +205,13 @@ class GraphRefinementAndReprojection(nn.Module):
         p_merged = (weights[:, 0] * p_gf + weights[:, 1] * p_cf)  # (B, K, N)
         projected = torch.bmm(g_cf_final.transpose(1, 2), p_merged)  # (B, C, N) -- Eq. 14's F
 
-        n = projected.shape[-1]
-        h = round(n ** (1 / 3))  # bottleneck is cubic by construction (see AdaMMBackbone)
-        projected = projected.view(b, c, h, h, h)
+        # Reshape back using f_gf's ACTUAL spatial shape (H, W, D), not an assumed cube root of N.
+        # Bug found and fixed via scripts/run_adamm_feasibility_probe.py: a cube-root reshape silently
+        # assumed H=W=D, which breaks for any non-cubic input -- including the paper's own 160x192x168
+        # resolution, whose 3-stride-2-downsampled bottleneck (20, 24, 21) is not cubic. f_gf is already
+        # (B, C, H, W, D) at this exact bottleneck resolution, so its own shape is the correct, general
+        # source of truth, not a derived guess.
+        projected = projected.view(b, c, *f_gf.shape[2:])
 
         # Eq. 14: F' = Conv2(Conv1(F) + Conv0(F_gf + F_cf))
         return self.conv2(self.conv1(projected) + self.conv0(f_gf + f_cf))
