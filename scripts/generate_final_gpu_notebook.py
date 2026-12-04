@@ -499,10 +499,17 @@ if SHARED_BUDGET_PATH.exists():
     SHARED_EPOCH_BUDGET = json.loads(SHARED_BUDGET_PATH.read_text())['shared_epoch_budget']
     print(f"Reusing already-computed shared epoch budget from a prior run (no re-profiling): {SHARED_EPOCH_BUDGET} epochs.")
 else:
+    # Profiling uses separate, throwaway run_ids (RUN_ID_B/C + '_probe'), never RUN_ID_B/RUN_ID_C
+    # themselves. run_distillation_training now REJECTS resuming a run_id across a changed
+    # config.epochs (CosineAnnealingLR's T_max round-trips through the checkpoint's own
+    # state_dict, so resuming a 1-epoch probe into a longer "real" run silently corrupted the
+    # LR schedule -- see oncoscope/models/improved/training.py's fail-loud check and its test).
+    # So the real training calls below always start these run_ids fresh, for the FULL shared
+    # budget -- the probe epoch's compute is spent on timing only, not reused as real training.
     train_loader_b, val_loader_b = build_loaders()
     teacher_b, student_b, config_b = build_arm(use_distillation=False)
     probe_start = time.time()
-    run_distillation_training(teacher_b, student_b, train_loader_b, val_loader_b, config_b, run_id=RUN_ID_B,
+    run_distillation_training(teacher_b, student_b, train_loader_b, val_loader_b, config_b, run_id=f'{RUN_ID_B}_probe',
                                manifest_sha256=SUBSET_MANIFEST_SHA256, allow_full_run=True)
     seconds_per_epoch_b = time.time() - probe_start
     del teacher_b, student_b
@@ -511,7 +518,7 @@ else:
     train_loader_c, val_loader_c = build_loaders()
     teacher_c, student_c, config_c = build_arm(use_distillation=True)
     probe_start = time.time()
-    run_distillation_training(teacher_c, student_c, train_loader_c, val_loader_c, config_c, run_id=RUN_ID_C,
+    run_distillation_training(teacher_c, student_c, train_loader_c, val_loader_c, config_c, run_id=f'{RUN_ID_C}_probe',
                                manifest_sha256=SUBSET_MANIFEST_SHA256, allow_full_run=True)
     seconds_per_epoch_c = time.time() - probe_start
     del teacher_c, student_c
@@ -519,14 +526,14 @@ else:
 
     slower_seconds_per_epoch = max(seconds_per_epoch_b, seconds_per_epoch_c)
     remaining_budget_seconds = max(0.0, GPU_HOURS_BUDGET_TOTAL * 3600 - seconds_per_epoch_b - seconds_per_epoch_c)
-    additional_epochs = int(remaining_budget_seconds / (2 * slower_seconds_per_epoch)) if slower_seconds_per_epoch > 0 else 0
-    SHARED_EPOCH_BUDGET = 1 + additional_epochs  # the 1 profiling epoch above already ran for both arms
+    SHARED_EPOCH_BUDGET = max(1, int(remaining_budget_seconds / (2 * slower_seconds_per_epoch))) if slower_seconds_per_epoch > 0 else 1
     SHARED_BUDGET_PATH.write_text(json.dumps({
         'shared_epoch_budget': SHARED_EPOCH_BUDGET,
         'seconds_per_epoch_b': seconds_per_epoch_b, 'seconds_per_epoch_c': seconds_per_epoch_c,
     }, indent=2))
     print(f"Arm B: {seconds_per_epoch_b/60:.1f} min/epoch | Arm C: {seconds_per_epoch_c/60:.1f} min/epoch "
-          f"-> shared budget: {SHARED_EPOCH_BUDGET} epochs for BOTH arms (sized to fit the slower one).")
+          f"-> shared budget: {SHARED_EPOCH_BUDGET} epochs for BOTH arms, trained fresh from scratch "
+          f"(the probe epoch above was timing-only, not resumed into this run).")
 
 print(f"Training both arms for exactly {SHARED_EPOCH_BUDGET} epochs each -- the only intended difference is use_distillation.")
 

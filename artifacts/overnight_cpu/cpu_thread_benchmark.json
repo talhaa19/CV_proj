@@ -1,0 +1,29 @@
+{
+  "hard_facts": {
+    "cuda_available": false,
+    "mkldnn_available": true,
+    "cpu_capability": "DEFAULT",
+    "torch_version": "2.15.0+cpu",
+    "default_num_threads": 4,
+    "default_num_interop_threads": 4
+  },
+  "patch_size_used": 48,
+  "arm_used": "distilled",
+  "results": [
+    {
+      "n_threads_compute": 3,
+      "torch_get_num_threads": 3,
+      "mean_seconds_per_step": 4.111273500000038,
+      "min_seconds_per_step": 3.860622400000011,
+      "max_seconds_per_step": 4.26322469999991
+    },
+    {
+      "n_threads_compute": 4,
+      "torch_get_num_threads": 4,
+      "mean_seconds_per_step": 4.105473299999858,
+      "min_seconds_per_step": 3.8221537999997963,
+      "max_seconds_per_step": 4.265865699999722
+    }
+  ],
+  "recommendation": "n_threads=4 (4.105s/step, vs 4.111s/step for the other configuration)"
+}
