@@ -80,14 +80,62 @@ hitting a usage limit):
 - Budget split: 2.1h teacher pretraining (35%) + 3.9h student distillation (65%), using the full 137-patient train split and 24-patient val split, never touching the 39 held-out test patients.
 - Confirmed started correctly: log shows the real split counts (137/24/39) and correct budget computation on launch.
 
+## 2026-12-05, mid-training update: backend integration done in parallel with training
+
+While the real training run (PID 16632) executes in the background, the
+following was built and tested directly against the *architecture and
+plumbing* (not yet against a real trained checkpoint, since none exists
+yet) -- done in parallel per the deadline-override directive's explicit
+instruction not to spend the whole remaining budget on training alone:
+
+11. **`oncoscope/inference/adamm_predict.py`**: real sliding-window AdaMM
+    inference adapter (`run_adamm_inference`, `AdaMMCheckpointRegistry`,
+    `detect_missing_modalities`) -- reuses the existing modality-loading
+    and geometry-validation code from the legacy inference path rather
+    than duplicating it. 3/3 tests (real-data mechanism tests, not
+    checkpoint-dependent).
+12. **`oncoscope/models/adamm/deployment.py`**: `export_teacher_deployment_state_dict` /
+    `export_student_deployment_state_dicts` -- splits the training
+    bundle's prefixed state dict into separate, strict-validated
+    deployment files; the discriminator is deliberately never exported
+    (training-only). 3/3 tests.
+13. **Backend API wiring** (`oncoscope/api/main.py`, `oncoscope/storage/db.py`):
+    `mode="adamm"` job submission now dispatches to real AdaMM inference,
+    fails explicitly (not silently) when no checkpoint is registered yet,
+    and persists results with a new `model_variant` column plus
+    `net_voxels`/`ed_voxels`/`et_voxels` (additive, nullable -- legacy rows
+    unaffected). `/model-registry` and `/capabilities` restructured to
+    report AdaMM as `primary_methodology`. **Real bug found and fixed**:
+    `/validate` only recognized the legacy MSD modality names, so an
+    AdaMM-labeled study with all 4 real files would have been reported as
+    "all modalities missing" -- now checks both naming conventions.
+    2 new focused API tests + 2 pre-existing tests updated for the new
+    response shape (same assertions, new field names, not weakened).
+14. **`docs/handoff/ADAMM_FRONTEND_INTEGRATION.md`** written for Codex:
+    documents the modality order difference, the disjoint NET/ED/ET vs
+    legacy overlapping WT/TC/ET convention (explicitly flags this as
+    **not yet resolved** for shared-UI rendering, not silently assumed),
+    the real `/validate` bug and fix, and that `mode="adamm"` submission
+    is wired end-to-end.
+- Full project suite re-confirmed clean after this work: **184 passed, 13 skipped (real-data/real-checkpoint-gated), 0 failed.**
+- Committed as `3c12afa`, pushed to `origin/main`.
+
+**Training status at this checkpoint** (09:50): teacher-pretraining phase,
+epoch 1/11 of ~11, step ~131/137, loss trending down within epoch
+(1.6→1.3 range per step, noisy per-batch but the epoch-level trend is
+downward since epoch 0's late steps were also in the 1.3-1.6 band).
+Process confirmed alive (`Get-Process -Id 16632`), ~95% CPU utilization
+sustained, RSS well under the measured feasibility ceiling (~700-960MB
+vs the 6GB safety bound). No crashes, no NaN/inf losses observed in the
+log so far.
+
 ## Remaining work (planned, not yet started)
 
 - Monitor training to completion (or to the 6h budget limit).
-- Real evaluation on the val cohort (`scripts/run_adamm_evaluation.py`, already written, reuses the existing dataset-agnostic `oncoscope.evaluation.metrics`).
-- Deployment checkpoint export (teacher + student, analogous to the MSD track's `export_deployment_state_dict` pattern).
-- Backend AdaMM inference adapter + API integration + `docs/handoff/ADAMM_FRONTEND_INTEGRATION.md` for Codex.
-- Final regression suite + end-to-end HTTP verification.
-- Final deliverables zip.
+- Real evaluation on the val cohort (`scripts/run_adamm_evaluation.py`, already written, reuses the existing dataset-agnostic `oncoscope.evaluation.metrics`, not yet run against a real checkpoint since training hasn't produced one yet).
+- Export real deployment checkpoints once training produces them, and register them at the paths `_adamm_student_available()` checks.
+- Real end-to-end HTTP workflow verification with the real trained checkpoint (create study -> upload -> validate -> submit adamm job -> results -> slices -> measurements -> mesh -> export).
+- Final regression suite re-run + final deliverables zip.
 
 ## Completed
 
