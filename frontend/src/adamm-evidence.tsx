@@ -1,3 +1,4 @@
+import DeployedResearch from "./deployed-research";
 import { useState } from "react";
 import { useApi, type RecordData } from "./api";
 import Evidence, { collectRows } from "./evidence";
@@ -37,6 +38,10 @@ export default function AdaMMEvidence() {
   const rows = collectRows(detail.data).filter((r) =>
     Object.keys(r).some((k) => /^(NET|ED)_/.test(k)),
   );
+  const artifact = detail.data?.results as RecordData | undefined;
+  const deployed =
+    !!artifact?.student_by_condition &&
+    Array.isArray(artifact?.per_patient_evaluation_rows);
   return (
     <section className="panel adamm-evidence">
       <h2>Corrected AdaMM evidence</h2>
@@ -66,7 +71,9 @@ export default function AdaMMEvidence() {
       {detail.error && (
         <ErrorBox error={detail.error} retry={() => void detail.refetch()} />
       )}
-      {rows.length ? (
+      {deployed ? (
+        <DeployedResearch artifact={artifact!} />
+      ) : rows.length ? (
         <Evidence rows={rows} />
       ) : (
         <State
@@ -83,24 +90,26 @@ export default function AdaMMEvidence() {
           </p>
         </State>
       )}
-      {detail.data && (
+      {detail.data && !deployed && (
         <details className="evidence-support" open={!rows.length}>
           <summary>Supplied training histories</summary>
           <TrainingHistory data={detail.data} />
         </details>
       )}
-      <details className="evidence-support">
-        <summary>Metric conventions and availability</summary>
-        <p className="muted">
-          Charts support supplied teacher / corrected-student histories and
-          per-patient or missing-modality metrics. Dice, IoU, HD95 with supplied
-          units, sensitivity, precision, false-positive / false-negative
-          volumes, lesion-level results and latency stay undefined until
-          measured and registered. The current aggregate robustness endpoint
-          serves historical MSD results.
-        </p>
-      </details>
-      {detail.data && (
+      {!deployed && (
+        <details className="evidence-support">
+          <summary>Metric conventions and availability</summary>
+          <p className="muted">
+            Charts support supplied teacher / corrected-student histories and
+            per-patient or missing-modality metrics. Dice, IoU, HD95 with
+            supplied units, sensitivity, precision, false-positive /
+            false-negative volumes, lesion-level results and latency stay
+            undefined until measured and registered. The current aggregate
+            robustness endpoint serves historical MSD results.
+          </p>
+        </details>
+      )}
+      {detail.data && !deployed && (
         <details>
           <summary>
             Supplied configuration, provenance and evaluation artifact

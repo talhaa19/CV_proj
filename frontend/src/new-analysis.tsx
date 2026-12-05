@@ -122,7 +122,7 @@ export default function NewAnalysis() {
       if (!submit) {
         setMessage(
           validation.status === "validated"
-            ? `Study prepared and validated.${validation.missing_modalities.length ? ` Accepted missing inputs: ${validation.missing_modalities.join(", ")}.` : " Complete input."} Submit when the AdaMM checkpoint is available.`
+            ? `Study prepared and validated.${validation.missing_modalities.length ? ` Accepted missing inputs: ${validation.missing_modalities.join(", ")}.` : " Complete input."} Ready to submit AdaMM analysis.`
             : `Uploads saved. Backend validation did not accept this study. Missing inputs: ${validation.missing_modalities.join(", ") || "none reported"}. No inference submitted.`,
         );
         return;
@@ -281,7 +281,7 @@ export default function NewAnalysis() {
             <div className="notice" aria-label="Missing-modality guidance">
               {validated
                 ? validated.status === "validated"
-                  ? `Backend validation accepted ${modalities.filter(m => !validated.missing_modalities.includes(m)).join(", ")}${validated.missing_modalities.length ? ` with ${validated.missing_modalities.join(", ")} missing` : ""}.`
+                  ? `Backend validation accepted ${modalities.filter((m) => !validated.missing_modalities.includes(m)).join(", ")}${validated.missing_modalities.length ? ` with ${validated.missing_modalities.join(", ")} missing` : ""}.`
                   : "Backend validation did not accept this study. Your uploads are saved; review the validation feedback."
                 : "Choose any nonempty input combination. Prepare & validate checks the current backend's acceptance of your inputs before analysis."}
             </div>

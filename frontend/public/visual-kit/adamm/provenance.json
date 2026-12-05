@@ -1,0 +1,67 @@
+{
+  "kind": "prediction",
+  "model_variant": "adamm",
+  "case_id": "BraTS-MET-00090-000",
+  "job_id": "09a55765-1cbc-433f-916f-0b89545d5cb8",
+  "study_id": "e192d7c6-f983-4562-9498-eb02285f5a54",
+  "checkpoint_sha256": "2af90debcf4c2287085e47991c3851fca84d5904cd2872f63e92fcc63fe6d7df",
+  "experiment_id": "f62af23e-4c43-4927-9660-6632832e024e",
+  "source_sha256": {
+    "T1": "e964cbbce24e80f6910c9b5334812588c31933f765e4694198c6003bf061568a",
+    "T1Gd": "5a16cb64c672f126f8163ca69bc8a3c02b4e9d71c9bd9751fffbe6005150c6cf",
+    "T2": "74c49329dc36e620993e0071559f8481317827f598ec7f9abcf45a79bc8e21cf",
+    "FLAIR": "68e1002d15ee8828c1273f83e4c4fc81597b7d1cccc4c5b4df00cd091d014864"
+  },
+  "mask_sha256": "115304e28e9648726b41d6f6ec1079527ca136494c54bef7ad252a1b6f0b22bd",
+  "shape": [
+    240,
+    240,
+    155,
+    3
+  ],
+  "affine": [
+    [
+      1.0,
+      0.0,
+      -0.0,
+      -0.0
+    ],
+    [
+      0.0,
+      1.0,
+      -0.0,
+      239.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "axial_voxel": 39,
+  "hero_axial_voxels": [
+    27,
+    33,
+    39,
+    45,
+    51
+  ],
+  "voxel_counts": {
+    "NET": 0,
+    "ED": 28335,
+    "ET": 0
+  },
+  "selection": "First frozen validation patient; axial slice with largest predicted ED area. No test patient selected.",
+  "limitation": "ED prediction includes false positives; NET and ET are empty for this case. Actual prediction, not expert annotation. No tumor boundaries enlarged or fabricated.",
+  "display": "Native axial grid, transposed and vertically flipped. Uniform raster resize and artistic glass/color/spacing; not a diagnostic orientation viewer.",
+  "dataset": "Pretreat-MetsToBrain-Masks",
+  "dataset_doi": "10.7937/6be1-r748",
+  "license": "CC BY 4.0"
+}

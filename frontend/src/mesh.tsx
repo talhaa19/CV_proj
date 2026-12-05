@@ -307,7 +307,7 @@ export default function Mesh({
               <input
                 aria-label={`Show ${r} mesh`}
                 type="checkbox"
-                checked={shown[r]}
+                checked={!!shown[r] && !regionErrors[r] && !!stats[r]}
                 disabled={!!error || !!regionErrors[r] || loading}
                 onChange={(e) =>
                   setShown((s) => ({ ...s, [r]: e.target.checked }))
@@ -354,8 +354,11 @@ export default function Mesh({
           </span>
         </div>
         <small>
-          Unmodified prediction geometry · tumor only · overlapping regions
-          share native mesh coordinates.
+          Unmodified prediction geometry · tumor only ·{" "}
+          {variant === "adamm"
+            ? "disjoint NET / ED / ET"
+            : "historical overlapping regions"}{" "}
+          · native mesh coordinates.
         </small>
       </div>
     </div>

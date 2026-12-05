@@ -13,7 +13,10 @@ export default function OverlayReveal({
 }) {
   const [position, setPosition] = useState(50);
   return (
-    <figure className="overlay-reveal" style={{ margin: 0 }}>
+    <figure
+      className={`overlay-reveal${prediction ? " prediction-preview" : ""}`}
+      style={{ margin: 0 }}
+    >
       <div
         className="mri-preview-window reveal-window"
         style={{

@@ -160,6 +160,17 @@ export default function SliceStackHero() {
           ? "model output, not clinical evidence."
           : "not AdaMM predictions."}{" "}
         <a href={assets.provenance_url}>Asset provenance</a>
+        {assets.kind === "prediction" && assets.voxel_counts && (
+          <small className="hero-prediction-regions">
+            {" "}
+            Nonempty output:{" "}
+            {Object.entries(assets.voxel_counts)
+              .filter(([, count]) => count > 0)
+              .map(([region]) => region)
+              .join(", ") || "none"}
+            . Empty classes are not rendered.
+          </small>
+        )}
       </figcaption>
     </figure>
   );

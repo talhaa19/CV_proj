@@ -6,7 +6,7 @@ export interface Study {
   status: string;
   created_at: string;
   pipeline?: "adamm" | "legacy" | null;
-  files?: { modality: string; path: string }[];
+  files?: { id?: string; modality: string; path: string; sha256?: string }[];
   jobs?: { id: string; mode: string; status: string }[];
 }
 export interface Job {

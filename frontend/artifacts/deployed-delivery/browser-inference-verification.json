@@ -1,0 +1,82 @@
+[
+  {
+    "patient": "BraTS-MET-00090-000",
+    "job": "d1b8248b-57c4-4cc6-b444-984bdb80e828",
+    "result": {
+      "job_id": "d1b8248b-57c4-4cc6-b444-984bdb80e828",
+      "model_variant": "adamm",
+      "latency_seconds": 68.34438840000075,
+      "peak_rss_mb": null,
+      "device": "cpu",
+      "missing_modalities": [],
+      "voxel_counts": {
+        "NET": 0,
+        "ED": 28335,
+        "ET": 0
+      },
+      "mask_path": "studies\\459dd36f-856c-45db-ab34-0d78e78b7cdf\\job_d1b8248b-57c4-4cc6-b444-984bdb80e828_mask.nii.gz",
+      "comparison": null
+    },
+    "measurements": {
+      "NET": {
+        "total_volume_mm3": 0,
+        "lesion_count": 0
+      },
+      "ED": {
+        "total_volume_mm3": 28335,
+        "lesion_count": 139
+      },
+      "ET": {
+        "total_volume_mm3": 0,
+        "lesion_count": 0
+      }
+    },
+    "json_variant": "adamm",
+    "exports": [
+      "JSON",
+      "NIfTI",
+      "GLB"
+    ]
+  },
+  {
+    "patient": "BraTS-MET-00100-000",
+    "job": "b7ec1401-12f4-41f5-ac5d-b29fcc87dcd2",
+    "result": {
+      "job_id": "b7ec1401-12f4-41f5-ac5d-b29fcc87dcd2",
+      "model_variant": "adamm",
+      "latency_seconds": 39.048972399992635,
+      "peak_rss_mb": null,
+      "device": "cpu",
+      "missing_modalities": [
+        "T1Gd"
+      ],
+      "voxel_counts": {
+        "NET": 0,
+        "ED": 32381,
+        "ET": 0
+      },
+      "mask_path": "studies\\49875dd6-5250-456b-b8e1-02eb9e6ef692\\job_b7ec1401-12f4-41f5-ac5d-b29fcc87dcd2_mask.nii.gz",
+      "comparison": null
+    },
+    "measurements": {
+      "NET": {
+        "total_volume_mm3": 0,
+        "lesion_count": 0
+      },
+      "ED": {
+        "total_volume_mm3": 32381,
+        "lesion_count": 137
+      },
+      "ET": {
+        "total_volume_mm3": 0,
+        "lesion_count": 0
+      }
+    },
+    "json_variant": "adamm",
+    "exports": [
+      "JSON",
+      "NIfTI",
+      "GLB"
+    ]
+  }
+]

@@ -1,5 +1,9 @@
 # Final frontend verification — OncoScope 3D
 
+The deployed-model delivery and real complete/missing-modality verification are
+now documented in [FINAL_FRONTEND_DELIVERY.md](FINAL_FRONTEND_DELIVERY.md).
+The pre-checkpoint limitations below are retained as a dated historical record.
+
 Verified December 5, 2026, Asia/Karachi. Frontend work in
 `D:\Projects\TZ_CV_Proj`, branch `main`, against backend commit
 `1c490462f86708891f2501e418a9b470c247f918`. Concurrent backend/training changes

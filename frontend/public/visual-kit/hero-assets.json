@@ -1,15 +1,40 @@
 {
-  "kind": "annotation",
+  "kind": "prediction",
   "model_variant": "adamm",
   "case_id": "BraTS-MET-00090-000",
-  "checkpoint_sha256": null,
-  "provenance_url": "/visual-kit/pretreat/provenance.json",
-  "fallback": "/visual-kit/pretreat/hero-fallback.png",
+  "job_id": "09a55765-1cbc-433f-916f-0b89545d5cb8",
+  "checkpoint_sha256": "2af90debcf4c2287085e47991c3851fca84d5904cd2872f63e92fcc63fe6d7df",
+  "provenance_url": "/visual-kit/adamm/provenance.json",
+  "fallback": "/visual-kit/adamm/hero-fallback.png",
   "textures": [
-    "/visual-kit/pretreat/hero/layer-00.png",
-    "/visual-kit/pretreat/hero/layer-01.png",
-    "/visual-kit/pretreat/hero/layer-02.png",
-    "/visual-kit/pretreat/hero/layer-03.png",
-    "/visual-kit/pretreat/hero/layer-04.png"
-  ]
+    "/visual-kit/adamm/hero/layer-00.png",
+    "/visual-kit/adamm/hero/layer-01.png",
+    "/visual-kit/adamm/hero/layer-02.png",
+    "/visual-kit/adamm/hero/layer-03.png",
+    "/visual-kit/adamm/hero/layer-04.png"
+  ],
+  "comparison": {
+    "kind": "prediction",
+    "model_variant": "adamm",
+    "case_id": "BraTS-MET-00090-000",
+    "job_id": "09a55765-1cbc-433f-916f-0b89545d5cb8",
+    "checkpoint_sha256": "2af90debcf4c2287085e47991c3851fca84d5904cd2872f63e92fcc63fe6d7df",
+    "provenance_url": "/visual-kit/adamm/provenance.json",
+    "source": "/visual-kit/adamm/modality-FLAIR.png",
+    "overlay": "/visual-kit/adamm/prediction-overlay.png"
+  },
+  "workstation_preview": {
+    "kind": "prediction",
+    "model_variant": "adamm",
+    "case_id": "BraTS-MET-00090-000",
+    "job_id": "09a55765-1cbc-433f-916f-0b89545d5cb8",
+    "checkpoint_sha256": "2af90debcf4c2287085e47991c3851fca84d5904cd2872f63e92fcc63fe6d7df",
+    "provenance_url": "/visual-kit/adamm/provenance.json",
+    "image": "/visual-kit/adamm/workstation-preview.png"
+  },
+  "voxel_counts": {
+    "NET": 0,
+    "ED": 28335,
+    "ET": 0
+  }
 }

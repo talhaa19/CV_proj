@@ -1,5 +1,16 @@
 # Third-party notices
 
+## Deployed AdaMM visualization derivatives
+
+`public/visual-kit/adamm/` contains source MRI slices and genuine deployed
+student prediction overlays from Pretreat-MetsToBrain-Masks (TCIA,
+[DOI 10.7937/6be1-r748](https://doi.org/10.7937/6be1-r748), CC BY 4.0).
+`provenance.json` identifies the source job, case, hashes, affine, slice indices
+and limitations. Contrast normalization, uniform raster resizing and artistic
+glass/color/spacing are presentation adaptations. Empty NET and ET outputs are
+not filled. The workstation capture shows the actual application and native
+backend GLB mesh; it is not a claim of diagnostic accuracy.
+
 This frontend uses the installed packages below. Original license texts are reproduced where supplied by the npm distribution. Build and test dependencies retain their notices in node_modules and the lockfile.
 
 ## Design and scientific references

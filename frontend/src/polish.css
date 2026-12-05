@@ -1,4 +1,22 @@
 /* Focused final refinement; native medical geometry and source assets are unchanged. */
+.deployed-research h3 { margin: 12px 0; font-size: 16px; }
+.segmentation-story .prediction-preview .mri-preview-window img { transform: none; }
+.hero-prediction-regions { display: block; font-size: inherit; }
+.scientific-limitations p { margin: 8px 0 0; font-size: 12px; }
+.research-facts { display: flex; flex-wrap: wrap; gap: 24px; margin: 18px 0; color: #5a7465; font-size: 12px; }
+.research-facts strong { font-size: 23px; margin-right: 5px; color: #214c40; }
+.condition-table { max-height: 450px; }
+.condition-table th { position: sticky; top: 0; background: #edf2e6; z-index: 1; }
+.condition-table tbody th { position: static; background: transparent; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.condition-table td, .condition-table th { padding: 9px 12px; }
+.condition-table small { display: block; font-size: 10px; font-weight: 400; color: #798c7b; margin-top: 3px; }
+.teacher-comparison { margin: 22px 0; border-top: 1px solid #dde6d8; padding-top: 12px; }
+.teacher-comparison svg { display: block; width: 100%; max-width: 850px; }
+.deployed-training .training-history { display: flex; flex-wrap: wrap; align-items: start; gap: 12px; }
+.deployed-training .training-history h3, .deployed-training .training-history > label { flex-basis: 100%; margin: 0; }
+.deployed-training .training-history figure { flex: 1 1 300px; min-width: 0; margin: 0; }
+.deployed-training .training-history svg { max-height: 220px; }
+@media(max-width:600px) { .condition-table table { min-width: 560px; } .teacher-comparison { overflow-x: auto; } .teacher-comparison svg { min-width: 570px; } }
 .workspace-content {
   padding: 22px 28px;
 }

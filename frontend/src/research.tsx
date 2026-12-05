@@ -1,4 +1,5 @@
 import AdaMMEvidence from "./adamm-evidence";
+import DeployedResearch from "./deployed-research";
 import {
   ModelReadiness,
   ModalityCombinations,
@@ -34,6 +35,7 @@ export default function Research({
     !!selected,
   );
   const [patient, setPatient] = useState("all");
+  const selectedArtifact = detail.data?.results as RecordData | undefined;
   const [condition, setCondition] = useState("all");
   const rows = Array.isArray(results.data?.rows)
     ? (results.data.rows as RecordData[])
@@ -257,6 +259,9 @@ export default function Research({
             <ErrorBox error={detail.error} />
           ) : detail.isPending ? (
             <State title="Loading experiment…" />
+          ) : selectedArtifact?.student_by_condition &&
+            Array.isArray(selectedArtifact.per_patient_evaluation_rows) ? (
+            <DeployedResearch artifact={selectedArtifact} />
           ) : (
             <>
               <Evidence rows={collectRows(detail.data)} />

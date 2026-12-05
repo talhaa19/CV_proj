@@ -31,7 +31,11 @@ export default function TrainingHistory({ data }: { data: unknown }) {
       k !== "epoch" &&
       histories.some((h) => h.rows.some((r) => typeof r[k] === "number")),
   );
-  const selected = keys.includes(metric) ? metric : keys[0];
+  const selected = keys.includes(metric)
+    ? metric
+    : keys.includes("val_loss")
+      ? "val_loss"
+      : keys[0];
   return (
     <section className="training-history">
       <h3>Supplied training history</h3>

@@ -157,7 +157,11 @@ export default function SystemView() {
             return (
               <div key={key}>
                 <div>
-                  <h3>{key.replaceAll("_", " ")}</h3>
+                  <h3>
+                    {key === "feature_distillation_training"
+                      ? "Legacy feature-distillation training"
+                      : key.replaceAll("_", " ")}
+                  </h3>
                   {typeof value === "string" && value !== "available" && (
                     <p>
                       {value

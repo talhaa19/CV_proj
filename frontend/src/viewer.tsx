@@ -1,6 +1,6 @@
 import { regionsFor, regionNames, modalities } from "./methodology";
 import Anatomy from "./anatomy";
-import { expectedHash, demo } from "./identity";
+import { expectedHash, demo, fileHash } from "./identity";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +19,7 @@ import {
   base,
   download,
   post,
+  request,
   sourceFiles,
   useApi,
   type Job,
@@ -43,19 +44,23 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
   const [studyName, setStudyName] = useState(
     knownDemo?.name || "Research analysis",
   );
+  const [locatedStudy, setLocatedStudy] = useState<Study>();
   useEffect(() => {
     let active = true;
+    const abort = new AbortController();
     const locate = async () => {
       if (knownDemo) {
         setStudyName(knownDemo.name);
-        return;
       }
       for (const study of library.data?.items || []) {
-        const detail = (await fetch(`${base}/studies/${study.id}`).then((r) =>
-          r.json(),
-        )) as Study;
+        const detail = await request<Study>(`/studies/${study.id}`, {
+          signal: abort.signal,
+        });
         if (detail.jobs?.some((j) => j.id === id)) {
-          if (active) setStudyName(detail.name);
+          if (active) {
+            setStudyName(detail.name);
+            setLocatedStudy(detail);
+          }
           break;
         }
       }
@@ -63,6 +68,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
     if (library.data) void locate().catch(() => {});
     return () => {
       active = false;
+      abort.abort();
     };
   }, [id, library.data, knownDemo]);
   const result = useApi<Result>(`/jobs/${id}/result`, completed, false);
@@ -71,7 +77,10 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
     (!result.data?.model_variant && job.data?.mode === "adamm");
   const regions = regionsFor(adamm ? "adamm" : "legacy");
   const [selectedRegion, setRegion] = useState("");
-  const region = regions.includes(selectedRegion) ? selectedRegion : regions[0];
+  const region = regions.includes(selectedRegion)
+    ? selectedRegion
+    : (regions.find((r) => (result.data?.voxel_counts[r] ?? 0) > 0) ??
+      regions[0]);
   const [selectedVariant, setVariant] = useState("improved");
   const variant = adamm ? "adamm" : selectedVariant;
   const [slice, setSlice] = useState<Record<string, number>>({
@@ -84,7 +93,53 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
   const [meshVisible, setMeshVisible] = useState(true);
   const [tab, setTab] = useState("axial");
   const [source, setSource] = useState<File>();
+  const [autoSource, setAutoSource] = useState(true);
   const [modality, setModality] = useState("FLAIR");
+  const sourceMeta = locatedStudy?.jobs?.some((j) => j.id === id)
+    ? locatedStudy.files?.find(
+        (f) => f.modality === modality || f.modality === "4D",
+      )
+    : undefined;
+  const sourceExpected = sourceMeta?.sha256 || expectedHash(id, modality);
+  const retrievedSource = useQuery({
+    queryKey: ["original-study-source", locatedStudy?.id, sourceMeta?.id],
+    enabled:
+      completed &&
+      autoSource &&
+      !source &&
+      !!sourceMeta?.id &&
+      !!sourceMeta?.sha256,
+    staleTime: Infinity,
+    gcTime: 60000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(
+        `${base}/studies/${locatedStudy!.id}/files/${sourceMeta!.id}/source`,
+        { signal },
+      );
+      if (!response.ok)
+        throw new ApiError(
+          response.status,
+          "Original source MRI could not be retrieved. Attach a verified original or retry retrieval.",
+        );
+      const file = new File(
+        [await response.blob()],
+        `${sourceMeta!.modality}.nii.gz`,
+      );
+      if ((await fileHash(file)) !== sourceMeta!.sha256)
+        throw Error(
+          "Retrieved MRI identity differs from the backend's recorded SHA-256. Overlay disabled.",
+        );
+      return file;
+    },
+  });
+  useEffect(() => {
+    if (autoSource && retrievedSource.data) setSource(retrievedSource.data);
+  }, [retrievedSource.data, autoSource]);
+  useEffect(() => {
+    setSource(undefined);
+    setAutoSource(true);
+  }, [id, modality]);
   const [opacity, setOpacity] = useState(0.45);
   const [actionError, setActionError] = useState<unknown>();
   const [started] = useState(Date.now());
@@ -367,10 +422,12 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
       {!!actionError && <ErrorBox error={actionError} />}
       {adamm && (
         <p className="notice">
-          AdaMM prediction · brain metastasis research. Same-patient
-          teacher/student comparison and report export are not supported by this
-          backend. JSON exports currently include legacy aliases; use the NET /
-          ED / ET measurements shown here.
+          AdaMM student prediction · disjoint NET / ED / ET. Empty regions have
+          no mesh. Validation shows low Dice and failed NET segmentation.{" "}
+          <Link to="/workspace/research">
+            Review cohort results and limitations
+          </Link>
+          .
         </p>
       )}
       {compare && (
@@ -428,7 +485,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                       }
                       region={region}
                       opacity={opacity}
-                      expected={expectedHash(id, modality)}
+                      expected={sourceExpected}
                       position={position}
                       onPosition={onPosition}
                       plane={tab}
@@ -528,8 +585,18 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                 <p>
                   {source
                     ? "Local source attached · browser memory only"
-                    : "Historical source retrieval is unavailable. Reattach the original NIfTI to view anatomy."}
+                    : retrievedSource.isFetching
+                      ? "Retrieving the original uploaded MRI and verifying its SHA-256…"
+                      : sourceMeta?.id
+                        ? "Original study MRI is available from the backend."
+                        : "No retrievable source has been identified. Attach the original NIfTI to view anatomy."}
                 </p>
+                {retrievedSource.error && (
+                  <ErrorBox
+                    error={retrievedSource.error}
+                    retry={() => void retrievedSource.refetch()}
+                  />
+                )}
               </div>
               <label className="button">
                 Attach source
@@ -538,12 +605,16 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                   type="file"
                   accept=".nii,.nii.gz"
                   aria-label="Attach original NIfTI source"
-                  onChange={(e) => setSource(e.target.files?.[0])}
+                  onChange={(e) => {
+                    setAutoSource(false);
+                    setSource(e.target.files?.[0]);
+                  }}
                 />
               </label>
               {source && (
                 <button
                   onClick={() => {
+                    setAutoSource(false);
                     setSource(undefined);
                     sourceFiles.delete(id);
                   }}
@@ -560,7 +631,18 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                   >
                     {(adamm ? modalities : ["FLAIR", "T1w", "T1gd", "T2w"]).map(
                       (m) => (
-                        <option key={m}>{m}</option>
+                        <option
+                          key={m}
+                          disabled={
+                            adamm &&
+                            !!locatedStudy &&
+                            !locatedStudy.files?.some(
+                              (f) => f.modality === m || f.modality === "4D",
+                            )
+                          }
+                        >
+                          {m}
+                        </option>
                       ),
                     )}
                   </select>
@@ -578,7 +660,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                   </label>
                   <span className="muted">
                     Source identity:{" "}
-                    {expectedHash(id, modality)
+                    {sourceExpected
                       ? "original-source SHA-256 check"
                       : "operator confirmation required"}
                   </span>

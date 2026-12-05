@@ -29,7 +29,7 @@ export function ModelReadiness() {
         <span className={`readiness-dot ${ready ? "ready" : ""}`} />
         <span>
           {ready
-            ? "Checkpoint available"
+            ? `${String(caps.data?.adamm_inference_state ?? "available")} model - ready for analysis`
             : caps.isPending
               ? "Checking readiness..."
               : "Analysis unavailable"}
