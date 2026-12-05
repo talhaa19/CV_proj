@@ -129,6 +129,58 @@ sustained, RSS well under the measured feasibility ceiling (~700-960MB
 vs the 6GB safety bound). No crashes, no NaN/inf losses observed in the
 log so far.
 
+## 2026-12-05, "PREPARE FINAL DELIVERY WHILE TRAINING CONTINUES" checkpoint (13:26)
+
+Training status: student distillation, epoch 11/23, healthy (~95-100%
+CPU, RSS 700-1100MB, no crashes). Work done in parallel, all read-only
+with respect to the running process:
+
+15. **Scientific audit written**: `docs/handoff/ADAMM_TRAINING_AUDIT.md`
+    -- confirmed teacher pretraining genuinely completed and correctly
+    loaded; confirmed two real bugs explaining the volatile/occasionally-
+    negative student loss (BBDM's adversarial term is unboundedly
+    non-positive by construction; a single joint optimizer does not
+    implement a real minimax game for student vs. discriminator);
+    confirmed checkpoint selection by joint val_loss is not scientifically
+    appropriate; confirmed modality-combination coverage is 1/15, not
+    15/15 (hardcoded, and the removed modality is mislabeled in a
+    comment). None of this was fixed in the running process.
+16. **Evaluation pipeline rewritten**: `scripts/run_adamm_evaluation.py`
+    now calls the real deployment inference function (full-volume
+    sliding-window, not a 64^3 crop), evaluates all 15 combinations, adds
+    lesion-level metrics, checkpoint-hash provenance, and a markdown
+    table + chart. Deployment-export + checkpoint-loading mechanism
+    confirmed working via a small (1-patient, 1-thread) dry run against
+    the real in-progress checkpoint before being stopped early (full
+    15x24 evaluation correctly deferred until training finishes, per the
+    directive's own resource-management instruction).
+17. **Backend gaps closed**: `Study.pipeline` (explicit "legacy"/"adamm"
+    selection, eliminates the FLAIR-only validation ambiguity); fixed a
+    real bug where AdaMM-named uploads were rejected outright by the
+    upload endpoint's modality whitelist; `variant=adamm` accepted on the
+    viewer endpoints; fixed a real bug where adamm job submission could
+    be blocked by the unrelated legacy-baseline-checkpoint gate. 37/37
+    tests in test_api_v1.py passing.
+18. **Final delivery automation written**: `scripts/run_adamm_final_delivery.py`
+    -- the directive's 12-step pipeline (verify completion -> locate ->
+    verify integrity -> evaluate/select -> export/register -> launch
+    backend -> real HTTP demo -> figures -> final zip), failing explicitly
+    on any missing artifact, selecting the deployment checkpoint by real
+    Dice (not the pathological joint val_loss). `--dry-run-structure-only`
+    confirmed working against the real checkpoints.
+19. **Demonstration plan + consolidated submission report written**:
+    `docs/handoff/ADAMM_DEMONSTRATION_PLAN.md` (documented, pre-committed
+    example-patient selection criteria -- not chosen after seeing
+    results) and `docs/handoff/10_ADAMM_SUBMISSION_REPORT.md` (single
+    entry point covering all factual sections the directive asked for;
+    numerical results explicitly left PENDING).
+- Resource management: a background full-test-suite run and an
+  evaluation dry run were both stopped mid-flight once they measurably
+  slowed training's own per-step timing (steps stretched from ~20-25s to
+  ~35-45s) -- training throughput recovered immediately after.
+- Commits this checkpoint: `3c12afa`, `dbe99cc`, `9fb14f9`, `cb465c4`,
+  `77663f6`, `16d28e5` -- all pushed to `origin/main`.
+
 ## Remaining work (planned, not yet started)
 
 - Monitor training to completion (or to the 6h budget limit).
