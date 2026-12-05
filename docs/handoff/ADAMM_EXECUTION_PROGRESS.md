@@ -390,3 +390,101 @@ registration/demo, frontend-facing demo assets. `frontend/` has
 uncommitted in-progress changes from elsewhere in this repo (not this
 session's work) -- left untouched, per the directive's "no frontend
 modifications" instruction.
+
+## Checkpoint (2026-12-05, "FINAL ADAMM BACKEND INTEGRATION CLOSURE" directive)
+
+Codex pushed the frontend implementation (`5dd30c0`) and its verification
+(`48c56ac`, `docs/handoff/FINAL_FRONTEND_VERIFICATION.md`) while the
+corrected student training run (worker PID 8592, `run_id=student_corrected`)
+was still live. That verification document's "Model-readiness behavior and
+backend dependencies" section listed 6 concrete, source-confirmed backend
+gaps left for Claude -- items 1-7 and 10 of the directive below map onto
+exactly those gaps. Completed directly, with the training process left
+completely untouched throughout (verified: `--dry-run-structure-only` and the
+new CPU-contention guard below both exercised live, training unaffected):
+
+1. **CRITICAL -- AdaMM missing-modality validation** (`oncoscope/api/main.py::validate_study`):
+   previously required ALL four of T1/T1Gd/T2/FLAIR present for an AdaMM
+   study, which defeats the entire purpose of the Adapter Bank. Now accepts
+   any nonempty combination, rejecting only an empty combination or a real
+   geometry/malformed-file failure (reuses
+   `oncoscope.inference.predict._load_separate_modalities`'s existing
+   cross-modality shape/affine/finite checks -- cheap I/O, not inference).
+   Covered by a new parametrized test over all 15 real nonempty
+   combinations, an all-missing rejection test, a bad-geometry rejection
+   test, and a job-submission acceptance test for an incomplete study
+   (inference monkeypatched, no added CPU load).
+2. **Job-result/export semantics**: `get_job_result`/`export_json` now
+   return `model_variant` and genuine NET/ED/ET voxel counts for AdaMM jobs
+   instead of always reporting TC/WT/ET; legacy jobs unaffected.
+3. **Historical MRI source retrieval**: new
+   `GET /api/v1/studies/{study_id}/files/{file_id}/source` endpoint, with
+   study/file ownership checks and an independent storage-root containment
+   re-check at read time; `get_study` now also exposes each file's sha256
+   so the frontend's existing (previously backend-value-less) source-
+   identity verification in `frontend/src/anatomy.tsx` has something real
+   to compare against.
+4. **Model readiness**: `_adamm_model_readiness()` replaces plain
+   checkpoint-existence checks with a real
+   unavailable/available/trained/evaluated state (architecture strict-load
+   verification, training-completion signal, evaluation-artifact signal),
+   mtime-cached so the frontend's 30s readiness/capabilities polling
+   doesn't repeatedly re-deserialize the checkpoint. `capabilities()` keeps
+   returning the exact literal `"available"` string the frontend's
+   new-analysis page gates on, adding `adamm_inference_state` additively.
+5. **Research metadata**: `dataset-summary`, `robustness-results`, and
+   `model-provenance` previously served ONLY historical MSD Task01
+   artifacts. Each now additively exposes real Pretreat-MetsToBrain-Masks
+   dataset info, the frozen split counts/hash (from the real
+   `dataset_validation_summary.json`/`pretreat_metstobrain_masks_splits.json`),
+   and AdaMM checkpoint provenance -- without renaming/removing any
+   existing field `frontend/src/research.tsx` already reads.
+6. **Comprehensive experiment artifact**
+   (`scripts/run_adamm_final_delivery.py::build_comprehensive_experiment_artifact`):
+   replaces registering just the small best-vs-last `selection_eval_*.json`
+   with one structured artifact containing the corrected student's and
+   teacher's real training histories, actual adapter optimizer-update
+   counts, full per-patient evaluation rows and per-condition aggregates
+   (from the selected checkpoint's full evaluation), checkpoint SHA-256
+   hashes at every stage, the gating configuration used, the exact
+   validation cohort, and the metric/Dice conventions needed to interpret
+   the numbers. `teacher_by_condition` stays `None` (never fabricated)
+   unless a real teacher evaluation (item 8, below) has actually been run.
+   Also fixed two stale filename references
+   (`student_training_history.csv`/`adapter_usage_counts.json`) that
+   pointed at the archived-defective run's own files instead of the
+   corrected run's.
+7. **Evaluation cache keying** (`scripts/run_adamm_evaluation.py`): the
+   resumable CSV cache was keyed only on checkpoint SHA-256 -- re-running
+   the same checkpoint under a different roi_size/base_channels/lesion-
+   gating setting would have silently reused stale rows. Added
+   `inference_config_key()` as a second cache-key axis; a pre-fix row with
+   no config-key column is correctly treated as not cached, never as a
+   wildcard match.
+10. **Training-CPU contention guard**: added
+    `_corrected_training_process_is_running()` (a `psutil` process-command-
+    line scan, not a file-existence heuristic) and wired it into
+    `step1_verify_training_completion` -- the real delivery pipeline now
+    refuses to proceed while the corrected training script is still live,
+    independent of whether a stale summary file happens to exist.
+    `--dry-run-structure-only` (meant to run alongside live training) is
+    unaffected -- verified both paths live against the actually-running
+    training process.
+
+**Explicitly NOT done** (correctly deferred, both genuinely CPU/training-
+gated per the directive's own item 8/9 and its closing "no repeated
+training" constraint):
+- Item 8: a bounded teacher-vs-student evaluation on the predetermined
+  validation cohort, and measuring one real full-volume inference's actual
+  runtime before committing to any larger benchmark.
+- Item 9: final delivery verification (both complete- and missing-modality
+  real HTTP inference; empty-region mesh handling; NIfTI/JSON/GLB export
+  checks) -- needs a deployed, evaluated checkpoint and a free CPU, neither
+  of which exist yet while the corrected training run is still in progress.
+
+Backend test suite (`tests/test_api_v1.py`,
+`tests/test_adamm_final_delivery.py`, `tests/test_adamm_evaluation_cache.py`)
+passing throughout (63 tests at the last checkpoint in this section);
+commits `8384915`, `e46ae9b`, `b4676f2` pushed to `main`. `frontend/` left
+completely untouched, per the directive's "no frontend modifications"
+instruction.

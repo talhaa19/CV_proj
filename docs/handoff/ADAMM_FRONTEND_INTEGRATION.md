@@ -143,3 +143,44 @@ trained checkpoint exists and the end-to-end HTTP workflow is verified
 against it (see `docs/handoff/ADAMM_EXECUTION_PROGRESS.md`'s remaining-work
 section). This document will be updated with exact asset paths once that
 happens, rather than this section being silently left stale.
+
+## Backend corrections for Codex's frontend (2026-12-05, "FINAL ADAMM BACKEND
+## INTEGRATION CLOSURE" directive)
+
+Codex's own `docs/handoff/FINAL_FRONTEND_VERIFICATION.md` (verified against
+backend commit `1c49046`) listed 6 concrete backend gaps blocking real
+frontend workflows. All 6 are now fixed server-side -- see
+`docs/handoff/ADAMM_EXECUTION_PROGRESS.md`'s "FINAL ADAMM BACKEND
+INTEGRATION CLOSURE" checkpoint for the full list. Summary of what changed
+from the frontend's point of view, no frontend code touched:
+
+- `POST /api/v1/studies/{id}/validate` now actually validates+accepts an
+  AdaMM study with ANY nonempty T1/T1Gd/T2/FLAIR combination (previously
+  required all four) -- real missing-modality submission is unblocked.
+- `GET /api/v1/jobs/{id}/result` and `/export/json` now include
+  `model_variant` and genuine `NET`/`ED`/`ET` voxel counts for AdaMM jobs.
+- New `GET /api/v1/studies/{id}/files/{file_id}/source` for genuine
+  original-volume retrieval; `GET /api/v1/studies/{id}` now also returns
+  each file's `sha256`, giving `frontend/src/anatomy.tsx`'s existing
+  source-identity check a real expected value instead of always falling
+  back to "backend hash unavailable."
+- `GET /api/v1/system/capabilities`'s `adamm_inference` field still returns
+  the exact literal `"available"` string `frontend/src/new-analysis.tsx`
+  gates auto-enablement on -- unchanged on purpose. A new
+  `adamm_inference_state` field (`unavailable`/`available`/`trained`/
+  `evaluated`) is additive, for any future, more granular display.
+- `GET /api/v1/system/dataset-summary`, `/api/v1/research/robustness-results`,
+  and `/api/v1/research/model-provenance` keep every field they returned
+  before (so `dataset.data?.patient_count` etc. in
+  `frontend/src/research.tsx` is unaffected) and additively expose real
+  Pretreat/AdaMM dataset, split, and checkpoint provenance alongside the
+  historical MSD content.
+- Once the corrected training run's checkpoint is evaluated, the registered
+  experiment's `results_json_path` artifact will be the comprehensive
+  structure described in `ADAMM_EXECUTION_PROGRESS.md` item 6 (real training
+  histories, per-patient rows, per-condition aggregates, checkpoint hashes,
+  gating config) -- shaped to be consumable by the existing generic
+  `Evidence`/`TrainingHistory`/`DataView` components in
+  `frontend/src/research.tsx`, per Codex's own guidance on what those
+  components expect (numeric `epoch` arrays, `student_by_condition`/
+  `teacher_by_condition` dicts).
