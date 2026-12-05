@@ -1,5 +1,8 @@
 # Final submission frontend verification
 
+Latest focused usability follow-up:
+[FINAL_ACCEPTANCE_POLISH.md](FINAL_ACCEPTANCE_POLISH.md).
+
 Verified December 5, 2026 (Asia/Karachi), against backend commit `f23afb4`.
 Frontend implementation builds on `f6751bb`. The final submission commit can
 be identified with `git log -1 -- docs/handoff/FINAL_SUBMISSION_VERIFICATION.md`.

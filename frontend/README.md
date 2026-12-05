@@ -26,6 +26,16 @@ npm run dev
 
 The default API base `/api/v1` uses Vite's proxy to `127.0.0.1:8000`. Copy `.env.example` to `.env.local` for another API integration. Production hosting needs an SPA fallback and a same-origin `/api` reverse proxy. Keep the unauthenticated backend private.
 
+`VITE_API_BASE` is embedded at build time. The default relative `/api/v1`
+works in production only when the hosting server reverse-proxies `/api`
+to the backend; Vite's development proxy is not shipped in `dist`.
+For an independently hosted API, set its full HTTPS `/api/v1` URL before
+building and configure that backend's allowed frontend origin separately.
+Never embed `127.0.0.1:8000` as the API base for remote clients.
+`npm run build` followed by `npx vite preview` serves the actual production
+bundle locally on port 4173 with a local `/api` proxy to the existing backend.
+Preview is a local acceptance check, not a public deployment server.
+
 ## Product experiences
 
 - `/`: genuine MRI WebGL slice stack, same-plane modality selection, aligned source/prediction reveal, editable scientific schematics and a real workstation screenshot.

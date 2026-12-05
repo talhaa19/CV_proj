@@ -31,6 +31,32 @@ describe("truthful API presentation", () => {
     globalThis.fetch = vi.fn().mockResolvedValue(new Response("null"));
     await expect(request("/test")).rejects.toThrow("malformed");
   });
+  it.each([
+    [502, "<html>Bad gateway</html>"],
+    [503, "Service unavailable"],
+    [500, ""],
+  ])(
+    "handles non-JSON HTTP %i errors without parser exceptions",
+    async (status, text) => {
+      globalThis.fetch = vi
+        .fn()
+        .mockResolvedValue(new Response(text, { status }));
+      await expect(request("/test")).rejects.toEqual(
+        new ApiError(
+          status,
+          `The server could not complete the request (HTTP ${status}). Please retry.`,
+        ),
+      );
+    },
+  );
+  it("handles an HTML success response from a misconfigured SPA proxy", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response("<!DOCTYPE html><html>app</html>"));
+    await expect(request("/test")).rejects.toThrow(
+      "server returned an unreadable response",
+    );
+  });
   it("rejects malformed generic dashboard dictionaries", async () => {
     globalThis.fetch = vi
       .fn()

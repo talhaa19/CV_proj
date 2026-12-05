@@ -350,3 +350,21 @@
     aspect-ratio: 1.15;
   }
 }
+.mesh-controls .mesh-state {
+  margin: 0 0 6px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.mesh-controls > label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+}
+.mesh-controls > label input {
+  accent-color: #6c9d7c;
+}
+.historical-system > summary {
+  cursor: pointer;
+  font-weight: 600;
+}

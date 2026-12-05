@@ -208,7 +208,15 @@ export default function Research({
                 onClick={() => setSelected(e.id)}
               >
                 <strong>{e.name}</strong>
-                <span>{e.description || "No description supplied"}</span>
+                <span>
+                  {e.description?.startsWith("Selected checkpoint:") && (
+                    <b>
+                      Checkpoint-selection summary · not the final cohort
+                      evaluation.{" "}
+                    </b>
+                  )}
+                  {e.description || "No description supplied"}
+                </span>
                 <small>{new Date(e.created_at + "Z").toLocaleString()}</small>
               </button>
             ))}

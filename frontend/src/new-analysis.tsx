@@ -14,6 +14,7 @@ import {
 import { fileHash, sourceIdentities } from "./identity";
 import { inspectScan } from "./scan-preview";
 import { sameGrid } from "./geometry";
+import { checkMriFilename } from "./mri-filename";
 import { ModelReadiness, modalities } from "./methodology";
 import { ErrorBox, Heading } from "./ui";
 
@@ -60,6 +61,8 @@ export default function NewAnalysis() {
     try {
       if (!/\.nii(\.gz)?$/i.test(file.name))
         throw Error("Select a NIfTI file (.nii or .nii.gz).");
+      const filenameError = checkMriFilename(file.name, m);
+      if (filenameError) throw Error(filenameError);
       if (!file.size || file.size > 500 * 1048576)
         throw Error("Files must be nonempty and no larger than 500 MB.");
       const scan = await inspectScan(file, false);
@@ -251,11 +254,21 @@ export default function NewAnalysis() {
             <ErrorBox error="Modality dimensions or affines differ. Supply aligned volumes from the same study." />
           )}
           <p className="muted">
+            Recognizable filenames: T1 = t1n, T1Gd = t1c, T2 = t2w, FLAIR = t2f.
+            Conflicting assignments are rejected. Unrecognized names require
+            manual verification.
+          </p>
+          <p className="muted">
             Order: T1 → T1Gd → T2 → FLAIR. At least one modality is required.
             Local header checks do not establish patient identity; only assign
             volumes from the same patient.
           </p>
-          {run.error && <ErrorBox error={run.error} />}
+          {run.error && (
+            <ErrorBox
+              error={run.error}
+              retry={() => run.mutate(run.variables ?? false)}
+            />
+          )}
           <p role="status" className="upload-status">
             {message}
           </p>

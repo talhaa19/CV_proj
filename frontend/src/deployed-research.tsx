@@ -233,6 +233,25 @@ export default function DeployedResearch({
       </section>
       <section className="deployed-training">
         <h3>Actual training curves · probes excluded</h3>
+        <p
+          className="notice"
+          aria-label="Checkpoint selection versus final evaluation"
+        >
+          Training-time best patch-validation Dice:{" "}
+          {shown(summary.best_val_dice)}. Separate checkpoint-candidate
+          selection score:{" "}
+          {shown(
+            (
+              (artifact.selection_scores as RecordData | undefined)
+                ?.student_best as RecordData | undefined
+            )?.mean_dice,
+          )}{" "}
+          (complete-input selection pass). Neither is the final eight-patient
+          evaluation score. Final evaluation: the eight-patient full-volume,
+          per-region results and all 15 input conditions above. These use a
+          different evaluation protocol and must not be presented as the same
+          score.
+        </p>
         <p className="muted">
           Teacher: {teacherHistory.rows.length} epochs; corrected student:{" "}
           {studentHistory.rows.length} epochs. Probe-prefix rows filtered from

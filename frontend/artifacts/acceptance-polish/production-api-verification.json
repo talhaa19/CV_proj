@@ -1,0 +1,12 @@
+{
+  "verification_host": "http://127.0.0.1:4173",
+  "bundle_index_sha256": "fed56165e3d3cb26c36cd5940df97b4ec90f99e9d66c799c37165bd7963e6583",
+  "api_base": "/api/v1",
+  "api_status": 200,
+  "api_content_type": "application/json",
+  "spa_route_status": 200,
+  "adamm_inference": "available",
+  "adamm_state": "evaluated",
+  "reverse_proxy_target": "http://127.0.0.1:8000",
+  "public_deployment_verified": false
+}

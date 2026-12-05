@@ -1,7 +1,7 @@
 import { regionsFor, regionNames, modalities } from "./methodology";
 import Anatomy from "./anatomy";
 import { expectedHash, demo, fileHash } from "./identity";
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { NVImage } from "@niivue/niivue";
@@ -145,6 +145,9 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
   }, [retrievedSource.data, autoSource]);
   const [opacity, setOpacity] = useState(0.45);
   const [actionError, setActionError] = useState<unknown>();
+  const lastDownload = useRef<{ path: string; name: string } | undefined>(
+    undefined,
+  );
   const [started] = useState(Date.now());
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -195,11 +198,13 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
     `/jobs/${id}/measurements?variant=${variant}`,
     completed,
     false,
+    Infinity,
   );
   const baseline = useApi<Measurements>(
     `/jobs/${id}/measurements?variant=baseline`,
     completed && compare && job.data?.mode === "comparative",
     false,
+    Infinity,
   );
   const position = useMemo(
     () => [slice.sagittal, slice.coronal, slice.axial],
@@ -235,6 +240,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
     }
   }, [measurements.data, region, onPosition]);
   const save = async (path: string, name: string) => {
+    lastDownload.current = { path, name };
     setActionError(undefined);
     try {
       await download(path, name);
@@ -418,7 +424,12 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
           JSON
         </button>
         <button
-          disabled={measurements.data?.[region]?.total_volume_mm3 === 0}
+          disabled={
+            !measurements.data?.[region] ||
+            !!measurements.error ||
+            measurements.data[region].total_volume_mm3 <= 0 ||
+            result.data?.voxel_counts[region] === 0
+          }
           onClick={() =>
             void save(
               `/jobs/${id}/mesh/${region}?format=glb&variant=${variant}`,
@@ -429,7 +440,20 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
           GLB
         </button>
       </div>
-      {!!actionError && <ErrorBox error={actionError} />}
+      {!!actionError && (
+        <ErrorBox
+          error={actionError}
+          retry={
+            lastDownload.current
+              ? () =>
+                  void save(
+                    lastDownload.current!.path,
+                    lastDownload.current!.name,
+                  )
+              : undefined
+          }
+        />
+      )}
       {adamm && (
         <p className="notice">
           AdaMM student prediction · disjoint NET / ED / ET. Empty regions have
@@ -588,7 +612,9 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
               </div>
             </>
           )}
-          {mask.error && <ErrorBox error={mask.error} />}
+          {mask.error && (
+            <ErrorBox error={mask.error} retry={() => void mask.refetch()} />
+          )}
           {!compare && (
             <section className="source-panel">
               <div>
@@ -690,7 +716,24 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
               ? "Disjoint NET / ED / ET classes. Each predicted voxel belongs to at most one class."
               : "Historical overlapping regions. Volumes are not additive."}
           </p>
-          {measurements.error && <ErrorBox error={measurements.error} />}{" "}
+          {measurements.isPending && (
+            <p role="status">Loading region measurements…</p>
+          )}
+          {measurements.error && (
+            <ErrorBox
+              error={measurements.error}
+              retry={() => void measurements.refetch()}
+            />
+          )}
+          {measurements.isSuccess && (
+            <p role="status">
+              Measurements loaded · selected {region}:{" "}
+              {measurements.data[region]?.total_volume_mm3 === 0
+                ? "no segmented voxels (valid empty prediction)"
+                : "measured from the prediction"}
+              .
+            </p>
+          )}
           {regions.map((r) => (
             <div
               className={`region-measure ${r === region ? "active" : ""}`}
@@ -705,12 +748,17 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                 <strong>
                   {measurements.data?.[r]
                     ? (measurements.data[r].total_volume_mm3 / 1000).toFixed(2)
-                    : "—"}{" "}
+                    : measurements.error
+                      ? "Unavailable"
+                      : "Loading…"}{" "}
                   <small>mL</small>
                 </strong>
                 <span>
-                  {measurements.data?.[r]?.lesion_count ?? "—"} connected
-                  regions
+                  {measurements.data?.[r]
+                    ? `${measurements.data[r].lesion_count} connected regions`
+                    : measurements.error
+                      ? "Retry measurements to load values"
+                      : "Computing measurements…"}
                 </span>
               </div>
               {compare && baseline.data?.[r] && measurements.data?.[r] && (
@@ -820,7 +868,7 @@ function Slice({
       }}
     >
       {q.error ? (
-        <ErrorBox error={q.error} />
+        <ErrorBox error={q.error} retry={() => void q.refetch()} />
       ) : q.data ? (
         <img
           alt={`${plane} ${region} segmentation mask, voxel index ${index}`}

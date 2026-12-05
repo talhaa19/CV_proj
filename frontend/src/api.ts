@@ -52,6 +52,21 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+export async function httpError(response: Response): Promise<ApiError> {
+  let detail: unknown;
+  try {
+    const body = JSON.parse(await response.text());
+    detail = body?.detail;
+  } catch {
+    /* Proxies can return HTML, plain text, or an empty body. */
+  }
+  return new ApiError(
+    response.status,
+    typeof detail === "string" && detail.trim()
+      ? detail
+      : `The server could not complete the request (HTTP ${response.status}). Please retry.`,
+  );
+}
 export async function request<T>(
   path: string,
   init: RequestInit = {},
@@ -65,18 +80,16 @@ export async function request<T>(
       ...init.headers,
     },
   });
-  if (!response.ok) {
-    const body = await response
-      .json()
-      .catch(() => ({ detail: response.statusText }));
+  if (!response.ok) throw await httpError(response);
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
     throw new ApiError(
       response.status,
-      typeof body.detail === "string"
-        ? body.detail
-        : JSON.stringify(body.detail || body),
+      "The server returned an unreadable response. Please retry the request.",
     );
   }
-  const data: unknown = await response.json();
   if (data === null || typeof data !== "object")
     throw new Error("The API returned a malformed response.");
   validateResponse(path, data as RecordData, init.method || "GET");
@@ -177,11 +190,13 @@ export function useApi<T>(
   path: string,
   enabled = true,
   interval: number | false = 30000,
+  staleTime = 15000,
 ) {
   return useQuery<T, Error>({
     queryKey: [path],
     queryFn: ({ signal }) => request<T>(path, { signal }),
     enabled,
+    staleTime,
     refetchInterval: (query) => {
       if (/^\/jobs\/[^/?]+$/.test(path)) {
         const status = (query.state.data as Job | undefined)?.status;
@@ -194,12 +209,7 @@ export function useApi<T>(
 }
 export async function download(path: string, name: string) {
   const response = await fetch(base + path);
-  if (!response.ok) {
-    const body = await response
-      .json()
-      .catch(() => ({ detail: response.statusText }));
-    throw new ApiError(response.status, body.detail || "Download failed");
-  }
+  if (!response.ok) throw await httpError(response);
   const url = URL.createObjectURL(await response.blob());
   const a = document.createElement("a");
   a.href = url;
@@ -229,9 +239,22 @@ export function upload(
       if (xhr.status >= 200 && xhr.status < 300) resolve();
       else {
         try {
-          reject(new ApiError(xhr.status, JSON.parse(xhr.responseText).detail));
+          const detail = JSON.parse(xhr.responseText).detail;
+          reject(
+            new ApiError(
+              xhr.status,
+              typeof detail === "string"
+                ? detail
+                : `Upload failed (HTTP ${xhr.status}). Retry the same study.`,
+            ),
+          );
         } catch {
-          reject(new Error("Upload failed"));
+          reject(
+            new ApiError(
+              xhr.status,
+              `Upload failed (HTTP ${xhr.status}). Retry the same study.`,
+            ),
+          );
         }
       }
     };

@@ -1,0 +1,66 @@
+{
+  "newInference": false,
+  "errors": [],
+  "measurementRequests": {
+    "46ee6cee-1615-4553-bcaa-9f0ae755c24e": 1,
+    "0294f5eb-ae2f-4281-a1cd-ede12b6feafa": 1
+  },
+  "evidence": [
+    {
+      "round": 1,
+      "job": "46ee6cee-1615-4553-bcaa-9f0ae755c24e",
+      "study": "0b57426d-6011-4760-9aca-6df68ce56188",
+      "voxel_counts": {
+        "NET": 0,
+        "ED": 28335,
+        "ET": 0
+      },
+      "missing_modalities": [],
+      "geometry": "verified",
+      "source_sha256": "verified"
+    },
+    {
+      "round": 1,
+      "job": "0294f5eb-ae2f-4281-a1cd-ede12b6feafa",
+      "study": "53555e60-6fd5-44c5-8665-4179f3778a0c",
+      "voxel_counts": {
+        "NET": 0,
+        "ED": 32381,
+        "ET": 0
+      },
+      "missing_modalities": [
+        "T1Gd"
+      ],
+      "geometry": "verified",
+      "source_sha256": "verified"
+    },
+    {
+      "round": 2,
+      "job": "46ee6cee-1615-4553-bcaa-9f0ae755c24e",
+      "study": "0b57426d-6011-4760-9aca-6df68ce56188",
+      "voxel_counts": {
+        "NET": 0,
+        "ED": 28335,
+        "ET": 0
+      },
+      "missing_modalities": [],
+      "geometry": "verified",
+      "source_sha256": "verified"
+    },
+    {
+      "round": 2,
+      "job": "0294f5eb-ae2f-4281-a1cd-ede12b6feafa",
+      "study": "53555e60-6fd5-44c5-8665-4179f3778a0c",
+      "voxel_counts": {
+        "NET": 0,
+        "ED": 32381,
+        "ET": 0
+      },
+      "missing_modalities": [
+        "T1Gd"
+      ],
+      "geometry": "verified",
+      "source_sha256": "verified"
+    }
+  ]
+}

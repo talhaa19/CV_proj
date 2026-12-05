@@ -57,6 +57,12 @@ export default function SystemView() {
   const caps = useApi<RecordData>("/system/capabilities");
   const registry = useApi<RecordData>("/system/model-registry");
   const dataset = useApi<RecordData>("/system/dataset-summary");
+  const primaryDataset = dataset.data
+    ?.primary_dataset_pretreat_metstobrain_masks as RecordData | undefined;
+  const validation = primaryDataset?.dataset_validation as
+    RecordData | undefined;
+  const checkpoint = primaryDataset?.checkpoint_provenance as
+    RecordData | undefined;
   const models = Array.isArray(registry.data?.trained_models)
     ? (registry.data.trained_models as RecordData[])
     : [];
@@ -67,6 +73,29 @@ export default function SystemView() {
       </Heading>
       <ModelReadiness />
       <ResearchIdentity />
+      <section className="panel" aria-label="Primary AdaMM checkpoint">
+        <h2>Deployed AdaMM model</h2>
+        {dataset.isPending ? (
+          <p role="status">Loading primary dataset and checkpoint…</p>
+        ) : checkpoint ? (
+          <>
+            <p>
+              Pretreat-MetsToBrain-Masks ·{" "}
+              {String(validation?.n_patients_valid ?? "Unavailable")} verified
+              patients · {String(checkpoint.state)} checkpoint
+            </p>
+            <Value value={checkpoint.student_checkpoint_sha256} />
+            <details>
+              <summary>
+                Primary dataset, frozen split and checkpoint provenance
+              </summary>
+              <DataView data={primaryDataset} />
+            </details>
+          </>
+        ) : (
+          !dataset.error && <p>Primary checkpoint provenance is unavailable.</p>
+        )}
+      </section>
       <section className="panel">
         <h2>Primary method registry</h2>
         <dl className="structured-fields">
@@ -116,19 +145,19 @@ export default function SystemView() {
         <div>
           <Layers size={23} />
           <span>
-            Acquired models
-            <strong>{registry.data ? models.length : "—"}</strong>
+            Primary model
+            <strong>AdaMM student</strong>
           </span>
         </div>
         <div>
           <Database size={23} />
           <span>
-            Historical dataset cohort
+            Primary AdaMM cohort
             <strong>
-              {dataset.data?.patient_count === undefined
+              {validation?.n_patients_valid === undefined
                 ? "—"
-                : String(dataset.data.patient_count)}{" "}
-              studies
+                : String(validation.n_patients_valid)}{" "}
+              patients
             </strong>
           </span>
         </div>
@@ -136,7 +165,17 @@ export default function SystemView() {
       {[ready.error, device.error, caps.error, registry.error, dataset.error]
         .filter(Boolean)
         .map((error, i) => (
-          <ErrorBox key={i} error={error} />
+          <ErrorBox
+            key={i}
+            error={error}
+            retry={() => {
+              void ready.refetch();
+              void device.refetch();
+              void caps.refetch();
+              void registry.refetch();
+              void dataset.refetch();
+            }}
+          />
         ))}
       <section className="panel">
         <div className="panel-heading">
@@ -181,7 +220,8 @@ export default function SystemView() {
         </div>
         <Technical data={caps.data} />
       </section>
-      <section className="panel">
+      <details className="panel historical-system">
+        <summary>Historical SegResNet model registry</summary>
         <div className="panel-heading">
           <h2>Historical model registry</h2>
           <span>Availability does not establish evaluation or superiority</span>
@@ -219,9 +259,10 @@ export default function SystemView() {
           ).replace(/\(see .*?\)/g, "")}
         </p>
         <Technical data={registry.data} />
-      </section>
+      </details>
       <div className="system-bottom-grid">
-        <section className="panel">
+        <details className="panel historical-system">
+          <summary>Historical MSD dataset provenance</summary>
           <h2>Historical MSD dataset provenance</h2>
           <dl className="structured-fields">
             {Object.entries(dataset.data || {})
@@ -244,7 +285,7 @@ export default function SystemView() {
               ))}
           </dl>
           <Technical data={dataset.data} />
-        </section>
+        </details>
         <section className="panel">
           <h2>Runtime & readiness</h2>
           <dl className="structured-fields">

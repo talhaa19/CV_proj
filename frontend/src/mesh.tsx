@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { base, ApiError } from "./api";
+import { base, httpError } from "./api";
 import { ErrorBox } from "./ui";
 const colors: Record<string, number> = {
   WT: 0x59b7a1,
@@ -31,6 +31,7 @@ export default function Mesh({
   const [loading, setLoading] = useState(true);
   const [epoch, setEpoch] = useState(0);
   const [wireframe, setWireframe] = useState(false);
+  const [multiple, setMultiple] = useState(false);
   const [opacity, setOpacity] = useState<Record<string, number>>({
     NET: 1,
     ED: 0.72,
@@ -161,14 +162,18 @@ export default function Mesh({
             `${base}/jobs/${id}/mesh/${r}?format=glb&variant=${variant}`,
             { signal: controller.signal },
           );
-          if (!response.ok) {
-            const body = await response.json();
-            throw new ApiError(response.status, body.detail);
+          if (!response.ok) throw await httpError(response);
+          let gltf;
+          try {
+            gltf = await new GLTFLoader().parseAsync(
+              await response.arrayBuffer(),
+              "",
+            );
+          } catch {
+            throw new Error(
+              "The server returned an unreadable 3D mesh. Retry mesh loading.",
+            );
           }
-          const gltf = await new GLTFLoader().parseAsync(
-            await response.arrayBuffer(),
-            "",
-          );
           if (!active) {
             dispose(gltf.scene);
             return;
@@ -213,13 +218,6 @@ export default function Mesh({
     ).then(() => {
       if (active) {
         setLoading(false);
-        setShown({
-          NET: settings.current.region === "NET",
-          ED: settings.current.region === "ED",
-          WT: settings.current.region === "WT",
-          TC: settings.current.region === "TC",
-          ET: settings.current.region === "ET",
-        });
         fitObject(settings.current.region);
         resize();
       }
@@ -255,12 +253,15 @@ export default function Mesh({
     };
   }, [id, variant, epoch]);
   useEffect(() => {
-    setShown((s) => ({ ...s, [region]: true }));
+    setShown((s) => (multiple ? { ...s, [region]: true } : { [region]: true }));
+    fit.current(region);
+  }, [region, multiple]);
+  useEffect(() => {
     fit.current(region);
   }, [region, reset]);
   useEffect(() => {
     for (const [r, object] of Object.entries(objects.current)) {
-      object.visible = visible && shown[r];
+      object.visible = visible && !!shown[r] && (multiple || r === region);
       object.traverse((child) => {
         if (child instanceof THREE.Mesh) {
           for (const material of Array.isArray(child.material)
@@ -276,8 +277,20 @@ export default function Mesh({
         }
       });
     }
+    if (host.current)
+      host.current.dataset.visibleRegions = Object.entries(objects.current)
+        .filter(([, object]) => object.visible)
+        .map(([r]) => r)
+        .join(",");
     draw.current();
-  }, [shown, opacity, wireframe, visible, loading]);
+  }, [shown, opacity, wireframe, visible, loading, multiple, region]);
+  const empty = /no segmented voxels|nothing to mesh/.test(
+    regionErrors[region] ?? "",
+  );
+  const otherShown =
+    multiple &&
+    visible &&
+    Object.keys(stats).some((r) => r !== region && shown[r]);
   return (
     <div className="advanced-mesh">
       <div className="mesh-host" ref={host}>
@@ -289,18 +302,51 @@ export default function Mesh({
             <ErrorBox error={error} retry={() => setEpoch((n) => n + 1)} />
           </div>
         )}
-        {!loading && regionErrors[region] && (
-          <div className="canvas-message">
-            <p>
-              {/no segmented voxels|nothing to mesh/.test(regionErrors[region])
-                ? `No segmented ${region} voxels. An empty region is a valid prediction outcome.`
-                : regionErrors[region]}
-            </p>
-          </div>
-        )}
+        {!loading &&
+          !error &&
+          regionErrors[region] &&
+          !(empty && otherShown) && (
+            <div className="canvas-message">
+              {empty ? (
+                <p>
+                  No segmented {region} voxels. An empty region is a valid
+                  prediction outcome.
+                </p>
+              ) : (
+                <ErrorBox
+                  error={regionErrors[region]}
+                  retry={() => setEpoch((n) => n + 1)}
+                />
+              )}
+            </div>
+          )}
         <span className="mesh-hint">Orbit · Scroll zoom · Right-drag pan</span>
       </div>
       <div className="mesh-controls">
+        <p role="status" className="mesh-state">
+          {loading
+            ? "Loading meshes…"
+            : error
+              ? "3D rendering unavailable."
+              : !visible
+                ? "Meshes hidden."
+                : empty
+                  ? `Selected ${region} is empty.${otherShown ? " Other explicitly enabled regions remain visible in multi-region mode." : " No selected-region mesh is displayed."}`
+                  : regionErrors[region]
+                    ? `Selected ${region} mesh unavailable. Retry loading.`
+                    : stats[region]
+                      ? `${region} mesh loaded.${shown[region] ? "" : " Selected mesh is hidden."}`
+                      : "No mesh available for the selected region."}
+        </p>
+        <label>
+          <input
+            type="checkbox"
+            aria-label="Show multiple regions"
+            checked={multiple}
+            onChange={(e) => setMultiple(e.target.checked)}
+          />{" "}
+          Show multiple regions
+        </label>
         {regionsFor(variant).map((r) => (
           <div className="mesh-region-control" key={r}>
             <label>
@@ -309,9 +355,10 @@ export default function Mesh({
                 type="checkbox"
                 checked={!!shown[r] && !regionErrors[r] && !!stats[r]}
                 disabled={!!error || !!regionErrors[r] || loading}
-                onChange={(e) =>
-                  setShown((s) => ({ ...s, [r]: e.target.checked }))
-                }
+                onChange={(e) => {
+                  if (e.target.checked && r !== region) setMultiple(true);
+                  setShown((s) => ({ ...s, [r]: e.target.checked }));
+                }}
               />
               <i className={`region-dot ${r}`} />
               {r}
