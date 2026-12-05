@@ -1,0 +1,1446 @@
+{
+  "errors": [],
+  "inventory": [
+    {
+      "route": "/workspace",
+      "controls": [
+        {
+          "tag": "A",
+          "name": "OncoScope home",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Collapse navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Overview",
+          "disabled": false,
+          "href": "/workspace"
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "A",
+          "name": "Studies",
+          "disabled": false,
+          "href": "/workspace/studies"
+        },
+        {
+          "tag": "A",
+          "name": "Research Laboratory",
+          "disabled": false,
+          "href": "/workspace/research"
+        },
+        {
+          "tag": "A",
+          "name": "Experiments",
+          "disabled": false,
+          "href": "/workspace/experiments"
+        },
+        {
+          "tag": "A",
+          "name": "System",
+          "disabled": false,
+          "href": "/workspace/system"
+        },
+        {
+          "tag": "A",
+          "name": "Back to OncoScope",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Open navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Model details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Start a new analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "A",
+          "name": "View library",
+          "disabled": false,
+          "href": "/workspace/studies"
+        },
+        {
+          "tag": "A",
+          "name": "Create your first research study",
+          "disabled": false,
+          "href": "/workspace/new"
+        }
+      ]
+    },
+    {
+      "route": "/workspace/new",
+      "controls": [
+        {
+          "tag": "A",
+          "name": "OncoScope home",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Collapse navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Overview",
+          "disabled": false,
+          "href": "/workspace"
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "A",
+          "name": "Studies",
+          "disabled": false,
+          "href": "/workspace/studies"
+        },
+        {
+          "tag": "A",
+          "name": "Research Laboratory",
+          "disabled": false,
+          "href": "/workspace/research"
+        },
+        {
+          "tag": "A",
+          "name": "Experiments",
+          "disabled": false,
+          "href": "/workspace/experiments"
+        },
+        {
+          "tag": "A",
+          "name": "System",
+          "disabled": false,
+          "href": "/workspace/system"
+        },
+        {
+          "tag": "A",
+          "name": "Recent Analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/0294f5eb-ae2f-4281-a1cd-ede12b6feafa"
+        },
+        {
+          "tag": "A",
+          "name": "Back to OncoScope",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Open navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Model details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "INPUT",
+          "name": "",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "INPUT",
+          "name": "Upload T1",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "INPUT",
+          "name": "Upload T1Gd",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "INPUT",
+          "name": "Upload T2",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "INPUT",
+          "name": "Upload FLAIR",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Prepare & validate",
+          "disabled": true,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Run AdaMM analysis",
+          "disabled": true,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Input and model details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Inspect existing studies",
+          "disabled": false,
+          "href": "/workspace/studies"
+        }
+      ]
+    },
+    {
+      "route": "/workspace/studies",
+      "controls": [
+        {
+          "tag": "A",
+          "name": "OncoScope home",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Collapse navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Overview",
+          "disabled": false,
+          "href": "/workspace"
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "A",
+          "name": "Studies",
+          "disabled": false,
+          "href": "/workspace/studies"
+        },
+        {
+          "tag": "A",
+          "name": "Research Laboratory",
+          "disabled": false,
+          "href": "/workspace/research"
+        },
+        {
+          "tag": "A",
+          "name": "Experiments",
+          "disabled": false,
+          "href": "/workspace/experiments"
+        },
+        {
+          "tag": "A",
+          "name": "System",
+          "disabled": false,
+          "href": "/workspace/system"
+        },
+        {
+          "tag": "A",
+          "name": "Recent Analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/0294f5eb-ae2f-4281-a1cd-ede12b6feafa"
+        },
+        {
+          "tag": "A",
+          "name": "Back to OncoScope",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Open navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "A",
+          "name": "New study",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "INPUT",
+          "name": "Search studies",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SELECT",
+          "name": "Filter study status",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SELECT",
+          "name": "Filter study methodology",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Final delivery missing-T1Gd - BraTS-MET-00100-000",
+          "disabled": false,
+          "href": "/workspace/studies/53555e60-6fd5-44c5-8665-4179f3778a0c"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/0294f5eb-ae2f-4281-a1cd-ede12b6feafa"
+        },
+        {
+          "tag": "A",
+          "name": "Final delivery complete - BraTS-MET-00090-000",
+          "disabled": false,
+          "href": "/workspace/studies/0b57426d-6011-4760-9aca-6df68ce56188"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/46ee6cee-1615-4553-bcaa-9f0ae755c24e"
+        },
+        {
+          "tag": "A",
+          "name": "Final delivery missing-T1Gd - BraTS-MET-00100-000",
+          "disabled": false,
+          "href": "/workspace/studies/49875dd6-5250-456b-b8e1-02eb9e6ef692"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/b7ec1401-12f4-41f5-ac5d-b29fcc87dcd2"
+        },
+        {
+          "tag": "A",
+          "name": "Final delivery complete - BraTS-MET-00090-000",
+          "disabled": false,
+          "href": "/workspace/studies/459dd36f-856c-45db-ab34-0d78e78b7cdf"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/d1b8248b-57c4-4cc6-b444-984bdb80e828"
+        },
+        {
+          "tag": "A",
+          "name": "recovery-verify-missing-T1Gd-BraTS-MET-00100-000",
+          "disabled": false,
+          "href": "/workspace/studies/156644e9-161d-49b6-85e6-cc2fdc745d0f"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/554a9039-a416-4d99-ae23-1a95f007b25b"
+        },
+        {
+          "tag": "A",
+          "name": "recovery-verify-complete-modality-BraTS-MET-00090-000",
+          "disabled": false,
+          "href": "/workspace/studies/edbcbc5a-6737-4022-8553-38236201c6ce"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/edbcbc5a-6737-4022-8553-38236201c6ce"
+        },
+        {
+          "tag": "A",
+          "name": "recovery-verify-missing-T1Gd-BraTS-MET-00100-000",
+          "disabled": false,
+          "href": "/workspace/studies/f5d1620e-4046-43f3-a0c2-dad06dd7c696"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/f5d1620e-4046-43f3-a0c2-dad06dd7c696"
+        },
+        {
+          "tag": "A",
+          "name": "recovery-verify-complete-modality-BraTS-MET-00090-000",
+          "disabled": false,
+          "href": "/workspace/studies/e192d7c6-f983-4562-9498-eb02285f5a54"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/e192d7c6-f983-4562-9498-eb02285f5a54"
+        },
+        {
+          "tag": "A",
+          "name": "recovery-verify-complete-modality-BraTS-MET-00090-000",
+          "disabled": false,
+          "href": "/workspace/studies/ddc3c96f-7dbb-490b-83f1-a224b552227d"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/ddc3c96f-7dbb-490b-83f1-a224b552227d"
+        },
+        {
+          "tag": "A",
+          "name": "Frontend verification · BRATS_004",
+          "disabled": false,
+          "href": "/workspace/studies/38527ed6-6684-49ee-af2e-5b46523e328b"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/38527ed6-6684-49ee-af2e-5b46523e328b"
+        },
+        {
+          "tag": "A",
+          "name": "Frontend verification · BRATS_004",
+          "disabled": false,
+          "href": "/workspace/studies/0efa2720-ae89-4165-ae25-36b29ed4dce7"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/0efa2720-ae89-4165-ae25-36b29ed4dce7"
+        },
+        {
+          "tag": "A",
+          "name": "Frontend verification · BRATS_004",
+          "disabled": false,
+          "href": "/workspace/studies/625a2d34-a2bf-4b47-afec-730eb970056b"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/625a2d34-a2bf-4b47-afec-730eb970056b"
+        },
+        {
+          "tag": "A",
+          "name": "Frontend verification · BRATS_004",
+          "disabled": false,
+          "href": "/workspace/studies/5d06395b-bccd-4422-ad26-889ee064c175"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/5d06395b-bccd-4422-ad26-889ee064c175"
+        },
+        {
+          "tag": "A",
+          "name": "Frontend verification · BRATS_004",
+          "disabled": false,
+          "href": "/workspace/studies/6da27102-71d1-436e-a002-f0e0baee2740"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/6da27102-71d1-436e-a002-f0e0baee2740"
+        },
+        {
+          "tag": "A",
+          "name": "Frontend verification · BRATS_004",
+          "disabled": false,
+          "href": "/workspace/studies/560a85db-dcb5-4726-b009-7fccd613d510"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/560a85db-dcb5-4726-b009-7fccd613d510"
+        },
+        {
+          "tag": "A",
+          "name": "e2e-BRATS_006",
+          "disabled": false,
+          "href": "/workspace/studies/a59c637c-497c-49c6-b329-c7ee0748a900"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/a59c637c-497c-49c6-b329-c7ee0748a900"
+        },
+        {
+          "tag": "A",
+          "name": "e2e-BRATS_006",
+          "disabled": false,
+          "href": "/workspace/studies/1dd54e02-a4ba-41ed-a719-5e10588055b2"
+        },
+        {
+          "tag": "A",
+          "name": "Study details",
+          "disabled": false,
+          "href": "/workspace/studies/1dd54e02-a4ba-41ed-a719-5e10588055b2"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Previous page",
+          "disabled": true,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Next page",
+          "disabled": true,
+          "href": null
+        }
+      ]
+    },
+    {
+      "route": "/workspace/research",
+      "controls": [
+        {
+          "tag": "A",
+          "name": "OncoScope home",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Collapse navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Overview",
+          "disabled": false,
+          "href": "/workspace"
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "A",
+          "name": "Studies",
+          "disabled": false,
+          "href": "/workspace/studies"
+        },
+        {
+          "tag": "A",
+          "name": "Research Laboratory",
+          "disabled": false,
+          "href": "/workspace/research"
+        },
+        {
+          "tag": "A",
+          "name": "Experiments",
+          "disabled": false,
+          "href": "/workspace/experiments"
+        },
+        {
+          "tag": "A",
+          "name": "System",
+          "disabled": false,
+          "href": "/workspace/system"
+        },
+        {
+          "tag": "A",
+          "name": "Recent Analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/0294f5eb-ae2f-4281-a1cd-ede12b6feafa"
+        },
+        {
+          "tag": "A",
+          "name": "Back to OncoScope",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Open navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Model details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SELECT",
+          "name": "AdaMM experiment",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SELECT",
+          "name": "Combination evaluation metric",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Verified comparison cohort",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SELECT",
+          "name": "Training history metric",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Per-patient results · 120 observations",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "NET",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "ED",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "ET",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SELECT",
+          "name": "Research metric",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect patient-level measurements · NET",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "INPUT",
+          "name": "Search research measurements",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Export supplied rows as CSV",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Checkpoint hashes, gating, adapter updates and metric conventions",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "3 records",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "8 records",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Paper, dataset and methodology",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Medical Image Analysis, 2026 · AdaMM",
+          "disabled": false,
+          "href": "https://doi.org/10.1016/j.media.2026.104108"
+        },
+        {
+          "tag": "A",
+          "name": "Pretreat-MetsToBrain-Masks",
+          "disabled": false,
+          "href": "https://doi.org/10.7937/6be1-r748"
+        },
+        {
+          "tag": "A",
+          "name": "AdaMM architecture, section 3",
+          "disabled": false,
+          "href": "https://arxiv.org/html/2509.15017v2"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1Gd",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1 + T1Gd",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T2",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1 + T2",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1Gd + T2",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1 + T1Gd + T2",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "FLAIR",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1 + FLAIR",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1Gd + FLAIR",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1 + T1Gd + FLAIR",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T2 + FLAIR",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1 + T2 + FLAIR",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1Gd + T2 + FLAIR",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "T1 + T1Gd + T2 + FLAIR",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Historical MSD / SegResNet experiments · not AdaMM",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SELECT",
+          "name": "All patientsBRATS_004BRATS_006",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SELECT",
+          "name": "All conditionscompletemissing_FLAIRmissing_T1gd_T2wgaussian_noisebias_fieldreduced_resolution",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "WT",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "TC",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "ET",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SELECT",
+          "name": "Research metric",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect patient-level measurements · WT",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "INPUT",
+          "name": "Search research measurements",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Export supplied rows as CSV",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect dataset and split provenance",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect complete checkpoint provenance",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "AdaMM CPU training (deadline-constrained, 64^3 patches, 137/24/39 split)Selected checkpoint: student_best, mean NET/ED/ET Dice (complete-modality, val cohort) = 0.1805. Teacher-vs-student comparison on identical 8-patient complete-modality cohort included.12/5/2026, 7:29:55 PM",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Previous",
+          "disabled": true,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Next",
+          "disabled": true,
+          "href": null
+        }
+      ]
+    },
+    {
+      "route": "/workspace/experiments",
+      "controls": [
+        {
+          "tag": "A",
+          "name": "OncoScope home",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Collapse navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Overview",
+          "disabled": false,
+          "href": "/workspace"
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "A",
+          "name": "Studies",
+          "disabled": false,
+          "href": "/workspace/studies"
+        },
+        {
+          "tag": "A",
+          "name": "Research Laboratory",
+          "disabled": false,
+          "href": "/workspace/research"
+        },
+        {
+          "tag": "A",
+          "name": "Experiments",
+          "disabled": false,
+          "href": "/workspace/experiments"
+        },
+        {
+          "tag": "A",
+          "name": "System",
+          "disabled": false,
+          "href": "/workspace/system"
+        },
+        {
+          "tag": "A",
+          "name": "Recent Analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/0294f5eb-ae2f-4281-a1cd-ede12b6feafa"
+        },
+        {
+          "tag": "A",
+          "name": "Back to OncoScope",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Open navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Model details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "AdaMM CPU training (deadline-constrained, 64^3 patches, 137/24/39 split)Selected checkpoint: student_best, mean NET/ED/ET Dice (complete-modality, val cohort) = 0.1805. Teacher-vs-student comparison on identical 8-patient complete-modality cohort included.12/5/2026, 7:29:55 PM",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Previous",
+          "disabled": true,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Next",
+          "disabled": true,
+          "href": null
+        }
+      ]
+    },
+    {
+      "route": "/workspace/system",
+      "controls": [
+        {
+          "tag": "A",
+          "name": "OncoScope home",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Collapse navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Overview",
+          "disabled": false,
+          "href": "/workspace"
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "A",
+          "name": "Studies",
+          "disabled": false,
+          "href": "/workspace/studies"
+        },
+        {
+          "tag": "A",
+          "name": "Research Laboratory",
+          "disabled": false,
+          "href": "/workspace/research"
+        },
+        {
+          "tag": "A",
+          "name": "Experiments",
+          "disabled": false,
+          "href": "/workspace/experiments"
+        },
+        {
+          "tag": "A",
+          "name": "System",
+          "disabled": false,
+          "href": "/workspace/system"
+        },
+        {
+          "tag": "A",
+          "name": "Recent Analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/0294f5eb-ae2f-4281-a1cd-ede12b6feafa"
+        },
+        {
+          "tag": "A",
+          "name": "Back to OncoScope",
+          "disabled": false,
+          "href": "/"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Open navigation",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "New Analysis",
+          "disabled": false,
+          "href": "/workspace/new"
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Model details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Medical Image Analysis, 2026 · AdaMM",
+          "disabled": false,
+          "href": "https://doi.org/10.1016/j.media.2026.104108"
+        },
+        {
+          "tag": "A",
+          "name": "Pretreat-MetsToBrain-Masks",
+          "disabled": false,
+          "href": "https://doi.org/10.7937/6be1-r748"
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Technical details · all supplied fields",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "A",
+          "name": "huggingface.co · View source",
+          "disabled": false,
+          "href": "https://huggingface.co/MONAI/brats_mri_segmentation"
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Copy hash",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Expand",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Copy hash",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Expand",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Technical details · all supplied fields",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "1 records",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Copy hash",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Expand",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Copy hash",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "BUTTON",
+          "name": "Expand",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "4 records",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Technical details · all supplied fields",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "4 records",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "4 records",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Technical details · all supplied fields",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        }
+      ]
+    }
+  ],
+  "destructiveActions": "Delete confirmation opened and cancelled; existing data preserved"
+}

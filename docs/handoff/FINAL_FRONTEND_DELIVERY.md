@@ -1,5 +1,8 @@
 # Final deployed AdaMM frontend delivery
 
+Final submission audit and additional control/screenshot evidence:
+[FINAL_SUBMISSION_VERIFICATION.md](FINAL_SUBMISSION_VERIFICATION.md).
+
 Verified December 5, 2026 (Asia/Karachi), `D:\Projects\TZ_CV_Proj`, branch `main`.
 This supersedes the checkpoint-dependent limitations in the earlier
 `FINAL_FRONTEND_VERIFICATION.md` and `frontend/FINAL_FRONTEND_POLISH.md`.

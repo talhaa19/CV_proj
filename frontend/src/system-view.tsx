@@ -146,14 +146,16 @@ export default function SystemView() {
         <div className="capability-matrix">
           {Object.entries(caps.data || {}).map(([key, value]) => {
             const status =
-              typeof value === "string" &&
-              /^available(?: \(legacy\))?$/.test(value)
-                ? "available"
-                : typeof value === "boolean"
-                  ? value
-                    ? "yes"
-                    : "no"
-                  : "unavailable";
+              key === "adamm_inference_state" && typeof value === "string"
+                ? value
+                : typeof value === "string" &&
+                    /^available(?: \(legacy\))?$/.test(value)
+                  ? "available"
+                  : typeof value === "boolean"
+                    ? value
+                      ? "yes"
+                      : "no"
+                    : "unavailable";
             return (
               <div key={key}>
                 <div>

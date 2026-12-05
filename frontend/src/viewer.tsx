@@ -134,12 +134,15 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
     },
   });
   useEffect(() => {
-    if (autoSource && retrievedSource.data) setSource(retrievedSource.data);
-  }, [retrievedSource.data, autoSource]);
-  useEffect(() => {
     setSource(undefined);
     setAutoSource(true);
   }, [id, modality]);
+  // Reset the prior modality before applying a cached source. Otherwise a
+  // return to an already retrieved sequence clears it after the cache effect
+  // runs, leaving the viewer in mask-only mode indefinitely.
+  useEffect(() => {
+    if (autoSource && retrievedSource.data) setSource(retrievedSource.data);
+  }, [retrievedSource.data, autoSource]);
   const [opacity, setOpacity] = useState(0.45);
   const [actionError, setActionError] = useState<unknown>();
   const [started] = useState(Date.now());
@@ -318,9 +321,16 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
           </Link>
         </div>
         <p className="muted">
-          Comparative mode becomes selectable when the backend reports a
-          compatible imported student checkpoint. Prediction differences do not
-          establish accuracy improvement.
+          {adamm ? (
+            <>
+              Teacher-versus-student cohort comparisons are available in the{" "}
+              <Link to="/workspace/research">research laboratory</Link>.
+              Individual AdaMM jobs retain one student prediction.
+            </>
+          ) : (
+            "Comparative mode requires separately persisted baseline and student masks."
+          )}{" "}
+          Prediction differences do not establish accuracy improvement.
         </p>
       </section>
     );
@@ -443,9 +453,10 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
           {compare && job.data?.mode !== "comparative" ? (
             <State title="Comparative masks are not available">
               <p>
-                This {job.data?.mode} job has one persisted prediction. Create a
-                comparative analysis after a compatible trained checkpoint is
-                imported.
+                This {job.data?.mode} job has one persisted prediction.
+                {adamm
+                  ? " Teacher-versus-student cohort comparisons are available in the research laboratory."
+                  : " A separately submitted comparative analysis is required for paired masks."}
               </p>
             </State>
           ) : (
@@ -584,7 +595,9 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                 <strong>Source MRI</strong>
                 <p>
                   {source
-                    ? "Local source attached · browser memory only"
+                    ? source === retrievedSource.data
+                      ? "Original uploaded MRI retrieved · browser memory only"
+                      : "Local source attached · browser memory only"
                     : retrievedSource.isFetching
                       ? "Retrieving the original uploaded MRI and verifying its SHA-256…"
                       : sourceMeta?.id

@@ -1,5 +1,8 @@
 # Final frontend verification — OncoScope 3D
 
+Latest submission audit, refreshed inference and navigation/control evidence:
+[FINAL_SUBMISSION_VERIFICATION.md](FINAL_SUBMISSION_VERIFICATION.md).
+
 The deployed-model delivery and real complete/missing-modality verification are
 now documented in [FINAL_FRONTEND_DELIVERY.md](FINAL_FRONTEND_DELIVERY.md).
 The pre-checkpoint limitations below are retained as a dated historical record.
