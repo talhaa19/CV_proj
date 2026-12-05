@@ -318,3 +318,75 @@ corrected run is still required before any trained-model claim can be made
 about student performance). `student_main_best.pt`/`student_main_last.pt`
 at `data/manifests/checkpoints/adamm/` are still the OLD (pre-fix, defective)
 run's weights; do not treat them as evidence of the corrected approach.
+
+## Checkpoint (2026-12-05, corrected training launched)
+
+Built `scripts/run_adamm_student_corrected_training.py`: a student-ONLY
+entry point (does not retrain the teacher) that loads
+`teacher_main_best.pt` strictly and freezes it, builds a fresh
+student/lesion_head/discriminator from documented seed `20261206`, and
+trains with the corrected two-optimizer loop and the new Dice-based
+checkpoint-selection criterion (see `training.py`'s changes, same commit).
+Also replaced `training.py`'s best-checkpoint/patience criterion (was raw
+joint val_loss, confirmed dominated by the adversarial/GSME terms -- see
+`ADAMM_TRAINING_AUDIT.md` §3c) with real per-region validation Dice
+(NET/ED/ET), under a FIXED validation protocol (the val loader's
+combination sampler is reset before every validation pass, so the same
+val patient always sees the same missing-modality combination across
+epochs) -- and added a separate checkpoint saved at every completed epoch
+boundary, given the project's still-unresolved mid-epoch-resume
+limitation (item 11).
+
+**Correctness gate** (`run_correctness_gate`, real data, 15 real train
+patients, 64^3 patches, run before every launch of this script): ALL 8
+checks passed --
+teacher parameters unchanged after training steps; student parameters
+actually moved; discriminator parameters actually moved (its own
+separation step); direct segmentation supervision present and finite
+every step; all gradients finite; every one of the 15 modality
+combinations routes to exactly its own adapter with zero cross-talk; all
+15 combinations received at least one real optimizer update in the
+pilot; checkpoint export + strict re-load round-trip succeeded for both
+student and teacher. Mean real step time at the production config
+(patch_size=64, base_channels=16, 4 threads): **2.8-3.0s/step**.
+
+**Launched**: detached process via
+`scripts/launch_adamm_student_corrected_training.ps1 -TotalHours 3.0`.
+Launcher PID 16560 (PowerShell `Start-Process` stub), real Python worker
+PID **8592** (same two-process pattern as the prior run). Probe epoch
+(discarded weights, timing-only) took 10.7 min over all 137 train
+patients -> real run budgeted for up to **16 total epochs** within the
+3.0h window. `run_id=student_corrected` throughout --
+checkpoints/history/adapter-usage files are all named distinctly from
+both the archived `student_main_*` (defective) and the discarded
+`student_corrected_probe_*` files. Logs:
+`artifacts/adamm_cpu/student_corrected_training.log` (structured),
+`artifacts/adamm_cpu/student_corrected_training_progress.jsonl`
+(per-step), `artifacts/adamm_cpu/student_corrected_training_history.csv`
+(per-epoch, including per-region val Dice).
+
+First real epoch (epoch 0) result: val_dice=0.077 (NET=0.068, ED=0.128,
+ET=0.030) -- low, as expected after one epoch on a hard segmentation
+task (the teacher itself needed 11 epochs), not zero/garbage. `best.pt`
+was still improving through at least epoch 3 as of this checkpoint.
+
+**Known cosmetic (non-blocking) issue**: the probe epoch and the real
+run's epoch 0 are both logged into the same
+`student_corrected_training_history.csv` with no run-id/phase column
+distinguishing them (first `epoch=0` row = probe, discarded; second =
+real, retained) -- same pre-existing pattern already documented for
+`teacher_training_history.csv`'s probe/main duplication above. Does not
+affect correctness; account for it when reading the CSV.
+
+Updated `scripts/run_adamm_final_delivery.py` to point at this corrected
+run's checkpoints (`student_corrected_best.pt`/`_last.pt`) and summary
+(`training_summary_corrected.json`) instead of the archived defective
+run's files, per the directive's explicit "do not accidentally select
+the archived defective student" requirement.
+
+**Not yet done**: evaluation of the corrected checkpoint(s) once training
+completes/is stopped, final-delivery pipeline run, backend
+registration/demo, frontend-facing demo assets. `frontend/` has
+uncommitted in-progress changes from elsewhere in this repo (not this
+session's work) -- left untouched, per the directive's "no frontend
+modifications" instruction.
