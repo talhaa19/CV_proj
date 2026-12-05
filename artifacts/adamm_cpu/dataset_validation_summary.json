@@ -1,0 +1,21 @@
+{
+  "n_patients_found": 200,
+  "n_patients_valid": 200,
+  "n_patients_failed": 0,
+  "n_checks_run": 2002,
+  "n_checks_failed": 0,
+  "label_taxonomy_observed": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "split_counts": {
+    "train": 137,
+    "val": 24,
+    "test": 39
+  },
+  "split_hash": "42d73885a9984c93ff0afc11ab02b1b6ee58f6928ae98b0a8f95afb9383aa8c8",
+  "manifest_sha256": "a22cc0afd3ddd74e54f439adfa9e14ad66c4f81dd06cca283bf89f91626ee459",
+  "elapsed_seconds": 363.55996799468994
+}
