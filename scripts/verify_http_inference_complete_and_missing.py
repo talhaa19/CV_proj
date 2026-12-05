@@ -90,7 +90,7 @@ def run_case(label: str, patient_id: str, modalities: list[str]) -> dict:
 
     print(f"  measurements keys: {list(measurements.keys())[:8]}")
     return {"study_id": study_id, "job_id": job_id, "model_variant": result.get("model_variant"),
-            "net_voxels": result.get("net_voxels"), "ed_voxels": result.get("ed_voxels"), "et_voxels": result.get("et_voxels")}
+            "voxel_counts": result.get("voxel_counts")}
 
 
 def main() -> None:

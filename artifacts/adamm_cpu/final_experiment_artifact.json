@@ -38,17 +38,6 @@
     {
       "epoch": "0",
       "optimizer_updates": "137",
-      "seconds_per_epoch": "643.0743329524994",
-      "train_loss": "1228.6925365141708",
-      "val_dice": "0.08324041852926815",
-      "val_dice_ED": "0.15177117965547093",
-      "val_dice_ET": "0.02967040881880426",
-      "val_dice_NET": "0.06827966711352929",
-      "val_loss": "698.6806856791178"
-    },
-    {
-      "epoch": "0",
-      "optimizer_updates": "137",
       "seconds_per_epoch": "653.3359842300415",
       "train_loss": "1240.0888482532362",
       "val_dice": "0.07656786823336464",

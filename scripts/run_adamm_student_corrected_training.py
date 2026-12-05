@@ -265,7 +265,11 @@ def main() -> None:
     probe_val_loader = torch.utils.data.DataLoader(shared._RealDataset(val_ids, student_val_tf, args.patch_size), batch_size=1, collate_fn=probe_collate)
     probe_config = AdaMMTrainingConfig(epochs=1, model_config=model_config, checkpoint_dir=CHECKPOINT_DIR, max_smoke_epochs=0, seed=args.seed)
     t0 = time.time()
-    run_adamm_training(teacher, bundle, probe_train_loader, probe_val_loader, probe_config, run_id=f"{RUN_ID}_probe", allow_full_run=True, on_step=on_step, history_csv_path=ARTIFACT_DIR / "student_corrected_training_history.csv")
+    # Independent audit fix (2026-12-05): the probe epoch's weights are discarded (a fresh
+    # bundle is built below for the real run), so its history row must not be mixed into the
+    # real run's own history file either -- it previously shared history_csv_path with the
+    # real run below, producing a spurious duplicate "epoch 0" row in the genuine artifact.
+    run_adamm_training(teacher, bundle, probe_train_loader, probe_val_loader, probe_config, run_id=f"{RUN_ID}_probe", allow_full_run=True, on_step=on_step, history_csv_path=ARTIFACT_DIR / "student_corrected_training_history_probe.csv")
     probe_epoch_seconds = time.time() - t0
     remaining_seconds = max(0.0, args.total_hours * 3600 - probe_epoch_seconds)
     additional_epochs = max(0, int(remaining_seconds / max(probe_epoch_seconds, 1)))

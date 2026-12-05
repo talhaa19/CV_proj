@@ -41,3 +41,7 @@ data/app_storage/
 # built GPU-package zip (multi-GB, rebuildable via scripts/build_final_gpu_package.py,
 # the real deliverable is the Desktop copy, not a git-tracked one)
 artifacts/m2c/
+
+# AdaMM final delivery zip (213MB, rebuildable via scripts/run_adamm_final_delivery.py's
+# step12_compile_final_zip -- exceeds GitHub's 100MB push limit, not a git-tracked one)
+/OncoScope3D_AdaMM_Final_Delivery.zip

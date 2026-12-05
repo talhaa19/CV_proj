@@ -653,6 +653,101 @@ def test_adamm_job_mode_persists_net_ed_et_voxels_and_correct_variant(monkeypatc
     session.close()
 
 
+def test_adamm_job_export_json_reports_adamm_variant_with_real_region_values(monkeypatch):
+    """Real bug found and fixed (2026-12-05, independent audit): export_json
+    used to call get_measurements(job_id) with no variant argument, so its
+    default ("improved") was reported for an AdaMM job's export even though
+    "job" correctly said model_variant="adamm" -- a semantic mislabeling
+    that a mere HTTP-200 check would never catch. This asserts the actual
+    reported variant AND that the per-region voxel/volume values (NET=8,
+    ED=8, ET=0 from the mask this test constructs) are the real numbers,
+    not just that the endpoint responds."""
+    import time as _time
+
+    import numpy as np
+    import oncoscope.api.main as main_mod
+    from oncoscope.inference.adamm_predict import AdaMMInferenceResult
+
+    study_id = client.post("/api/v1/studies", json={"name": "adamm export json variant test"}).json()["id"]
+    _register_real_adamm_study_files(study_id)
+    client.post(f"/api/v1/studies/{study_id}/validate")
+
+    mask = np.zeros((3, 8, 8, 8), dtype="uint8")
+    mask[0, 0:2, 0:2, 0:2] = 1  # NET: 8 voxels
+    mask[1, 2:4, 2:4, 2:4] = 1  # ED: 8 voxels
+
+    def fake_run_adamm_inference(**kwargs):
+        return AdaMMInferenceResult(
+            probabilities=mask.astype("float32"), binary_masks=mask, presence_probabilities=None,
+            affine=np.eye(4), original_shape=mask.shape[1:], present_modalities=["T1", "T1Gd", "T2", "FLAIR"],
+            missing_modalities=[], latency_seconds=0.01, device="cpu",
+        )
+
+    monkeypatch.setattr(main_mod, "run_adamm_inference", fake_run_adamm_inference)
+    monkeypatch.setattr(main_mod, "_adamm_student_available", lambda: True)
+
+    job_id = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "adamm"}).json()["job_id"]
+    status = None
+    for _ in range(20):
+        status = client.get(f"/api/v1/jobs/{job_id}").json()
+        if status["status"] in ("completed", "failed"):
+            break
+        _time.sleep(0.1)
+    assert status["status"] == "completed", status
+
+    export = client.get(f"/api/v1/jobs/{job_id}/export/json").json()
+    assert export["job"]["model_variant"] == "adamm"
+    assert export["measurements"]["variant"] == "adamm"  # not "improved" -- the real bug
+    assert export["measurements"]["NET"]["lesion_count"] == 1
+    assert export["measurements"]["NET"]["total_volume_mm3"] == 8.0
+    assert export["measurements"]["ED"]["lesion_count"] == 1
+    assert export["measurements"]["ED"]["total_volume_mm3"] == 8.0
+    assert export["measurements"]["ET"]["lesion_count"] == 0
+
+
+def test_legacy_job_export_json_still_defaults_to_improved_variant(monkeypatch):
+    """Preserves legacy compatibility: a non-AdaMM job's export must keep
+    reporting variant="improved" exactly as before this fix."""
+    import time as _time
+
+    import numpy as np
+    import oncoscope.api.main as main_mod
+    from oncoscope.inference.predict import InferenceResult
+
+    study_id = client.post("/api/v1/studies", json={"name": "legacy export json variant test"}).json()["id"]
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    study.files.append(dbmod.StudyFile(modality="4D", relative_path="fake.nii.gz"))
+    session.commit()
+    session.close()
+    client.post(f"/api/v1/studies/{study_id}/validate")
+
+    mask = np.zeros((3, 8, 8, 8), dtype="uint8")
+
+    def fake_run_inference(**kwargs):
+        return InferenceResult(
+            probabilities=mask.astype("float32"), binary_masks=mask, affine=np.eye(4),
+            original_shape=mask.shape[1:], present_modalities=["FLAIR", "T1w", "T1gd", "T2w"],
+            missing_modalities=[], latency_seconds=0.01, peak_rss_mb=None, device="cpu",
+        )
+
+    monkeypatch.setattr(main_mod, "run_inference", fake_run_inference)
+    monkeypatch.setattr(main_mod, "_checkpoint_available", lambda: True)
+
+    job_id = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "baseline"}).json()["job_id"]
+    status = None
+    for _ in range(20):
+        status = client.get(f"/api/v1/jobs/{job_id}").json()
+        if status["status"] in ("completed", "failed"):
+            break
+        _time.sleep(0.1)
+    assert status["status"] == "completed", status
+
+    export = client.get(f"/api/v1/jobs/{job_id}/export/json").json()
+    assert export["job"]["model_variant"] != "adamm"
+    assert export["measurements"]["variant"] == "improved"
+
+
 def test_adamm_job_mode_fails_explicitly_without_a_registered_checkpoint(monkeypatch):
     import oncoscope.api.main as main_mod
 

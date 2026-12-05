@@ -31,6 +31,11 @@ def _patch_dirs(monkeypatch, tmp_path):
     monkeypatch.setattr(delivery, "ARTIFACT_DIR", tmp_path / "artifacts")
     monkeypatch.setattr(delivery, "FINAL_ZIP_PATH", tmp_path / "final.zip")
     monkeypatch.setattr(delivery, "TRAINING_SUMMARY_PATH", tmp_path / "artifacts" / "training_summary.json")
+    # Independent audit fix (2026-12-05): this constant is a write target used by
+    # build_teacher_vs_student_comparison. It is bound at import time from the real
+    # ARTIFACT_DIR, so patching ARTIFACT_DIR alone does NOT redirect it -- a test that
+    # forgot this line previously overwrote the genuine research artifact on disk.
+    monkeypatch.setattr(delivery, "TEACHER_VS_STUDENT_COMPARISON_PATH", tmp_path / "artifacts" / "teacher_vs_student_comparison.json")
     delivery.ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 
 

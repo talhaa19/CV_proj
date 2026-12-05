@@ -285,14 +285,26 @@ def step_evaluate_teacher(teacher_checkpoint: Path, model_config_kwargs: dict, m
     return TEACHER_EVAL_SUMMARY_PATH
 
 
-def build_teacher_vs_student_comparison(full_eval_summary_path: Path, teacher_eval_summary_path: Path) -> dict | None:
+def build_teacher_vs_student_comparison(
+    full_eval_summary_path: Path,
+    teacher_eval_summary_path: Path,
+    output_path: Path | None = None,
+) -> dict | None:
     """Honest, pre-claim comparison on the complete-modality condition only
     (the one condition both models were actually evaluated on, over the
     IDENTICAL validation patients -- see step_evaluate_teacher's docstring).
     Returns None (never fabricates a comparison) if either summary is
     missing. Written as its own small artifact so a reviewer sees the
     teacher-vs-student numbers directly, not buried inside the much larger
-    comprehensive experiment artifact."""
+    comprehensive experiment artifact.
+
+    `output_path` defaults to the real TEACHER_VS_STUDENT_COMPARISON_PATH
+    for production use (2026-12-05, independent audit fix): it used to be
+    hardcoded, so a test calling this function with isolated INPUT paths
+    still silently overwrote the genuine artifact on disk with fixture
+    data. Tests must now pass an explicit tmp_path-based output_path."""
+    if output_path is None:
+        output_path = TEACHER_VS_STUDENT_COMPARISON_PATH
     if not full_eval_summary_path.exists() or not teacher_eval_summary_path.exists():
         return None
     full_eval = json.loads(full_eval_summary_path.read_text())
@@ -326,7 +338,7 @@ def build_teacher_vs_student_comparison(full_eval_summary_path: Path, teacher_ev
                 "condition, which should be checked against training_summary_corrected.json's own best_val_dice "
                 "before being reported as an improvement.",
     }
-    TEACHER_VS_STUDENT_COMPARISON_PATH.write_text(json.dumps(comparison, indent=2, default=str))
+    output_path.write_text(json.dumps(comparison, indent=2, default=str))
     return comparison
 
 

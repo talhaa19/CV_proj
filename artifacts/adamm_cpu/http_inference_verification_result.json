@@ -1,18 +1,22 @@
 {
   "complete": {
-    "study_id": "e192d7c6-f983-4562-9498-eb02285f5a54",
-    "job_id": "09a55765-1cbc-433f-916f-0b89545d5cb8",
+    "study_id": "edbcbc5a-6737-4022-8553-38236201c6ce",
+    "job_id": "5305efe3-f6a5-48e0-a01d-f82b36726021",
     "model_variant": "adamm",
-    "net_voxels": null,
-    "ed_voxels": null,
-    "et_voxels": null
+    "voxel_counts": {
+      "NET": 0,
+      "ED": 28335,
+      "ET": 0
+    }
   },
   "missing_T1Gd": {
-    "study_id": "f5d1620e-4046-43f3-a0c2-dad06dd7c696",
-    "job_id": "82720b4a-9a0f-48dd-ab15-7bd1adc02f5a",
+    "study_id": "156644e9-161d-49b6-85e6-cc2fdc745d0f",
+    "job_id": "554a9039-a416-4d99-ae23-1a95f007b25b",
     "model_variant": "adamm",
-    "net_voxels": null,
-    "ed_voxels": null,
-    "et_voxels": null
+    "voxel_counts": {
+      "NET": 0,
+      "ED": 32381,
+      "ET": 0
+    }
   }
 }

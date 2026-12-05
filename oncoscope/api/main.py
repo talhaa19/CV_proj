@@ -1218,8 +1218,22 @@ def export_nifti(job_id: str) -> FileResponse:
 
 @app.get("/api/v1/jobs/{job_id}/export/json")
 def export_json(job_id: str) -> dict:
-    measurements = get_measurements(job_id)
+    """Real bug found and fixed (2026-12-05, independent audit): this used
+    to call get_measurements(job_id) with no variant, so its default
+    ("improved") was used for EVERY job, including AdaMM ones -- the
+    exported "measurements" block reported variant="improved" for an
+    AdaMM job even though "job" (get_job_result) correctly said
+    model_variant="adamm" in the same response. The underlying mask file
+    read is the same either way (see _load_job_mask's own docstring: an
+    AdaMM job's mask lives at the same field an "improved" job's does), so
+    the volumes/lesion counts were numerically correct -- only the
+    self-reported variant label was wrong, silently mislabeling an AdaMM
+    export as the legacy pipeline's output. Determines the real variant
+    from the job's own model_variant instead of hardcoding "improved",
+    preserving the previous default for every non-AdaMM (legacy) job."""
     result = get_job_result(job_id)
+    variant = "adamm" if result.get("model_variant") == "adamm" else "improved"
+    measurements = get_measurements(job_id, variant=variant)
     return {"job": result, "measurements": measurements}
 
 
