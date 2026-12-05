@@ -403,6 +403,40 @@ def test_experiment_results_rejects_path_outside_project_root():
     assert result.status_code == 404
 
 
+def test_experiment_results_with_nan_values_returns_200_with_null_not_a_500():
+    """URGENT -- FINAL EVALUATION CSV INTEGRITY CORRECTION (2026-12-05), item 12: confirmed
+    Starlette's JSONResponse.render() calls json.dumps(..., allow_nan=False), so an endpoint
+    returning a dict containing a real NaN/Infinity float previously crashed the request with
+    a 500 ValueError instead of responding at all. Real evaluation artifacts genuinely contain
+    NaN (e.g. aggregate_metric_rows' *_std keys when a condition has only one sample). This
+    reproduces that exact shape end-to-end through the real registered-experiment endpoint.
+    Writes its fixture inside the project root (not tmp_path) because the endpoint under test
+    rejects any results_json_path that resolves outside PROJECT_ROOT."""
+    import json as _json
+    from oncoscope.api.main import PROJECT_ROOT
+
+    results_path = PROJECT_ROOT / "artifacts" / "m2b" / "_test_nan_regression_results.json"
+    results_path.parent.mkdir(parents=True, exist_ok=True)
+    results_path.write_text(_json.dumps({
+        "NET_dice_mean": 0.5, "NET_dice_std": float("nan"), "latency_overflow": float("inf"),
+    }))
+    try:
+        relative_path = results_path.relative_to(PROJECT_ROOT)
+        r = client.post("/api/v1/research/experiments", json={
+            "name": "nan_regression", "results_json_path": str(relative_path),
+        })
+        experiment_id = r.json()["id"]
+
+        result = client.get(f"/api/v1/research/experiments/{experiment_id}/results")
+        assert result.status_code == 200
+        body = result.json()
+        assert body["results"]["NET_dice_mean"] == 0.5
+        assert body["results"]["NET_dice_std"] is None  # NaN sanitized to JSON null, not dropped or crashed on
+        assert body["results"]["latency_overflow"] is None  # Infinity sanitized the same way
+    finally:
+        results_path.unlink(missing_ok=True)
+
+
 def test_lesions_are_persisted_after_a_completed_job(monkeypatch):
     import numpy as np
     import oncoscope.api.main as main_mod

@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import math
 import threading
 import time
 import uuid
@@ -94,6 +95,35 @@ CHECKPOINT_PATH = PROJECT_ROOT / "data" / "checkpoints" / "monai_brats_mri_segme
 RESEARCH_DIR = PROJECT_ROOT / "artifacts" / "m2b"
 PRETREAT_SPLITS_PATH = MANIFEST_DIR / "pretreat_metstobrain_masks_splits.json"
 PRETREAT_DATASET_VALIDATION_PATH = PROJECT_ROOT / "artifacts" / "adamm_cpu" / "dataset_validation_summary.json"
+
+def _json_safe(obj):
+    """Backend-correction directive (2026-12-05, "URGENT -- FINAL EVALUATION
+    CSV INTEGRITY CORRECTION", item 12): Python's json.dumps emits bare
+    `NaN`/`Infinity`/`-Infinity` tokens by default, which are NOT valid per
+    strict JSON (RFC 8259). Confirmed empirically: Starlette's own
+    `JSONResponse.render()` calls `json.dumps(..., allow_nan=False)`, so an
+    endpoint that returns a dict containing a real `float('nan')` --
+    exactly what `aggregate_metric_rows`' *_std keys contain whenever a
+    condition has only one sample, and what the real evaluation CSV/JSON
+    artifacts genuinely contain -- does not just produce technically-
+    invalid JSON, it crashes the request with
+    `ValueError: Out of range float values are not JSON compliant`.
+
+    Recursively replaces non-finite floats (NaN, +-Infinity) with `None`
+    (valid JSON `null`) everywhere in a response built from externally-
+    written JSON/CSV artifacts (the research endpoints below), without
+    touching any other value. `None`/`null` is the conventional, strict-
+    JSON-safe way to represent "undefined" here -- matching this project's
+    own existing `safe_mean`/NaN-exclusion convention for "no defined
+    value" elsewhere (oncoscope.evaluation.metrics)."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_json_safe(v) for v in obj]
+    return obj
+
 
 REGIONS = ["TC", "WT", "ET"]
 # AdaMM's NET/ED/ET convention shares the same underlying channel indices (0,1,2) as the legacy
@@ -387,7 +417,7 @@ def dataset_summary() -> dict:
         "for the primary AdaMM methodology's real dataset, frozen split, and checkpoint provenance."
     )
     summary["primary_dataset_pretreat_metstobrain_masks"] = _primary_dataset_adamm_provenance()
-    return summary
+    return _json_safe(summary)
 
 
 # --------------------------------------------------------------- STUDIES ----
@@ -1062,7 +1092,7 @@ def robustness_results() -> dict:
         result = json.loads(json_path.read_text())
     result = dict(result)
     result["primary_methodology_note"] = _PRIMARY_METHODOLOGY_NOTE
-    return result
+    return _json_safe(result)
 
 
 @app.get("/api/v1/research/model-provenance")
@@ -1075,7 +1105,7 @@ def model_provenance() -> dict:
     # disturb the existing legacy keys frontend/src/research.tsx's generic <DataView> already renders.
     manifest["historical_note"] = "The fields above describe historical/legacy checkpoints only (SegResNet, M3AE, autoPET). See primary_methodology_adamm below for the real AdaMM checkpoint provenance."
     manifest["primary_methodology_adamm"] = _primary_dataset_adamm_provenance()
-    return manifest
+    return _json_safe(manifest)
 
 
 class RegisterExperimentRequest(BaseModel):
@@ -1129,7 +1159,7 @@ def get_experiment_results(experiment_id: str) -> dict:
         results_path = PROJECT_ROOT / experiment.results_json_path
         if not results_path.exists() or not str(results_path.resolve()).startswith(str(PROJECT_ROOT.resolve())):
             raise HTTPException(status_code=404, detail="recorded results path does not exist or is outside the project root")
-        return {"id": experiment.id, "name": experiment.name, "results": json.loads(results_path.read_text())}
+        return _json_safe({"id": experiment.id, "name": experiment.name, "results": json.loads(results_path.read_text())})
     finally:
         session.close()
 

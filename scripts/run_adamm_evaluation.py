@@ -139,6 +139,51 @@ def _load_existing_rows(out_csv: Path, checkpoint_sha256_value: str, config_key:
     return rows
 
 
+def _expected_header_line(fieldnames: list[str]) -> str:
+    """The exact text csv.DictWriter.writeheader() would write for these
+    fieldnames (same dialect/quoting), as a single comparable line."""
+    import io
+
+    buf = io.StringIO()
+    csv.writer(buf).writerow(fieldnames)
+    return buf.getvalue().strip()
+
+
+def _ensure_csv_header_is_safe_to_append_to(out_csv: Path, fieldnames: list[str]) -> None:
+    """Real gap found and fixed (2026-12-05, independent audit, "URGENT --
+    FINAL EVALUATION CSV INTEGRITY CORRECTION"): `evaluate_checkpoint` used
+    to decide "a" vs "w" purely from `out_csv.exists()`, with no check that
+    an EXISTING file actually had a header at all, let alone one matching
+    this schema. A pre-existing file with no header (or an incompatible
+    one) silently kept being appended to under that same wrong/missing
+    header -- and because `_load_existing_rows` reads this same file with
+    `csv.DictReader`, which treats line 1 as the column names, a headerless
+    file makes EVERY subsequent read misparse row 1 as the header, so
+    `already_done` is always empty and resumability silently never works
+    (every invocation recomputes and appends everything again, compounding
+    the corruption with duplicate rows).
+
+    This refuses to proceed rather than silently keep appending under a
+    wrong/missing header: a file that doesn't exist or is empty is fine
+    (the caller writes a fresh header); a file whose first line already
+    matches `fieldnames` exactly is fine (safe to append to); anything else
+    -- no header, or a different/incompatible schema -- raises loudly so a
+    human decides how to repair the existing data, instead of this writer
+    making the problem worse on its own."""
+    if not out_csv.exists() or out_csv.stat().st_size == 0:
+        return
+    expected = _expected_header_line(fieldnames)
+    with open(out_csv, newline="") as f:
+        actual_first_line = f.readline().rstrip("\r\n")
+    if actual_first_line != expected:
+        raise RuntimeError(
+            f"{out_csv} already has content but its first line is not a matching CSV header for "
+            f"this schema -- refusing to append under a missing/incompatible header. "
+            f"Expected: {expected!r}; found: {actual_first_line!r}. Repair or move the existing "
+            f"file aside first (see docs/handoff/ADAMM_TRAINING_AUDIT.md's CSV-integrity addendum)."
+        )
+
+
 def evaluate_checkpoint(
     checkpoint_path: Path, lesion_checkpoint_path: Path | None,
     val_ids: list[str], model_config: AdaMMConfig, combinations: list[list[bool]],
@@ -151,7 +196,8 @@ def evaluate_checkpoint(
     if already_done:
         print(f"Resuming {out_csv}: {len(already_done)} (patient, condition) cases already completed for this checkpoint and inference config ({config_key}), skipping them.")
     out_csv.parent.mkdir(parents=True, exist_ok=True)
-    file_mode = "a" if out_csv.exists() else "w"
+    file_mode = "a" if out_csv.exists() and out_csv.stat().st_size > 0 else "w"
+    header_checked = False
     with open(out_csv, file_mode, newline="") as f:
         writer = None
         for pid in val_ids:
@@ -186,7 +232,12 @@ def evaluate_checkpoint(
                 row.update({f"lesion_{k}": v for k, v in lesion_metrics.items()})
                 rows.append(row)
                 if writer is None:
-                    writer = csv.DictWriter(f, fieldnames=sorted(row.keys()))
+                    fieldnames = sorted(row.keys())
+                    if not header_checked:
+                        if file_mode == "a":
+                            _ensure_csv_header_is_safe_to_append_to(out_csv, fieldnames)
+                        header_checked = True
+                    writer = csv.DictWriter(f, fieldnames=fieldnames)
                     if file_mode == "w":
                         writer.writeheader()
                 writer.writerow(row)

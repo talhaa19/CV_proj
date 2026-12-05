@@ -70,3 +70,99 @@ def test_load_existing_rows_treats_a_pre_fix_row_with_no_config_key_as_not_cache
     ])
     rows = evalmod._load_existing_rows(out_csv, "abc123", "roi64x64x64_basechannels16_gatingoff")
     assert rows == []
+
+
+# ---------------------------------------------------------------------------
+# "URGENT -- FINAL EVALUATION CSV INTEGRITY CORRECTION" (2026-12-05): a real
+# CSV ended up with NO header row at all, because evaluate_checkpoint decided
+# "a" vs "w" purely from out_csv.exists() -- a pre-existing headerless file
+# (or one with an incompatible schema) was silently appended to forever,
+# and every later read of it (via csv.DictReader in _load_existing_rows)
+# misparsed its first DATA row as the header, permanently defeating
+# resumability and producing duplicate rows across every re-run.
+# ---------------------------------------------------------------------------
+
+def test_ensure_csv_header_is_safe_to_append_to_allows_a_matching_header(tmp_path):
+    out_csv = tmp_path / "out.csv"
+    fieldnames = ["a", "b", "c"]
+    with open(out_csv, "w", newline="") as f:
+        csv.writer(f).writerow(fieldnames)
+        csv.writer(f).writerow([1, 2, 3])
+    evalmod._ensure_csv_header_is_safe_to_append_to(out_csv, fieldnames)  # must not raise
+
+
+def test_ensure_csv_header_is_safe_to_append_to_allows_a_nonexistent_or_empty_file(tmp_path):
+    missing = tmp_path / "missing.csv"
+    evalmod._ensure_csv_header_is_safe_to_append_to(missing, ["a", "b"])  # does not exist -- fine
+
+    empty = tmp_path / "empty.csv"
+    empty.touch()
+    evalmod._ensure_csv_header_is_safe_to_append_to(empty, ["a", "b"])  # exists but empty -- fine
+
+
+def test_ensure_csv_header_is_safe_to_append_to_refuses_a_headerless_file():
+    """This is exactly the real corruption found: a file whose first line is DATA, not column
+    names (e.g. "0.0,142.0,28335.0,...")."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        out_csv = Path(d) / "headerless.csv"
+        with open(out_csv, "w", newline="") as f:
+            csv.writer(f).writerow([0.0, 142.0, 28335.0])
+        import pytest
+
+        with pytest.raises(RuntimeError, match="missing/incompatible header"):
+            evalmod._ensure_csv_header_is_safe_to_append_to(out_csv, ["NET_dice", "ED_dice", "ET_dice"])
+
+
+def test_ensure_csv_header_is_safe_to_append_to_refuses_an_incompatible_schema():
+    import tempfile
+
+    import pytest
+
+    with tempfile.TemporaryDirectory() as d:
+        out_csv = Path(d) / "wrong_schema.csv"
+        with open(out_csv, "w", newline="") as f:
+            csv.writer(f).writerow(["patient", "condition"])  # old/different schema
+        with pytest.raises(RuntimeError, match="missing/incompatible header"):
+            evalmod._ensure_csv_header_is_safe_to_append_to(out_csv, ["patient", "condition", "checkpoint_sha256"])
+
+
+def test_evaluate_checkpoint_refuses_to_append_to_a_headerless_file(monkeypatch, tmp_path):
+    """End-to-end (within evaluate_checkpoint itself, not just the helper): a headerless
+    pre-existing file must stop the real evaluation loop with a clear error on its first
+    attempted write, rather than silently appending another headerless/duplicate row."""
+    out_csv = tmp_path / "student_val_results.csv"
+    with open(out_csv, "w", newline="") as f:
+        csv.writer(f).writerow([0.0, 142.0, 28335.0])  # pre-existing, headerless, real-world shape
+
+    def fake_run_adamm_inference(**kwargs):
+        from oncoscope.inference.adamm_predict import AdaMMInferenceResult
+        import numpy as np
+
+        mask = np.zeros((3, 4, 4, 4), dtype="uint8")
+        return AdaMMInferenceResult(
+            probabilities=mask.astype("float32"), binary_masks=mask, presence_probabilities=None,
+            affine=np.eye(4), original_shape=mask.shape[1:], present_modalities=["T1"],
+            missing_modalities=["T1Gd", "T2", "FLAIR"], latency_seconds=0.01, device="cpu",
+        )
+
+    def fake_patient_files(patient_dir, pid):
+        return {"label": tmp_path / f"{pid}_label.nii.gz", "T1": tmp_path / f"{pid}_T1.nii.gz"}
+
+    def fake_load_ground_truth(label_path):
+        import numpy as np
+
+        return np.zeros((3, 4, 4, 4), dtype="uint8")
+
+    monkeypatch.setattr(evalmod, "run_adamm_inference", fake_run_adamm_inference)
+    monkeypatch.setattr(evalmod, "patient_files", fake_patient_files)
+    monkeypatch.setattr(evalmod, "load_ground_truth", fake_load_ground_truth)
+    monkeypatch.setattr(evalmod, "checkpoint_sha256", lambda path: "fakehash")
+
+    import pytest
+
+    with pytest.raises(RuntimeError, match="missing/incompatible header"):
+        evalmod.evaluate_checkpoint(
+            Path("fake_checkpoint.pt"), None, ["P1"], _FakeModelConfig(16), [[True, False, False, False]], out_csv,
+        )
