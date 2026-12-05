@@ -95,3 +95,72 @@ def test_step12_refuses_to_package_a_zip_missing_a_required_checkpoint(tmp_path,
 
     with pytest.raises(delivery.DeliveryStepFailed):
         delivery.step12_compile_final_zip([], None, checkpoints, export_paths, selection)
+
+
+def test_step1_refuses_to_proceed_while_the_corrected_training_process_is_live(tmp_path, monkeypatch):
+    """Backend-correction directive item 10: "do not execute heavy
+    evaluation while active training occupies the CPU" must hold even with
+    a (here, deliberately absent) training_summary_corrected.json -- the
+    process-liveness check must fire BEFORE the file-existence check."""
+    _patch_dirs(monkeypatch, tmp_path)
+    monkeypatch.setattr(delivery, "_corrected_training_process_is_running", lambda: True)
+
+    with pytest.raises(delivery.DeliveryStepFailed, match="still running"):
+        delivery.step1_verify_training_completion(allow_incomplete=False)
+
+
+def test_step1_dry_run_mode_is_unaffected_by_a_live_training_process(tmp_path, monkeypatch):
+    """--dry-run-structure-only must stay usable alongside live training
+    (this script's own documented purpose) -- the CPU-contention guard is
+    for the real pipeline's heavy steps only."""
+    _patch_dirs(monkeypatch, tmp_path)
+    monkeypatch.setattr(delivery, "_corrected_training_process_is_running", lambda: True)
+
+    result = delivery.step1_verify_training_completion(allow_incomplete=True)
+    assert result == {"complete": False, "summary": None}
+
+
+def test_build_comprehensive_experiment_artifact_assembles_real_sources_not_just_selection_eval(tmp_path, monkeypatch):
+    """Backend-correction directive (2026-12-05, item 6): the experiment
+    registration step used to register only the small best-vs-last
+    selection JSON. This checks the comprehensive artifact actually reads
+    the real training-history CSVs, adapter usage ledger, and full
+    evaluation summary it claims to assemble -- and never fabricates
+    teacher_by_condition when no teacher evaluation has been run."""
+    _patch_dirs(monkeypatch, tmp_path)
+    monkeypatch.setattr(delivery, "FINAL_EXPERIMENT_ARTIFACT_PATH", tmp_path / "artifacts" / "final_experiment_artifact.json")
+
+    (delivery.ARTIFACT_DIR / "student_corrected_training_history.csv").write_text("epoch,loss\n0,1.0\n1,0.5\n")
+    (delivery.ARTIFACT_DIR / "teacher_training_history.csv").write_text("epoch,loss\n0,2.0\n")
+    (delivery.ARTIFACT_DIR / "adapter_usage_counts_corrected.json").write_text(json.dumps({"usage_counts": {"1": 10, "15": 12}}))
+    (delivery.ARTIFACT_DIR / "student_val_results.csv").write_text("patient,condition,NET_dice\nP1,complete,0.7\n")
+    full_eval_path = delivery.ARTIFACT_DIR / "evaluation_summary.json"
+    full_eval_path.write_text(json.dumps({
+        "student_by_condition": {"complete": {"NET_dice_mean": 0.7}},
+        "val_patient_ids": ["P1", "P2"],
+        "n_val_patients": 2,
+        "lesion_checkpoint_path": None,
+    }))
+
+    checkpoints = {"teacher_best": _write_fake_checkpoint(tmp_path / "teacher_main_best.pt")}
+    export_paths = {
+        "teacher": _write_fake_checkpoint(tmp_path / "deploy_teacher.pt"),
+        "student": _write_fake_checkpoint(tmp_path / "deploy_student.pt"),
+        "lesion_head": _write_fake_checkpoint(tmp_path / "deploy_lesion_head.pt"),
+    }
+    selection = _fake_selection(tmp_path)
+    completion = {"complete": True, "summary": {"epochs_completed": 16}}
+
+    artifact = delivery.build_comprehensive_experiment_artifact(completion, checkpoints, selection, export_paths, full_eval_path)
+
+    assert artifact["corrected_student_training_history"] == [{"epoch": "0", "loss": "1.0"}, {"epoch": "1", "loss": "0.5"}]
+    assert artifact["teacher_training_history"] == [{"epoch": "0", "loss": "2.0"}]
+    assert artifact["adapter_update_counts"] == {"1": 10, "15": 12}
+    assert artifact["per_patient_evaluation_rows"] == [{"patient": "P1", "condition": "complete", "NET_dice": "0.7"}]
+    assert artifact["student_by_condition"] == {"complete": {"NET_dice_mean": 0.7}}
+    assert artifact["teacher_by_condition"] is None  # never fabricated -- no teacher evaluation was run
+    assert artifact["checkpoint_hashes"]["selected_student_training_checkpoint"]["candidate"] == "student_best"
+    assert artifact["validation_cohort"]["val_patient_ids"] == ["P1", "P2"]
+    assert artifact["training_completion_summary"] == {"epochs_completed": 16}
+    assert delivery.FINAL_EXPERIMENT_ARTIFACT_PATH.exists()
+    assert json.loads(delivery.FINAL_EXPERIMENT_ARTIFACT_PATH.read_text()) == artifact

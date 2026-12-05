@@ -82,9 +82,42 @@ def _log(msg: str) -> None:
     print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}", flush=True)
 
 
+def _corrected_training_process_is_running() -> bool:
+    """Backend-correction directive (2026-12-05, item 10): "do not execute
+    heavy evaluation while active training occupies the CPU" must hold even
+    if a STALE training_summary_corrected.json happens to exist on disk
+    (e.g. from an earlier completed run) while a later run of
+    scripts/run_adamm_student_corrected_training.py is, for whatever
+    reason, concurrently active -- relying on the summary file's mere
+    existence alone would not catch that. Scans live process command lines
+    directly (psutil, already a project dependency -- see
+    oncoscope.inference.predict._resource_peak_rss_mb) rather than trusting
+    a file-existence heuristic alone."""
+    import psutil
+
+    for proc in psutil.process_iter(["cmdline"]):
+        try:
+            cmdline = proc.info.get("cmdline") or []
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+        if any("run_adamm_student_corrected_training.py" in str(arg) for arg in cmdline):
+            return True
+    return False
+
+
 # ----------------------------------------------------------------- step 1 ---
 def step1_verify_training_completion(allow_incomplete: bool) -> dict:
     _log("STEP 1: verify training completion")
+    # The CPU-contention guard only applies to the real pipeline (steps 4+: evaluation, export,
+    # the backend launch, the HTTP demo) -- --dry-run-structure-only (steps 1-3: file-existence and
+    # checkpoint-integrity checks only) is deliberately lightweight and safe to run alongside live
+    # training, per this script's own module docstring.
+    if not allow_incomplete and _corrected_training_process_is_running():
+        _fail("verify training completion",
+              "scripts/run_adamm_student_corrected_training.py is still running (found a live process "
+              "with that script on its command line) -- refusing to run heavy evaluation/delivery steps "
+              "while the corrected training run occupies the CPU, per the backend-correction directive's "
+              "explicit item 10 requirement. Wait for it to finish (or be stopped) first.")
     if not TRAINING_SUMMARY_PATH.exists():
         if allow_incomplete:
             _log(f"  {TRAINING_SUMMARY_PATH.name} missing -- continuing ONLY because --dry-run-structure-only was passed. "
@@ -269,8 +302,96 @@ def step9_launch_backend(port: int = 8731) -> subprocess.Popen:
     _fail("launch backend", "backend did not become healthy within 30s")
 
 
+FINAL_EXPERIMENT_ARTIFACT_PATH = ARTIFACT_DIR / "final_experiment_artifact.json"
+# This exact filename/path is also the one oncoscope.api.main's
+# ADAMM_FINAL_EXPERIMENT_ARTIFACT_PATH checks for (backend-correction directive
+# item 4's "evaluated" readiness state) -- keep the two in sync if either moves.
+
+
+def _read_json_if_exists(path: Path) -> dict | None:
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def _read_csv_rows(path: Path) -> list[dict]:
+    import csv
+
+    if not path.exists():
+        return []
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def build_comprehensive_experiment_artifact(
+    completion: dict, checkpoints: dict, selection: dict, export_paths: dict, full_eval_summary_path: Path,
+) -> dict:
+    """Backend-correction directive (2026-12-05, item 6): this step used to
+    register ONLY `selection_eval_{candidate}.json` -- the small, cheap
+    best-vs-last SELECTION signal (one condition, a handful of val
+    patients) -- as the experiment's entire results artifact. That is not
+    the comprehensive record the directive calls for, and Codex's frontend
+    (docs/handoff/FINAL_FRONTEND_VERIFICATION.md, limitation #4) looks for
+    `student_by_condition` / `teacher_by_condition` dicts and a numeric
+    `epoch`-indexed training history to render real evidence tables/curves
+    -- those simply weren't present in the old artifact.
+
+    This instead assembles one structured artifact containing: the
+    corrected student's own training history, the teacher's training
+    history, real adapter optimizer-update counts (per the corrected run's
+    balanced-sampling ledger), the full 15-combination per-patient
+    evaluation rows AND per-condition aggregates (from the SELECTED
+    checkpoint's full evaluation, not the cheap selection-only pass),
+    checkpoint SHA-256 hashes at every stage (training checkpoint,
+    deployment-exported checkpoint), the LGRM gating configuration actually
+    used, the exact validation cohort evaluated, and the metric/Dice
+    conventions a reader needs to interpret the numbers correctly (disjoint
+    NET/ED/ET, NaN-excluded undefined-Dice convention, Dice-based not
+    val_loss-based checkpoint selection). `teacher_by_condition` is included
+    only if a teacher evaluation artifact exists (directive item 8 -- a
+    separate, deliberately deferred, CPU-gated step); it is `None`
+    otherwise, never fabricated."""
+    full_eval = _read_json_if_exists(full_eval_summary_path) or {}
+    adapter_usage = _read_json_if_exists(ARTIFACT_DIR / "adapter_usage_counts_corrected.json")
+    artifact = {
+        "experiment_name": "AdaMM corrected student training (balanced 15-combination sampling, 137/24/39 split)",
+        "run_id": "student_corrected",
+        "training_completion_summary": completion.get("summary"),
+        "corrected_student_training_history": _read_csv_rows(ARTIFACT_DIR / "student_corrected_training_history.csv"),
+        "teacher_training_history": _read_csv_rows(ARTIFACT_DIR / "teacher_training_history.csv"),
+        "adapter_update_counts": adapter_usage.get("usage_counts") if adapter_usage else None,
+        "per_patient_evaluation_rows": _read_csv_rows(ARTIFACT_DIR / "student_val_results.csv"),
+        "student_by_condition": full_eval.get("student_by_condition"),
+        "teacher_by_condition": full_eval.get("teacher_by_condition"),  # None unless a separate teacher evaluation (item 8) has been run
+        "checkpoint_hashes": {
+            "teacher_training_checkpoint": {"path": str(checkpoints["teacher_best"]), "sha256": _sha256(checkpoints["teacher_best"])},
+            "selected_student_training_checkpoint": {"candidate": selection["selected"], "path": str(selection["selected_path"]), "sha256": _sha256(selection["selected_path"])},
+            "deployment_teacher": {"path": str(export_paths["teacher"]), "sha256": _sha256(export_paths["teacher"])},
+            "deployment_student": {"path": str(export_paths["student"]), "sha256": _sha256(export_paths["student"])},
+            "deployment_lesion_head": {"path": str(export_paths["lesion_head"]), "sha256": _sha256(export_paths["lesion_head"])},
+        },
+        "gating_configuration": {
+            "lesion_checkpoint_used_for_full_evaluation": full_eval.get("lesion_checkpoint_path") is not None,
+            "lesion_checkpoint_sha256": full_eval.get("lesion_checkpoint_sha256"),
+        },
+        "validation_cohort": {
+            "val_patient_ids": full_eval.get("val_patient_ids"),
+            "n_val_patients": full_eval.get("n_val_patients"),
+            "note": "Never the 39 held-out test patients -- see data/manifests/pretreat_metstobrain_masks_splits.json",
+        },
+        "metric_conventions": {
+            "regions": ["NET", "ED", "ET"],
+            "convention": "disjoint anatomical regions (AdaMM paper), NOT the legacy nested WT/TC/ET convention",
+            "dice_undefined_convention": "NaN when a region is absent from both prediction and ground truth, excluded from mean aggregation (see oncoscope.evaluation.metrics.safe_mean)",
+            "checkpoint_selection_criterion": "validation Dice (mean NET/ED/ET on the complete-modality condition), NOT joint val_loss -- see docs/handoff/ADAMM_TRAINING_AUDIT.md section 3c",
+        },
+        "selection_scores": selection["scores"],
+        "built_at_unix_time": time.time(),
+    }
+    FINAL_EXPERIMENT_ARTIFACT_PATH.write_text(json.dumps(artifact, indent=2, default=str))
+    return artifact
+
+
 # --------------------------------------------------------------- step 8/10 --
-def step8_10_register_results_and_run_http_demo(port: int, selection: dict, val_patient_id: str) -> dict:
+def step8_10_register_results_and_run_http_demo(port: int, selection: dict, val_patient_id: str, comprehensive_artifact_path: Path) -> dict:
     """Step 8 (register genuine research results) runs AFTER the backend is
     up (step 9), since it is a real POST to the backend's own API, not a
     raw DB write -- same discipline as every other write this project does
@@ -282,7 +403,7 @@ def step8_10_register_results_and_run_http_demo(port: int, selection: dict, val_
     exp = requests.post(f"{base}/api/v1/research/experiments", json={
         "name": "AdaMM CPU training (deadline-constrained, 64^3 patches, 137/24/39 split)",
         "description": f"Selected checkpoint: {selection['selected']}, mean NET/ED/ET Dice (complete-modality, val cohort) = {selection['scores'][selection['selected']]['mean_dice']:.4f}",
-        "results_json_path": str(ARTIFACT_DIR / f"selection_eval_{selection['selected']}.json"),
+        "results_json_path": str(comprehensive_artifact_path),
     }).json()
     _log(f"  experiment registered: {exp}")
 
@@ -386,8 +507,14 @@ def step12_compile_final_zip(
         ARTIFACT_DIR / "student_val_results.csv",
         ARTIFACT_DIR / "evaluation_summary.md",
         ARTIFACT_DIR / "teacher_training_history.csv",
-        ARTIFACT_DIR / "student_training_history.csv",
-        ARTIFACT_DIR / "adapter_usage_counts.json",
+        # Real path-naming bug fixed (2026-12-05, backend-correction directive item 6/10): these
+        # two used to name the ARCHIVED-DEFECTIVE run's own file names (student_training_history.csv,
+        # adapter_usage_counts.json), which scripts/run_adamm_main_training.py's now-archived run
+        # wrote -- the corrected run (scripts/run_adamm_student_corrected_training.py) writes under
+        # its own, differently-named files precisely so the two are never confused with each other.
+        ARTIFACT_DIR / "student_corrected_training_history.csv",
+        ARTIFACT_DIR / "adapter_usage_counts_corrected.json",
+        FINAL_EXPERIMENT_ARTIFACT_PATH,
     ]
     checkpoint_entries = {
         "checkpoints/teacher_best.pt": checkpoints["teacher_best"],
@@ -443,11 +570,16 @@ def main() -> None:
         export_paths = step6_7_export_and_register(checkpoints["teacher_best"], selection["selected_path"], model_config_kwargs)
         full_eval_summary_path = step_evaluate_selected_checkpoint_full(selection, model_config_kwargs, args.max_val_patients_for_full_eval)
 
+        comprehensive_artifact = build_comprehensive_experiment_artifact(completion, checkpoints, selection, export_paths, full_eval_summary_path)
+        _log(f"  comprehensive experiment artifact written to {FINAL_EXPERIMENT_ARTIFACT_PATH} "
+             f"({len(comprehensive_artifact['per_patient_evaluation_rows'])} per-patient rows, "
+             f"{len(comprehensive_artifact['corrected_student_training_history'])} training-history rows)")
+
         proc = step9_launch_backend()
         try:
             split = json.loads((ROOT / "data" / "manifests" / "pretreat_metstobrain_masks_splits.json").read_text())["split"]
             val_patient_id = args.val_patient_id or split["val"][0]
-            http_demo = step8_10_register_results_and_run_http_demo(8731, selection, val_patient_id)
+            http_demo = step8_10_register_results_and_run_http_demo(8731, selection, val_patient_id, FINAL_EXPERIMENT_ARTIFACT_PATH)
         finally:
             proc.terminate()
 

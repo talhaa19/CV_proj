@@ -84,25 +84,47 @@ def load_ground_truth(label_path: Path) -> np.ndarray:
     return convert_pretreat_label_to_onehot(arr)
 
 
-_NUMERIC_ROW_KEYS_EXCLUDED = ("patient", "condition", "checkpoint_sha256")
+_NUMERIC_ROW_KEYS_EXCLUDED = ("patient", "condition", "checkpoint_sha256", "inference_config_key")
 
 
-def _load_existing_rows(out_csv: Path, checkpoint_sha256_value: str) -> list[dict]:
+def inference_config_key(model_config: AdaMMConfig, roi_size: tuple[int, int, int], lesion_checkpoint_path: Path | None) -> str:
+    """Backend-correction directive (2026-12-05, item 7): the resumable cache
+    was previously keyed ONLY on checkpoint_sha256 -- re-running this script
+    against the SAME checkpoint but a different roi_size, base_channels, or
+    lesion-gating on/off would silently reuse rows computed under the old
+    configuration instead of re-evaluating, since `_load_existing_rows` had
+    no way to tell the two apart. The exact patient/condition pair is
+    already part of the cache key (see `already_done` below); this adds the
+    inference configuration itself as the other real axis the directive
+    calls out, so a config change always invalidates stale rows rather than
+    silently mixing them with the corrected experiment's real results."""
+    gating = "on" if lesion_checkpoint_path is not None else "off"
+    return f"roi{roi_size[0]}x{roi_size[1]}x{roi_size[2]}_basechannels{model_config.base_channels}_gating{gating}"
+
+
+def _load_existing_rows(out_csv: Path, checkpoint_sha256_value: str, config_key: str) -> list[dict]:
     """Real gap found and fixed (2026-12-05, independent audit, item 10):
     evaluation used to always open `out_csv` in "w" mode, so interrupting
     and re-running a long evaluation silently discarded every already-
     completed (patient, condition) case for that checkpoint. Keyed by
-    checkpoint SHA-256 too, so resuming never confuses results from a
-    different checkpoint that happened to reuse the same CSV path.
-    Returns the already-completed rows (numeric fields coerced back to
-    float) for this exact checkpoint, so the final aggregation covers
-    them too, not just whatever runs in this invocation."""
+    checkpoint SHA-256 AND the inference configuration (item 7 -- see
+    inference_config_key's docstring) so resuming never confuses results
+    from a different checkpoint OR a different inference configuration that
+    happened to reuse the same CSV path. Returns the already-completed rows
+    (numeric fields coerced back to float) for this exact checkpoint and
+    configuration, so the final aggregation covers them too, not just
+    whatever runs in this invocation."""
     if not out_csv.exists():
         return []
     rows = []
     with open(out_csv, newline="") as f:
         for raw in csv.DictReader(f):
             if raw.get("checkpoint_sha256") != checkpoint_sha256_value:
+                continue
+            # Rows written before this cache-keying fix have no inference_config_key column at
+            # all -- treat a missing/blank value as NOT a match (forces re-evaluation) rather than
+            # as a wildcard, since "unknown configuration" must never be assumed compatible.
+            if raw.get("inference_config_key") != config_key:
                 continue
             row = {}
             for k, v in raw.items():
@@ -123,10 +145,11 @@ def evaluate_checkpoint(
     out_csv: Path, roi_size: tuple[int, int, int] = (64, 64, 64),
 ) -> list[dict]:
     checkpoint_sha256_value = checkpoint_sha256(checkpoint_path)
-    rows: list[dict] = _load_existing_rows(out_csv, checkpoint_sha256_value)
+    config_key = inference_config_key(model_config, roi_size, lesion_checkpoint_path)
+    rows: list[dict] = _load_existing_rows(out_csv, checkpoint_sha256_value, config_key)
     already_done = {(r["patient"], r["condition"]) for r in rows}
     if already_done:
-        print(f"Resuming {out_csv}: {len(already_done)} (patient, condition) cases already completed for this checkpoint, skipping them.")
+        print(f"Resuming {out_csv}: {len(already_done)} (patient, condition) cases already completed for this checkpoint and inference config ({config_key}), skipping them.")
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     file_mode = "a" if out_csv.exists() else "w"
     with open(out_csv, file_mode, newline="") as f:
@@ -147,6 +170,7 @@ def evaluate_checkpoint(
                 voxel_volume_mm3 = float(spacing[0] * spacing[1] * spacing[2])
                 row = {
                     "patient": pid, "condition": condition, "checkpoint_sha256": checkpoint_sha256_value,
+                    "inference_config_key": config_key,
                     "n_present_modalities": sum(present_flags), "latency_s": round(result.latency_seconds, 3),
                     "voxel_volume_mm3": round(voxel_volume_mm3, 4),
                 }
@@ -274,7 +298,7 @@ def main() -> None:
     print(f"Evaluation ran {len(student_rows)} (patient, condition) cases in {elapsed/60:.1f} min "
           f"({elapsed/max(len(student_rows),1):.1f}s/case).")
 
-    metric_keys = [k for k in student_rows[0].keys() if k not in ("patient", "condition", "checkpoint_sha256")]
+    metric_keys = [k for k in student_rows[0].keys() if k not in _NUMERIC_ROW_KEYS_EXCLUDED]
     summary = {
         "training_checkpoint_path": str(training_checkpoint),
         "training_checkpoint_sha256": checkpoint_sha256(training_checkpoint),
