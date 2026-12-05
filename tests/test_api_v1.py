@@ -778,3 +778,27 @@ def test_job_submission_accepts_a_valid_incomplete_adamm_study(monkeypatch):
     assert result["model_variant"] == "adamm"
     assert set(result["voxel_counts"].keys()) == {"NET", "ED", "ET"}
     assert set(result["missing_modalities"]) == {"T1Gd", "T2"}
+
+
+def test_dataset_summary_exposes_primary_adamm_dataset_alongside_historical_msd():
+    """Backend-correction directive (2026-12-05, item 5): this endpoint
+    previously served ONLY historical MSD Task01 fields -- real
+    Pretreat-MetsToBrain-Masks dataset/split/checkpoint info must now also
+    be present, additively (patient_count etc. must still work unchanged
+    for frontend/src/research.tsx)."""
+    body = client.get("/api/v1/system/dataset-summary").json()
+    assert "primary_dataset_pretreat_metstobrain_masks" in body
+    primary = body["primary_dataset_pretreat_metstobrain_masks"]
+    assert "checkpoint_provenance" in primary
+    assert primary["checkpoint_provenance"]["state"] in ("unavailable", "available", "trained", "evaluated")
+
+
+def test_model_provenance_exposes_primary_adamm_provenance_alongside_historical():
+    body = client.get("/api/v1/research/model-provenance").json()
+    assert "primary_methodology_adamm" in body
+    assert "checkpoint_provenance" in body["primary_methodology_adamm"]
+
+
+def test_robustness_results_discloses_primary_methodology_note():
+    body = client.get("/api/v1/research/robustness-results").json()
+    assert "primary_methodology_note" in body

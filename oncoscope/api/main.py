@@ -92,6 +92,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_DIR = PROJECT_ROOT / "data" / "manifests"
 CHECKPOINT_PATH = PROJECT_ROOT / "data" / "checkpoints" / "monai_brats_mri_segmentation" / "model.pt"
 RESEARCH_DIR = PROJECT_ROOT / "artifacts" / "m2b"
+PRETREAT_SPLITS_PATH = MANIFEST_DIR / "pretreat_metstobrain_masks_splits.json"
+PRETREAT_DATASET_VALIDATION_PATH = PROJECT_ROOT / "artifacts" / "adamm_cpu" / "dataset_validation_summary.json"
 
 REGIONS = ["TC", "WT", "ET"]
 # AdaMM's NET/ED/ET convention shares the same underlying channel indices (0,1,2) as the legacy
@@ -329,13 +331,63 @@ def capabilities() -> dict:
     }
 
 
+def _primary_dataset_adamm_provenance() -> dict:
+    """Backend-correction directive (2026-12-05, item 5): real
+    Pretreat-MetsToBrain-Masks dataset info, frozen split, and AdaMM
+    checkpoint/training provenance -- previously dataset-summary,
+    robustness-results and model-provenance only ever served historical MSD
+    Task01 artifacts (see docs/handoff/FINAL_FRONTEND_VERIFICATION.md,
+    backend limitation #3), even though AdaMM (the primary, instructor-
+    approved methodology) trains on a completely different dataset. This is
+    additive everywhere it's used -- it never replaces or renames the
+    existing MSD fields those three endpoints already return, to avoid
+    breaking frontend code that reads them (e.g. frontend/src/research.tsx's
+    `dataset.data?.patient_count`, which is explicitly scoped there under
+    "Historical MSD / SegResNet experiments")."""
+    info: dict = {
+        "dataset": "Pretreat-MetsToBrain-Masks (TCIA, DOI 10.7937/6be1-r748)",
+        "paper": "Zhu et al., \"No Modality Left Behind\" (AdaMM), Medical Image Analysis 112, 104108 (2026)",
+    }
+    if PRETREAT_DATASET_VALIDATION_PATH.exists():
+        validation = json.loads(PRETREAT_DATASET_VALIDATION_PATH.read_text())
+        info["dataset_validation"] = validation
+        info["frozen_split_counts"] = validation.get("split_counts")
+        info["frozen_split_hash"] = validation.get("split_hash")
+    else:
+        info["dataset_validation"] = {"status": "not_available", "detail": f"{PRETREAT_DATASET_VALIDATION_PATH} does not exist yet"}
+    if PRETREAT_SPLITS_PATH.exists():
+        split = json.loads(PRETREAT_SPLITS_PATH.read_text()).get("split", {})
+        info["frozen_split_patient_counts"] = {k: len(v) for k, v in split.items()}
+    readiness = _adamm_model_readiness()
+    checkpoint_provenance = {"state": readiness["state"], "detail": readiness["detail"]}
+    if readiness["state"] != "unavailable":
+        import hashlib
+
+        checkpoint_provenance["student_checkpoint_sha256"] = hashlib.sha256(ADAMM_STUDENT_PATH.read_bytes()).hexdigest()
+    checkpoint_provenance["training_summary_available"] = ADAMM_TRAINING_SUMMARY_PATH.exists()
+    if ADAMM_TRAINING_SUMMARY_PATH.exists():
+        checkpoint_provenance["training_summary"] = json.loads(ADAMM_TRAINING_SUMMARY_PATH.read_text())
+    checkpoint_provenance["evaluation_artifact_available"] = ADAMM_FINAL_EXPERIMENT_ARTIFACT_PATH.exists()
+    info["checkpoint_provenance"] = checkpoint_provenance
+    return info
+
+
 @app.get("/dataset-summary")
 @app.get("/api/v1/system/dataset-summary")
 def dataset_summary() -> dict:
     summary_path = MANIFEST_DIR / "msd_task01_summary.json"
     if not summary_path.exists():
-        return {"status": "not_available", "detail": f"{summary_path} does not exist yet"}
-    return json.loads(summary_path.read_text())
+        summary = {"status": "not_available", "detail": f"{summary_path} does not exist yet"}
+    else:
+        summary = json.loads(summary_path.read_text())
+    summary = dict(summary)
+    summary["historical_note"] = (
+        "The fields above (patient_count, etc.) describe the historical MSD Task01 dataset, used "
+        "only by the legacy SegResNet/distillation track. See primary_dataset_pretreat_metstobrain_masks "
+        "for the primary AdaMM methodology's real dataset, frozen split, and checkpoint provenance."
+    )
+    summary["primary_dataset_pretreat_metstobrain_masks"] = _primary_dataset_adamm_provenance()
+    return summary
 
 
 # --------------------------------------------------------------- STUDIES ----
@@ -992,20 +1044,38 @@ def get_mesh(job_id: str, region: str, format: str = "glb", variant: str = "impr
 
 # --------------------------------------------------------------- RESEARCH ---
 
+_PRIMARY_METHODOLOGY_NOTE = (
+    "This endpoint's own rows/fields describe the historical MSD/SegResNet track only. Genuine "
+    "AdaMM (primary methodology) evaluation results are registered as structured artifacts through "
+    "POST /api/v1/research/experiments once the corrected training run's checkpoint has been "
+    "evaluated -- see GET /api/v1/research/experiments and docs/handoff/ADAMM_EXECUTION_PROGRESS.md. "
+    "No AdaMM evaluation numbers are fabricated here while that evaluation is pending."
+)
+
+
 @app.get("/api/v1/research/robustness-results")
 def robustness_results() -> dict:
     json_path = RESEARCH_DIR / "robustness_baseline_results.json"
     if not json_path.exists():
-        return {"status": "not_available", "detail": "M2-B robustness experiment has not completed / produced output yet"}
-    return json.loads(json_path.read_text())
+        result = {"status": "not_available", "detail": "M2-B robustness experiment has not completed / produced output yet"}
+    else:
+        result = json.loads(json_path.read_text())
+    result = dict(result)
+    result["primary_methodology_note"] = _PRIMARY_METHODOLOGY_NOTE
+    return result
 
 
 @app.get("/api/v1/research/model-provenance")
 def model_provenance() -> dict:
     manifest_path = MANIFEST_DIR / "checkpoint_manifest.json"
-    if not manifest_path.exists():
-        return {"status": "not_available"}
-    return json.loads(manifest_path.read_text())
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"status": "not_available"}
+    manifest = dict(manifest)
+    # Backend-correction directive (2026-12-05, item 5): this endpoint previously only ever
+    # described the historical MSD/legacy checkpoints -- added additively here so it does not
+    # disturb the existing legacy keys frontend/src/research.tsx's generic <DataView> already renders.
+    manifest["historical_note"] = "The fields above describe historical/legacy checkpoints only (SegResNet, M3AE, autoPET). See primary_methodology_adamm below for the real AdaMM checkpoint provenance."
+    manifest["primary_methodology_adamm"] = _primary_dataset_adamm_provenance()
+    return manifest
 
 
 class RegisterExperimentRequest(BaseModel):
