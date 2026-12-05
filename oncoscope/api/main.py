@@ -29,7 +29,14 @@ from pydantic import BaseModel
 from oncoscope.evaluation.tumor_analytics import connected_components, is_axis_aligned, physical_dimensions_mm, spacing_from_affine, total_volume_mm3
 from oncoscope.inference.adamm_predict import run_adamm_inference
 from oncoscope.inference.model_registry import improved_checkpoint_metadata_path, is_improved_checkpoint_available, load_improved_model
-from oncoscope.inference.predict import CheckpointRegistry, REQUIRED_MODALITIES, run_inference, save_segmentation_nifti
+from oncoscope.inference.predict import (
+    CheckpointRegistry,
+    IncompatibleModalityGeometryError,
+    REQUIRED_MODALITIES,
+    _load_separate_modalities,
+    run_inference,
+    save_segmentation_nifti,
+)
 from oncoscope.preprocessing.adamm_transforms import PRETREAT_MODALITY_ORDER as ADAMM_REQUIRED_MODALITIES
 from oncoscope.storage import db as dbmod
 from oncoscope.storage.files import (
@@ -119,10 +126,98 @@ ADAMM_CHECKPOINT_DIR = PROJECT_ROOT / "data" / "checkpoints" / "adamm_deployment
 ADAMM_TEACHER_PATH = ADAMM_CHECKPOINT_DIR / "teacher.pt"
 ADAMM_STUDENT_PATH = ADAMM_CHECKPOINT_DIR / "student.pt"
 ADAMM_LESION_HEAD_PATH = ADAMM_CHECKPOINT_DIR / "lesion_head.pt"
+ADAMM_ARTIFACT_DIR = PROJECT_ROOT / "artifacts" / "adamm_cpu"
+# Written by scripts/run_adamm_student_corrected_training.py only at genuine run completion
+# (see its final-summary write) -- existence of this file is a real completion signal, not
+# inferred from checkpoint presence alone (a probe/interrupted run never writes it).
+ADAMM_TRAINING_SUMMARY_PATH = ADAMM_ARTIFACT_DIR / "training_summary_corrected.json"
+# Written by scripts/run_adamm_final_delivery.py's comprehensive experiment-registration step
+# (backend-correction directive item 6) -- existence of a real, structured evaluation artifact
+# with actual measured per-condition Dice numbers, not just a trained-but-unevaluated checkpoint.
+ADAMM_FINAL_EXPERIMENT_ARTIFACT_PATH = ADAMM_ARTIFACT_DIR / "final_experiment_artifact.json"
+
+_adamm_readiness_cache: dict = {}  # keyed by (student mtime, lesion_head mtime) -> readiness dict
+
+
+def _adamm_model_readiness() -> dict:
+    """Backend-correction directive (2026-12-05, item 4): checkpoint
+    EXISTENCE alone was previously treated as sufficient for "the AdaMM
+    model is available" everywhere this was checked (model_registry,
+    capabilities, the job-submission gate in _run_job) -- an empty, zero-
+    byte, or architecture-incompatible file at ADAMM_STUDENT_PATH would
+    have been reported exactly the same as a real, loadable checkpoint,
+    and a job against it would only fail later, mid-inference, with a far
+    less informative error.
+
+    Returns one of three real states, each requiring the one before it:
+    - "unavailable": no checkpoint file, or it fails to strictly load into
+      the CURRENT AdaMMStudent architecture (catches both a missing file
+      and an architecture/config mismatch between what's on disk and what
+      this codebase would build today), or contains non-finite tensors.
+    - "trained": the checkpoint loads cleanly AND
+      scripts/run_adamm_student_corrected_training.py's own completion
+      summary exists -- i.e. a full corrected training run actually
+      finished (not just an exported mid-run checkpoint).
+    - "evaluated": "trained", AND a real structured evaluation artifact
+      (per-condition Dice, not just a training-loss summary) was
+      registered by the final-delivery pipeline -- see
+      ADAMM_FINAL_EXPERIMENT_ARTIFACT_PATH and
+      scripts/run_adamm_final_delivery.py's registration step.
+
+    Cached by (student mtime, lesion_head mtime) so routes polled every
+    30s by the frontend (readiness, capabilities) don't re-deserialize the
+    checkpoint on every single poll -- a correctness no-op since any
+    change to the file (a redeploy) changes its mtime and invalidates the
+    cache, but keeps this cheap to poll while the corrected training run
+    is still occupying the CPU.
+    """
+    if not ADAMM_STUDENT_PATH.exists():
+        return {"state": "unavailable", "detail": "no AdaMM student checkpoint exported to the deployment path yet"}
+
+    cache_key = (ADAMM_STUDENT_PATH.stat().st_mtime_ns, ADAMM_LESION_HEAD_PATH.stat().st_mtime_ns if ADAMM_LESION_HEAD_PATH.exists() else None)
+    if cache_key in _adamm_readiness_cache:
+        return _adamm_readiness_cache[cache_key]
+
+    import torch
+
+    from oncoscope.models.adamm.lgrm import N_LESION_TYPES
+    from oncoscope.models.adamm.model import AdaMMConfig, AdaMMStudent
+
+    try:
+        state_dict = torch.load(ADAMM_STUDENT_PATH, map_location="cpu", weights_only=True)
+        probe = AdaMMStudent(AdaMMConfig(out_channels=N_LESION_TYPES))
+        result = probe.load_state_dict(state_dict, strict=True)
+        if result.missing_keys or result.unexpected_keys:
+            readiness = {"state": "unavailable", "detail": f"checkpoint is incompatible with the current AdaMMStudent architecture: missing={result.missing_keys} unexpected={result.unexpected_keys}"}
+            _adamm_readiness_cache[cache_key] = readiness
+            return readiness
+        n_nonfinite = sum(1 for v in state_dict.values() if torch.is_tensor(v) and not torch.isfinite(v).all())
+        if n_nonfinite:
+            readiness = {"state": "unavailable", "detail": f"checkpoint has {n_nonfinite} non-finite (NaN/Inf) tensors"}
+            _adamm_readiness_cache[cache_key] = readiness
+            return readiness
+    except Exception as e:  # noqa: BLE001
+        readiness = {"state": "unavailable", "detail": f"checkpoint failed to load: {e}"}
+        _adamm_readiness_cache[cache_key] = readiness
+        return readiness
+
+    state = "available"
+    if ADAMM_TRAINING_SUMMARY_PATH.exists():
+        state = "trained"
+        if ADAMM_FINAL_EXPERIMENT_ARTIFACT_PATH.exists():
+            state = "evaluated"
+    readiness = {
+        "state": state,
+        "detail": f"checkpoint architecture-verified ({len(state_dict)} tensors, all finite)",
+        "training_summary_available": ADAMM_TRAINING_SUMMARY_PATH.exists(),
+        "evaluation_artifact_available": ADAMM_FINAL_EXPERIMENT_ARTIFACT_PATH.exists(),
+    }
+    _adamm_readiness_cache[cache_key] = readiness
+    return readiness
 
 
 def _adamm_student_available() -> bool:
-    return ADAMM_STUDENT_PATH.exists()
+    return _adamm_model_readiness()["state"] != "unavailable"
 
 
 # ---------------------------------------------------------------- SYSTEM ----
@@ -162,11 +257,19 @@ def model_registry() -> dict:
         trained_models.append({"name": "distilled_missing_modality_student", **improved_metadata})
     else:
         improved_status = "feature-distillation scaffold implemented and gradient-verified; no trained improved checkpoint imported yet (see docs/handoff/ and scripts/import_gpu_results.py)"
-    adamm_status = (
-        "deployment checkpoint imported and loadable"
-        if _adamm_student_available()
-        else "training in progress or not yet exported -- see docs/handoff/ADAMM_EXECUTION_PROGRESS.md for live status"
-    )
+    # Backend-correction directive (2026-12-05, item 4): replaced a plain
+    # exists()-based message with the real, verified readiness state
+    # (unavailable/available/trained/evaluated -- see _adamm_model_readiness's
+    # docstring). "status" keeps a human-readable summary; "readiness" exposes
+    # the structured state/detail directly for any caller that wants it.
+    readiness = _adamm_model_readiness()
+    adamm_status_by_state = {
+        "unavailable": f"not yet available -- {readiness['detail']}",
+        "available": f"deployment checkpoint imported and architecture-verified, but not yet confirmed to come from a completed corrected training run ({readiness['detail']})",
+        "trained": f"deployment checkpoint imported from a completed corrected training run, not yet evaluated ({readiness['detail']})",
+        "evaluated": f"deployment checkpoint imported, trained, and evaluated with a registered results artifact ({readiness['detail']})",
+    }
+    adamm_status = adamm_status_by_state[readiness["state"]]
     return {
         "primary_methodology": {
             "paper": "Zhu, Chen, Chen, Jiang, Zhou, Wang, Qin, Wang, Tian, \"No Modality Left Behind: Adapting to Missing "
@@ -177,6 +280,7 @@ def model_registry() -> dict:
             "docs/research/adamm_traceability.md",
             "dataset": "Pretreat-MetsToBrain-Masks (TCIA, DOI 10.7937/6be1-r748), the same dataset the paper evaluates on",
             "status": adamm_status,
+            "readiness": readiness,
             "instructor_approved": True,
             "approved_date": "2026-12-05",
         },
@@ -205,8 +309,16 @@ def device_info() -> dict:
 
 @app.get("/api/v1/system/capabilities")
 def capabilities() -> dict:
+    # NOTE for any future editor: "adamm_inference" must keep returning the exact literal
+    # string "available" (not a richer state string) when ready -- the frontend's new-analysis
+    # page gates automatic AdaMM-mode enablement on that exact value (see
+    # docs/handoff/FINAL_FRONTEND_VERIFICATION.md's "Model-readiness behavior" section). The
+    # finer-grained available/trained/evaluated distinction (backend-correction directive item
+    # 4) is exposed additively via "adamm_inference_state" instead of changing this value.
+    adamm_readiness = _adamm_model_readiness()
     return {
-        "adamm_inference": "available" if _adamm_student_available() else "unavailable: AdaMM training in progress or checkpoint not yet exported (primary methodology -- see docs/handoff/ADAMM_EXECUTION_PROGRESS.md)",
+        "adamm_inference": "available" if adamm_readiness["state"] != "unavailable" else f"unavailable: {adamm_readiness['detail']} (primary methodology -- see docs/handoff/ADAMM_EXECUTION_PROGRESS.md)",
+        "adamm_inference_state": adamm_readiness["state"],
         "brain_mri_baseline_inference": "available (legacy)" if _checkpoint_available() else "unavailable: checkpoint not present",
         "brain_mri_improved_inference": "available (legacy)" if is_improved_checkpoint_available() else "unavailable: no trained improved checkpoint imported (see scripts/import_gpu_results.py)",
         "whole_body_pet_ct_inference": "unavailable: no acquired PET/CT data or checkpoint (see docs/research/autopet_acquisition_plan.md)",
@@ -274,9 +386,56 @@ def get_study(study_id: str) -> dict:
             "status": study.status,
             "pipeline": study.pipeline,
             "created_at": study.created_at.isoformat(),
-            "files": [{"id": f.id, "modality": f.modality, "path": f.relative_path} for f in study.files],
+            # sha256 added (2026-12-05, backend-correction directive item 3): the frontend's
+            # existing source-attachment flow (frontend/src/anatomy.tsx) already compares an
+            # "expected" hash against a user-attached file's own computed hash, but had no
+            # backend-supplied expected value to compare against -- it fell back to "backend
+            # hash unavailable" every time. This is that value: sha256 was already computed
+            # and stored at upload time (see upload_scan), just never exposed here before.
+            "files": [{"id": f.id, "modality": f.modality, "path": f.relative_path, "sha256": f.sha256} for f in study.files],
             "jobs": [{"id": j.id, "mode": j.mode, "status": j.status} for j in study.jobs],
         }
+    finally:
+        session.close()
+
+
+@app.get("/api/v1/studies/{study_id}/files/{file_id}/source")
+def get_study_file_source(study_id: str, file_id: str) -> FileResponse:
+    """Backend-correction directive (2026-12-05, item 3): genuine historical
+    MRI source retrieval. Previously there was no way to fetch the actual
+    original uploaded volume back from the server at all -- the frontend's
+    source-attachment control (frontend/src/anatomy.tsx) could only verify a
+    file the OPERATOR manually re-selected from their own disk, with no
+    backend-confirmed identity or geometry to check it against (see
+    docs/handoff/FINAL_FRONTEND_VERIFICATION.md, backend limitation #6).
+
+    Safety, deliberately NOT just "serve relative_path":
+    - file_id must belong to study_id (a file_id from a DIFFERENT study is
+      rejected with 404, not silently served -- file_id alone is not treated
+      as sufficient authorization).
+    - the resolved path is re-verified to actually live under storage_root()
+      before FileResponse ever touches it, even though relative_path was
+      already sanitized once at upload time (oncoscope.storage.files.save_upload
+      raises PathTraversalError on write) -- this is a second, independent
+      check at read time rather than trusting that invariant never regresses.
+    - the caller never supplies or sees a filesystem path, only the opaque
+      study_id/file_id the API itself issued at upload time.
+    """
+    session = dbmod.get_session()
+    try:
+        study = session.get(dbmod.Study, study_id)
+        if study is None:
+            raise HTTPException(status_code=404, detail=f"study {study_id} not found")
+        sf = next((f for f in study.files if f.id == file_id), None)
+        if sf is None:
+            raise HTTPException(status_code=404, detail=f"file {file_id} not found on study {study_id}")
+        resolved = (dbmod.storage_root() / sf.relative_path).resolve()
+        storage_root_resolved = dbmod.storage_root().resolve()
+        if storage_root_resolved not in resolved.parents and resolved != storage_root_resolved:
+            raise HTTPException(status_code=400, detail="stored path escapes storage root -- refusing to serve")
+        if not resolved.is_file():
+            raise HTTPException(status_code=404, detail=f"stored file for {file_id} is missing on disk")
+        return FileResponse(resolved, media_type="application/gzip", filename=f"{sf.modality}.nii.gz", headers={"X-File-Sha256": sf.sha256 or ""})
     finally:
         session.close()
 
@@ -402,9 +561,57 @@ def validate_study(study_id: str) -> dict:
                 missing, resolved_pipeline = adamm_missing, "adamm"
             else:
                 missing, resolved_pipeline = legacy_missing, "legacy"
-        study.status = "validated" if not missing else "invalid"
+
+        error_detail = None
+        if resolved_pipeline == "adamm" and "4D" not in present:
+            # Backend-correction directive (2026-12-05, "FINAL ADAMM BACKEND INTEGRATION
+            # CLOSURE", item 1 -- CRITICAL): AdaMM's entire reason for existing is running on
+            # an INCOMPLETE modality set (its Adapter Bank is trained on all 15 nonempty
+            # T1/T1Gd/T2/FLAIR combinations, see oncoscope.models.adamm.backbone -- see also
+            # the corrected training run's balanced-combination sampling in
+            # oncoscope.models.adamm.combination_sampling). The legacy strict-completeness
+            # rule below (`not missing`) was being applied to AdaMM studies too, so any
+            # upload short of all four modalities was rejected before AdaMM inference ever
+            # got a chance to run its missing-modality path -- the exact gap confirmed by
+            # Codex's frontend verification (docs/handoff/FINAL_FRONTEND_VERIFICATION.md,
+            # "Model-readiness behavior and backend dependencies", limitation #1).
+            # Only an EMPTY combination (every one of T1/T1Gd/T2/FLAIR missing) is rejected
+            # on completeness grounds; anything else must still pass a real geometry/file
+            # check (same cross-modality shape/affine/finite-value verification
+            # run_adamm_inference itself relies on, via the shared
+            # oncoscope.inference.predict._load_separate_modalities helper) before being
+            # accepted -- this is cheap I/O-only validation, not model inference, so it is
+            # safe to run even while the corrected student training occupies the CPU.
+            if len(missing) == len(ADAMM_REQUIRED_MODALITIES):
+                status = "invalid"
+                error_detail = "no AdaMM-recognized modality (T1/T1Gd/T2/FLAIR) uploaded -- at least one is required"
+            else:
+                present_files = {
+                    f.modality: dbmod.storage_root() / f.relative_path
+                    for f in study.files
+                    if f.modality in ADAMM_REQUIRED_MODALITIES
+                }
+                try:
+                    _load_separate_modalities(present_files)
+                    status = "validated"
+                except IncompatibleModalityGeometryError as e:
+                    status = "invalid"
+                    error_detail = str(e)
+                except Exception as e:  # noqa: BLE001 -- any parse failure (bad gzip, truncated file,
+                    # unrecognized format, missing file...) is this study's data being invalid, not a
+                    # server error; nibabel raises several different exception types for these, and a
+                    # malformed upload must never 500 the request.
+                    status = "invalid"
+                    error_detail = f"malformed modality file: {e}"
+        else:
+            status = "validated" if not missing else "invalid"
+
+        study.status = status
         session.commit()
-        return {"study_id": study_id, "status": study.status, "missing_modalities": missing, "resolved_pipeline": resolved_pipeline}
+        response = {"study_id": study_id, "status": study.status, "missing_modalities": missing, "resolved_pipeline": resolved_pipeline}
+        if error_detail is not None:
+            response["error_detail"] = error_detail
+        return response
     finally:
         session.close()
 
@@ -605,13 +812,26 @@ def get_job_result(job_id: str) -> dict:
         if job.status != "completed":
             raise HTTPException(status_code=409, detail=f"job status is {job.status}, not completed")
         r = job.result
+        # Backend-correction directive (2026-12-05, item 2): an AdaMM row's region columns
+        # are net_voxels/ed_voxels/et_voxels (disjoint NET/ED/ET), never tc_voxels/wt_voxels
+        # (legacy's nested TC/WT/ET) -- those legacy columns are simply NULL on an AdaMM row
+        # (see dbmod.InferenceResultRow, and _run_job's row_kwargs branch that populates one
+        # set or the other based on `is_adamm`). Previously this endpoint always reported the
+        # legacy key names regardless of which convention the row actually used, so an AdaMM
+        # job's real result looked like {"TC": null, "WT": null, "ET": <value>} -- technically
+        # present but silently wrong, exactly the kind of misleading-alias bug flagged in
+        # docs/handoff/FINAL_FRONTEND_VERIFICATION.md's backend-limitations list. model_variant
+        # is also surfaced explicitly so a caller never has to guess which convention applies.
+        is_adamm = r.model_variant == "adamm"
+        voxel_counts = {"NET": r.net_voxels, "ED": r.ed_voxels, "ET": r.et_voxels} if is_adamm else {"TC": r.tc_voxels, "WT": r.wt_voxels, "ET": r.et_voxels}
         return {
             "job_id": job.id,
+            "model_variant": r.model_variant,
             "latency_seconds": r.latency_seconds,
             "peak_rss_mb": r.peak_rss_mb,
             "device": r.device,
             "missing_modalities": r.missing_modalities.split(",") if r.missing_modalities else [],
-            "voxel_counts": {"TC": r.tc_voxels, "WT": r.wt_voxels, "ET": r.et_voxels},
+            "voxel_counts": voxel_counts,
             "mask_path": r.mask_relative_path,
             "comparison": json.loads(r.comparison_json) if r.comparison_json else None,
         }

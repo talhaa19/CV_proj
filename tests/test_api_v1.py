@@ -30,6 +30,33 @@ def _fresh_db():
     yield
 
 
+def _register_real_adamm_study_files(study_id: str, modalities=("T1", "T1Gd", "T2", "FLAIR")) -> None:
+    """Backend-correction directive (2026-12-05, item 1): validate_study's
+    AdaMM path now actually opens and geometry-checks each present modality
+    file (oncoscope.inference.predict._load_separate_modalities), instead of
+    only checking the DB's modality names -- so a StudyFile row pointing at a
+    path that was never written to disk (this file's previous
+    `fake_X.nii.gz` placeholder pattern) is now correctly rejected as a
+    malformed/missing file rather than silently accepted. Writes genuine
+    minimal NIfTI files (shared affine, small shape) so these tests exercise
+    behavior past validation, same as a real upload would."""
+    import nibabel as nib
+    import numpy as np
+
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    affine = np.eye(4)
+    data = np.zeros((8, 8, 8), dtype=np.float32)
+    for modality in modalities:
+        rel_path = f"{study_id}/{modality}_real.nii.gz"
+        abs_path = dbmod.storage_root() / rel_path
+        abs_path.parent.mkdir(parents=True, exist_ok=True)
+        nib.save(nib.Nifti1Image(data, affine), str(abs_path))
+        study.files.append(dbmod.StudyFile(modality=modality, relative_path=rel_path))
+    session.commit()
+    session.close()
+
+
 def test_create_and_get_study():
     r = client.post("/api/v1/studies", json={"name": "test patient"})
     assert r.status_code == 200
@@ -554,12 +581,7 @@ def test_adamm_job_mode_persists_net_ed_et_voxels_and_correct_variant(monkeypatc
     from oncoscope.inference.adamm_predict import AdaMMInferenceResult
 
     study_id = client.post("/api/v1/studies", json={"name": "adamm job mode test"}).json()["id"]
-    session = dbmod.get_session()
-    study = session.get(dbmod.Study, study_id)
-    for modality in ("T1", "T1Gd", "T2", "FLAIR"):
-        study.files.append(dbmod.StudyFile(modality=modality, relative_path=f"fake_{modality}.nii.gz"))
-    session.commit()
-    session.close()
+    _register_real_adamm_study_files(study_id)
     validate_response = client.post(f"/api/v1/studies/{study_id}/validate").json()
     assert validate_response["status"] == "validated", validate_response
 
@@ -601,12 +623,7 @@ def test_adamm_job_mode_fails_explicitly_without_a_registered_checkpoint(monkeyp
     import oncoscope.api.main as main_mod
 
     study_id = client.post("/api/v1/studies", json={"name": "adamm unavailable test"}).json()["id"]
-    session = dbmod.get_session()
-    study = session.get(dbmod.Study, study_id)
-    for modality in ("T1", "T1Gd", "T2", "FLAIR"):
-        study.files.append(dbmod.StudyFile(modality=modality, relative_path=f"fake_{modality}.nii.gz"))
-    session.commit()
-    session.close()
+    _register_real_adamm_study_files(study_id)
     client.post(f"/api/v1/studies/{study_id}/validate")
     monkeypatch.setattr(main_mod, "_adamm_student_available", lambda: False)
 
@@ -633,12 +650,7 @@ def test_adamm_job_submission_not_blocked_by_legacy_checkpoint_unavailability(mo
     monkeypatch.setattr(main_mod, "_adamm_student_available", lambda: True)
 
     study_id = client.post("/api/v1/studies", json={"name": "legacy checkpoint unavailable"}).json()["id"]
-    session = dbmod.get_session()
-    study = session.get(dbmod.Study, study_id)
-    for modality in ("T1", "T1Gd", "T2", "FLAIR"):
-        study.files.append(dbmod.StudyFile(modality=modality, relative_path=f"fake_{modality}.nii.gz"))
-    session.commit()
-    session.close()
+    _register_real_adamm_study_files(study_id)
     client.post(f"/api/v1/studies/{study_id}/validate")
 
     r_adamm = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "adamm"})
@@ -654,3 +666,115 @@ def test_adamm_job_submission_not_blocked_by_legacy_checkpoint_unavailability(mo
     client.post(f"/api/v1/studies/{study_id_2}/validate")
     r_baseline = client.post(f"/api/v1/studies/{study_id_2}/jobs", json={"mode": "baseline"})
     assert r_baseline.status_code == 503
+
+
+# ---------------------------------------------------------------------------
+# Backend-correction directive (2026-12-05, "FINAL ADAMM BACKEND INTEGRATION
+# CLOSURE", item 1, CRITICAL): validate_study previously invalidated an AdaMM
+# study on ANY missing modality, even though the whole point of AdaMM's
+# Adapter Bank is running on incomplete modality sets. These tests exercise
+# every one of the 15 nonempty T1/T1Gd/T2/FLAIR combinations directly at the
+# API level (real NIfTI files, real geometry checks) -- without ever calling
+# run_adamm_inference, so none of this adds CPU load on top of the live
+# corrected training run.
+# ---------------------------------------------------------------------------
+
+ALL_ADAMM_MODALITIES = ("T1", "T1Gd", "T2", "FLAIR")
+
+
+def _all_nonempty_combinations(items: tuple) -> list[tuple]:
+    from itertools import combinations
+
+    out = []
+    for r in range(1, len(items) + 1):
+        out.extend(combinations(items, r))
+    return out
+
+
+@pytest.mark.parametrize("present_modalities", _all_nonempty_combinations(ALL_ADAMM_MODALITIES))
+def test_validate_accepts_every_nonempty_adamm_modality_combination(present_modalities):
+    r = client.post("/api/v1/studies", json={"name": f"adamm combo {present_modalities}", "pipeline": "adamm"})
+    study_id = r.json()["id"]
+    _register_real_adamm_study_files(study_id, modalities=present_modalities)
+    body = client.post(f"/api/v1/studies/{study_id}/validate").json()
+    assert body["status"] == "validated", body
+    assert body["resolved_pipeline"] == "adamm"
+    assert set(body["missing_modalities"]) == set(ALL_ADAMM_MODALITIES) - set(present_modalities)
+
+
+def test_validate_rejects_adamm_study_with_every_modality_missing():
+    r = client.post("/api/v1/studies", json={"name": "adamm nothing uploaded", "pipeline": "adamm"})
+    study_id = r.json()["id"]
+    body = client.post(f"/api/v1/studies/{study_id}/validate").json()
+    assert body["status"] == "invalid", body
+    assert set(body["missing_modalities"]) == set(ALL_ADAMM_MODALITIES)
+    assert "error_detail" in body
+
+
+def test_validate_rejects_adamm_study_with_geometrically_incompatible_files():
+    import nibabel as nib
+    import numpy as np
+
+    r = client.post("/api/v1/studies", json={"name": "adamm bad geometry", "pipeline": "adamm"})
+    study_id = r.json()["id"]
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    shapes = {"T1": (8, 8, 8), "FLAIR": (10, 10, 10)}  # mismatched shapes -- not spatially aligned
+    for modality, shape in shapes.items():
+        rel_path = f"{study_id}/{modality}_badgeom.nii.gz"
+        abs_path = dbmod.storage_root() / rel_path
+        abs_path.parent.mkdir(parents=True, exist_ok=True)
+        nib.save(nib.Nifti1Image(np.zeros(shape, dtype=np.float32), np.eye(4)), str(abs_path))
+        study.files.append(dbmod.StudyFile(modality=modality, relative_path=rel_path))
+    session.commit()
+    session.close()
+    body = client.post(f"/api/v1/studies/{study_id}/validate").json()
+    assert body["status"] == "invalid", body
+    assert "error_detail" in body
+
+
+def test_job_submission_accepts_a_valid_incomplete_adamm_study(monkeypatch):
+    """Directive item 1's own explicit requirement: job submission must
+    accept a valid INCOMPLETE AdaMM study -- without launching expensive
+    real inference. run_adamm_inference is monkeypatched to a fast no-op
+    (same established pattern as
+    test_adamm_job_mode_persists_net_ed_et_voxels_and_correct_variant)."""
+    import time as _time
+
+    import numpy as np
+    import oncoscope.api.main as main_mod
+    from oncoscope.inference.adamm_predict import AdaMMInferenceResult
+
+    monkeypatch.setattr(main_mod, "_adamm_student_available", lambda: True)
+
+    study_id = client.post("/api/v1/studies", json={"name": "adamm incomplete job", "pipeline": "adamm"}).json()["id"]
+    _register_real_adamm_study_files(study_id, modalities=("T1", "FLAIR"))  # missing T1Gd, T2
+    validate_response = client.post(f"/api/v1/studies/{study_id}/validate").json()
+    assert validate_response["status"] == "validated", validate_response
+
+    mask = np.zeros((3, 8, 8, 8), dtype="uint8")
+
+    def fake_run_adamm_inference(**kwargs):
+        return AdaMMInferenceResult(
+            probabilities=mask.astype("float32"), binary_masks=mask, presence_probabilities=None,
+            affine=np.eye(4), original_shape=mask.shape[1:], present_modalities=["T1", "FLAIR"],
+            missing_modalities=["T1Gd", "T2"], latency_seconds=0.01, device="cpu",
+        )
+
+    monkeypatch.setattr(main_mod, "run_adamm_inference", fake_run_adamm_inference)
+
+    r = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "adamm"})
+    assert r.status_code == 200, r.json()
+    job_id = r.json()["job_id"]
+    status = None
+    for _ in range(20):
+        status = client.get(f"/api/v1/jobs/{job_id}").json()
+        if status["status"] in ("completed", "failed"):
+            break
+        _time.sleep(0.1)
+    assert status["status"] == "completed", status
+
+    result = client.get(f"/api/v1/jobs/{job_id}/result").json()
+    assert result["model_variant"] == "adamm"
+    assert set(result["voxel_counts"].keys()) == {"NET", "ED", "ET"}
+    assert set(result["missing_modalities"]) == {"T1Gd", "T2"}
