@@ -13,7 +13,14 @@ from pathlib import Path
 import pytest
 import torch
 
-from oncoscope.inference.adamm_predict import AdaMMCheckpointRegistry, run_adamm_inference
+import numpy as np
+
+from oncoscope.inference.adamm_predict import (
+    AdaMMCheckpointRegistry,
+    _decode_mutually_exclusive_masks,
+    _global_context_view,
+    run_adamm_inference,
+)
 from oncoscope.models.adamm.backbone import N_MODALITIES
 from oncoscope.models.adamm.lgrm import N_LESION_TYPES
 from oncoscope.models.adamm.model import AdaMMConfig, AdaMMStudent
@@ -28,6 +35,59 @@ def _save_untrained_checkpoint(tmp_path, model_config) -> Path:
     path = tmp_path / "untrained_student.pt"
     torch.save(student.state_dict(), path)
     return path
+
+
+def test_global_context_view_is_not_biased_toward_the_first_corner():
+    """Real bug fixed (2026-12-05, independent audit, item 7): the previous "center crop" was
+    actually tensor[:, :, :roi, :roi, :roi] -- the volume's first CORNER, not its center or any
+    representative sample. Proves the fix is no longer corner-biased: a strong signal placed only
+    in the far corner (opposite the one the old slice took) must still show up in the global
+    context view, which the old corner-slice would have missed entirely (it would see all zeros)."""
+    roi_size = (8, 8, 8)
+    tensor = torch.zeros(1, 1, 32, 32, 32)
+    tensor[:, :, -4:, -4:, -4:] = 1.0  # signal only in the far corner, opposite index [0,0,0]
+
+    old_corner_slice = tensor[:, :, : roi_size[0], : roi_size[1], : roi_size[2]]
+    assert old_corner_slice.sum().item() == 0.0, "sanity check: the old corner-crop bug would see nothing here"
+
+    view = _global_context_view(tensor, roi_size)
+    assert view.shape[2:] == roi_size
+    assert view.sum().item() > 0.0, "the far-corner signal must survive into the global context view"
+
+
+def test_global_context_view_passes_through_when_already_small_enough():
+    roi_size = (16, 16, 16)
+    tensor = torch.randn(1, 1, 8, 8, 8)
+    view = _global_context_view(tensor, roi_size)
+    assert torch.equal(view, tensor)
+
+
+def test_decode_mutually_exclusive_masks_produces_no_overlap():
+    """Real bug fixed (2026-12-05, independent audit, item 8): NET/ED/ET are largely disjoint
+    anatomical regions (see lgrm.py's own HONEST NOTE), but independent per-channel sigmoid
+    thresholding at 0.5 can mark the same voxel active in more than one channel. Constructs
+    overlapping high-probability channels on purpose and confirms the decoded output never has
+    more than one active channel at any voxel."""
+    rng = np.random.default_rng(0)
+    probs = rng.uniform(0.4, 0.9, size=(3, 4, 4, 4)).astype(np.float32)  # deliberately overlap-prone
+    binary = _decode_mutually_exclusive_masks(probs, threshold=0.5)
+    assert binary.shape == probs.shape
+    assert (binary.sum(axis=0) <= 1).all(), "no voxel may be active in more than one of NET/ED/ET"
+
+
+def test_decode_mutually_exclusive_masks_background_stays_all_zero():
+    probs = np.full((3, 2, 2, 2), 0.2, dtype=np.float32)  # every channel below threshold everywhere
+    binary = _decode_mutually_exclusive_masks(probs, threshold=0.5)
+    assert binary.sum() == 0, "a voxel where no channel clears the threshold must be background in all channels"
+
+
+def test_decode_mutually_exclusive_masks_picks_the_highest_probability_channel():
+    probs = np.zeros((3, 1, 1, 1), dtype=np.float32)
+    probs[0] = 0.6
+    probs[1] = 0.9  # ET-like channel is the clear winner at this voxel
+    probs[2] = 0.7
+    binary = _decode_mutually_exclusive_masks(probs, threshold=0.5)
+    assert binary[:, 0, 0, 0].tolist() == [0, 1, 0]
 
 
 @_requires_real_data

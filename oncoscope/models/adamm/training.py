@@ -22,7 +22,7 @@ from pathlib import Path
 import torch
 from torch import nn
 
-from oncoscope.models.adamm.bbdm import BottleneckDiscriminator
+from oncoscope.models.adamm.bbdm import BottleneckDiscriminator, discriminator_separation_loss
 from oncoscope.models.adamm.lgrm import LesionPresenceHead
 from oncoscope.models.adamm.model import AdaMMConfig, AdaMMStudent, AdaMMTeacher, joint_loss
 from oncoscope.training.train import load_checkpoint, save_checkpoint, set_seed
@@ -59,20 +59,57 @@ class AdaMMTrainableBundle(nn.Module):
 
 def train_step(
     teacher: AdaMMTeacher, bundle: AdaMMTrainableBundle,
-    batch: dict, optimizer: torch.optim.Optimizer, config: AdaMMTrainingConfig,
+    batch: dict,
+    student_optimizer: torch.optim.Optimizer, disc_optimizer: torch.optim.Optimizer,
+    config: AdaMMTrainingConfig,
 ) -> dict:
-    """One real optimizer step. batch must provide 'x_complete' (B, 4, H, W, D),
-    'x_missing' (same shape, missing channels zero-filled), 'combination_id'
-    (int, the 1..15 id for the missing pattern), and 'ground_truth' (B, 3,
-    H, W, D) in this module's NET/ED/ET convention (see lgrm.py)."""
-    optimizer.zero_grad()
+    """Two real, SEPARATELY-optimized steps per batch (2026-12-05 independent
+    audit item 2, confirmed real bug, fixed here): a single shared optimizer
+    over bundle.parameters() -- student+lesion_head+discriminator together --
+    used to backpropagate the student's own fooling objective
+    (-log(D(student)), inside joint_loss's bbdm term) straight into the
+    discriminator's parameters too, since discriminator(...) appears in that
+    computation's forward pass. That silently trained the discriminator to
+    COOPERATE with being fooled instead of learning its own separation
+    objective -- one function minimized by everyone is not a minimax game.
+
+    STEP 1 (student_optimizer) updates only student+lesion_head: the
+    discriminator's parameters are frozen (requires_grad_(False)) for this
+    step, so no gradient reaches them even though the forward pass still
+    reads the discriminator's current weights to compute the fooling loss.
+    STEP 2 (disc_optimizer) updates only the discriminator, using the GARM
+    features already computed in step 1 but DETACHED, so no gradient flows
+    back into the student from the discriminator's own separation
+    objective, and no second forward pass through teacher/student is
+    needed.
+
+    batch must provide 'x_complete' (B, 4, H, W, D), 'x_missing' (same
+    shape, missing channels zero-filled), 'combination_id' (int, the 1..15
+    id for the missing pattern), and 'ground_truth' (B, 3, H, W, D) in this
+    module's NET/ED/ET convention (see lgrm.py)."""
+    for p in bundle.discriminator.parameters():
+        p.requires_grad_(False)
+    student_optimizer.zero_grad()
     with torch.no_grad():
         teacher_out = teacher(batch["x_complete"])
     student_out = bundle.student(batch["x_missing"], batch["combination_id"])
     out = joint_loss(teacher_out, student_out, bundle.lesion_head, bundle.discriminator, batch["ground_truth"], config.model_config)
     out.total.backward()
-    optimizer.step()
-    return {"loss": out.total.item(), "mse": out.mse.item(), "bbdm": out.bbdm_total.item(), "lgrm": out.lgrm_total.item()}
+    student_optimizer.step()
+    for p in bundle.discriminator.parameters():
+        p.requires_grad_(True)
+
+    disc_optimizer.zero_grad()
+    disc_loss = discriminator_separation_loss(
+        bundle.discriminator, teacher_out["bottleneck"].detach(), student_out["bottleneck"].detach(),
+    )
+    disc_loss.backward()
+    disc_optimizer.step()
+
+    return {
+        "loss": out.total.item(), "mse": out.mse.item(), "bbdm": out.bbdm_total.item(),
+        "lgrm": out.lgrm_total.item(), "seg": out.seg_total.item(), "disc": disc_loss.item(),
+    }
 
 
 def _validate(teacher: AdaMMTeacher, bundle: AdaMMTrainableBundle, val_loader, config: AdaMMTrainingConfig) -> dict:
@@ -120,7 +157,13 @@ def run_adamm_training(
         )
 
     set_seed(config.seed)
-    optimizer = torch.optim.Adam(bundle.parameters(), lr=config.learning_rate)
+    # Two separate optimizers (2026-12-05 independent audit item 2, see train_step's docstring for
+    # why one shared optimizer over bundle.parameters() -- discriminator included -- was a real bug):
+    # student_optimizer never touches discriminator parameters, and vice versa.
+    student_optimizer = torch.optim.Adam(
+        list(bundle.student.parameters()) + list(bundle.lesion_head.parameters()), lr=config.learning_rate,
+    )
+    disc_optimizer = torch.optim.Adam(bundle.discriminator.parameters(), lr=config.learning_rate)
 
     best_metric = float("inf")  # lower val_loss is better (unlike the legacy track's Dice-based best_metric)
     epochs_without_improvement = 0
@@ -129,17 +172,26 @@ def run_adamm_training(
 
     resume_from = Path(resume_from) if resume_from is not None else None
     if resume_from is not None and resume_from.exists():
-        ckpt = load_checkpoint(resume_from, bundle, optimizer)
+        # load_checkpoint only restores ONE optimizer by signature (model_state + a single
+        # optimizer_state) -- student_optimizer is restored through that existing path; disc_optimizer's
+        # state is stashed in `extra` by _extra() below and restored manually here, additively, without
+        # changing load_checkpoint/save_checkpoint's own signatures.
+        ckpt = load_checkpoint(resume_from, bundle, student_optimizer)
         extra = ckpt.get("extra") or {}
         start_epoch = ckpt["epoch"] + 1
         best_metric = ckpt.get("best_metric", best_metric)
         history = list(extra.get("history", []))
         epochs_without_improvement = extra.get("epochs_without_improvement", 0)
+        if "disc_optimizer_state" in extra:
+            disc_optimizer.load_state_dict(extra["disc_optimizer_state"])
 
     last_ckpt_path = Path(config.checkpoint_dir) / f"{run_id}_last.pt"
 
     def _extra() -> dict:
-        return {"history": history, "epochs_without_improvement": epochs_without_improvement}
+        return {
+            "history": history, "epochs_without_improvement": epochs_without_improvement,
+            "disc_optimizer_state": disc_optimizer.state_dict(),
+        }
 
     if history_csv_path is not None:
         history_csv_path = Path(history_csv_path)
@@ -154,7 +206,7 @@ def run_adamm_training(
         epoch_losses = []
         for step, batch in enumerate(train_loader):
             step_start = time.time()
-            result = train_step(teacher, bundle, batch, optimizer, config)
+            result = train_step(teacher, bundle, batch, student_optimizer, disc_optimizer, config)
             epoch_losses.append(result["loss"])
             if on_step is not None:
                 on_step({
@@ -165,7 +217,7 @@ def run_adamm_training(
                     "elapsed_seconds_this_epoch": time.time() - epoch_start,
                 })
             if config.checkpoint_every_n_steps and (step + 1) % config.checkpoint_every_n_steps == 0:
-                save_checkpoint(last_ckpt_path, bundle, optimizer, scheduler=None, epoch=epoch, best_metric=best_metric, step=step, extra=_extra())
+                save_checkpoint(last_ckpt_path, bundle, student_optimizer, scheduler=None, epoch=epoch, best_metric=best_metric, step=step, extra=_extra())
 
         val_stats = _validate(teacher, bundle, val_loader, config)
         epoch_record = {
@@ -187,11 +239,11 @@ def run_adamm_training(
         if improved:
             best_metric = val_stats["val_loss"]
             epochs_without_improvement = 0
-            save_checkpoint(Path(config.checkpoint_dir) / f"{run_id}_best.pt", bundle, optimizer, scheduler=None, epoch=epoch, best_metric=best_metric, extra=_extra())
+            save_checkpoint(Path(config.checkpoint_dir) / f"{run_id}_best.pt", bundle, student_optimizer, scheduler=None, epoch=epoch, best_metric=best_metric, extra=_extra())
         else:
             epochs_without_improvement += 1
 
-        save_checkpoint(last_ckpt_path, bundle, optimizer, scheduler=None, epoch=epoch, best_metric=best_metric, extra=_extra())
+        save_checkpoint(last_ckpt_path, bundle, student_optimizer, scheduler=None, epoch=epoch, best_metric=best_metric, extra=_extra())
 
         if epochs_without_improvement >= config.patience:
             stopped_early_for_patience = True

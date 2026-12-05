@@ -46,6 +46,7 @@ class AdaMMConfig:
     lambda_adv: float = 1.0
     theta_gsme: float = 1.0
     mse_weight: float = 1.0
+    seg_weight: float = 1.0
 
 
 class AdaMMTeacher(nn.Module):
@@ -83,12 +84,25 @@ class AdaMMStudent(nn.Module):
         return {"stages": stages, "logits": logits, "u2": u2, "bottleneck": refined, "gf": gf, "cf": cf}
 
 
+def _soft_dice_loss(logits: torch.Tensor, target: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+    """Same formula as teacher_training._soft_dice_loss -- duplicated rather
+    than imported to avoid a training.py <-> teacher_training.py import
+    cycle; kept in sync manually since both are tiny and unlikely to change."""
+    prob = torch.sigmoid(logits)
+    dims = tuple(range(2, prob.dim()))
+    intersection = (prob * target).sum(dim=dims)
+    union = prob.sum(dim=dims) + target.sum(dim=dims)
+    dice = (2 * intersection + eps) / (union + eps)
+    return (1.0 - dice).mean()
+
+
 @dataclass
 class AdaMMJointLossOutput:
     total: torch.Tensor
     mse: torch.Tensor
     bbdm_total: torch.Tensor
     lgrm_total: torch.Tensor
+    seg_total: torch.Tensor
 
 
 def joint_loss(
@@ -98,7 +112,22 @@ def joint_loss(
     ground_truth: torch.Tensor,
     config: AdaMMConfig,
 ) -> AdaMMJointLossOutput:
-    """Eq. 20: L_joint = L_mse + L_BBDM + L_LGRM."""
+    """Eq. 20: L_joint = L_mse + L_BBDM + L_LGRM, PLUS a direct segmentation
+    term on the student's actual deployed output (added 2026-12-05,
+    independent audit item 4, confirmed real bug): the paper's own L_mse and
+    L_LGRM never put a ground-truth gradient on student_out["logits"] --
+    L_mse only distills toward the teacher's (detached) probability map, and
+    L_LGRM supervises the LesionPresenceHead's own intermediate `q` volume
+    (see lgrm.py's lgrm_loss), a DIFFERENT tensor produced by a DIFFERENT
+    head than the decoder's final `logits` that oncoscope/inference/
+    adamm_predict.py actually serves at inference time. Without this term,
+    the only true ground-truth training signal for the student's deployed
+    segmentation output is the LesionPresenceHead's gate, not the decoder
+    itself -- the decoder's logits were trained only to imitate the teacher.
+    This adds the same BCE + soft-Dice segmentation loss the teacher itself
+    uses during its own pretraining (see teacher_training.teacher_train_step)
+    directly on sigmoid(student_out["logits"]) vs. ground_truth, weighted by
+    config.seg_weight (default 1.0, i.e. equal weight to the other terms)."""
     teacher_prob = torch.sigmoid(teacher_out["logits"])
     student_prob = torch.sigmoid(student_out["logits"])
     l_mse = config.mse_weight * F.mse_loss(student_prob, teacher_prob.detach())
@@ -115,5 +144,9 @@ def joint_loss(
     q_miss, p_hat_miss = lesion_head(student_out["u2"])
     lgrm_out = lgrm_loss(q_full, p_hat_full, q_miss, p_hat_miss, ground_truth)
 
-    total = l_mse + bbdm_out.total + lgrm_out.total
-    return AdaMMJointLossOutput(total=total, mse=l_mse, bbdm_total=bbdm_out.total, lgrm_total=lgrm_out.total)
+    seg_bce = F.binary_cross_entropy_with_logits(student_out["logits"], ground_truth)
+    seg_dice = _soft_dice_loss(student_out["logits"], ground_truth)
+    l_seg = config.seg_weight * (seg_bce + seg_dice)
+
+    total = l_mse + bbdm_out.total + lgrm_out.total + l_seg
+    return AdaMMJointLossOutput(total=total, mse=l_mse, bbdm_total=bbdm_out.total, lgrm_total=lgrm_out.total, seg_total=l_seg)

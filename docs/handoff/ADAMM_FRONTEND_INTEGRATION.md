@@ -117,6 +117,23 @@ budget, current phase). Do not hardcode "training complete" anywhere in
 the frontend -- poll `GET /api/v1/system/capabilities` or
 `GET /api/v1/system/model-registry` for the live status instead.
 
+## Output-semantics correction (2026-12-05, independent audit, item 8)
+
+`binary_masks`' NET/ED/ET channels (from `/predict`-style AdaMM responses)
+used to be independently thresholded per channel, which could mark the
+same voxel active in more than one of NET/ED/ET despite those being
+largely disjoint anatomical regions in this convention (see
+`oncoscope/models/adamm/lgrm.py`'s own HONEST NOTE — NOT the nested
+WT/TC/ET convention used elsewhere in this project, where overlap between
+channels IS expected). This is now fixed server-side
+(`_decode_mutually_exclusive_masks` in `adamm_predict.py`): each voxel is
+assigned to at most one of NET/ED/ET. **No API shape or field change** —
+`probabilities`/`binary_masks` have the same shape as before — but any
+frontend code that previously summed per-channel voxel counts and expected
+them to NOT necessarily add up to the total lesion voxel count should be
+aware overlaps are no longer possible; a voxel is in exactly zero or one
+channel now, never two or three.
+
 ## Real visualization assets
 
 Genuine MRI visualization assets from the real Pretreat-MetsToBrain-Masks

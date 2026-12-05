@@ -40,7 +40,7 @@ def test_teacher_and_student_forward_shapes_match():
     assert teacher_out["bottleneck"].shape == student_out["bottleneck"].shape
 
 
-def test_joint_loss_is_finite_and_its_three_terms_sum_to_the_total():
+def test_joint_loss_is_finite_and_its_four_terms_sum_to_the_total():
     config, teacher, student, lesion_head, discriminator = _build()
     x_complete = torch.randn(1, N_MODALITIES, 16, 16, 16)
     x_missing = x_complete.clone()
@@ -53,7 +53,30 @@ def test_joint_loss_is_finite_and_its_three_terms_sum_to_the_total():
     out = joint_loss(teacher_out, student_out, lesion_head, discriminator, ground_truth, config)
 
     assert torch.isfinite(out.total)
-    assert torch.allclose(out.total, out.mse + out.bbdm_total + out.lgrm_total, atol=1e-5)
+    assert torch.allclose(out.total, out.mse + out.bbdm_total + out.lgrm_total + out.seg_total, atol=1e-5)
+
+
+def test_joint_loss_seg_term_puts_ground_truth_gradient_directly_on_student_logits():
+    """Real bug fixed (2026-12-05 independent audit, item 4): previously the only
+    ground-truth-supervised tensor was the LesionPresenceHead's own intermediate `q`
+    volume (see lgrm.py's lgrm_loss), not student_out["logits"] -- the tensor
+    oncoscope/inference/adamm_predict.py actually serves at inference time. Confirms
+    seg_total alone creates a gradient on student logits even if mse/bbdm/lgrm didn't."""
+    config, teacher, student, lesion_head, discriminator = _build()
+    x_complete = torch.randn(1, N_MODALITIES, 16, 16, 16)
+    x_missing = x_complete.clone()
+    x_missing[:, 0] = 0.0
+    combination_id = modality_mask_to_combination_id([False, True, True, True])
+    ground_truth = (torch.rand(1, config.out_channels, 16, 16, 16) > 0.5).float()
+
+    teacher_out = teacher(x_complete)
+    student_out = student(x_missing, combination_id)
+    student_out["logits"].retain_grad()
+    out = joint_loss(teacher_out, student_out, lesion_head, discriminator, ground_truth, config)
+    out.seg_total.backward()
+    assert student_out["logits"].grad is not None
+    assert torch.isfinite(student_out["logits"].grad).all()
+    assert (student_out["logits"].grad != 0).any()
 
 
 def test_joint_loss_gradient_reaches_every_trainable_component_except_the_frozen_teacher():

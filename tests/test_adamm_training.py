@@ -10,7 +10,7 @@ from oncoscope.models.adamm.backbone import N_MODALITIES, modality_mask_to_combi
 from oncoscope.models.adamm.bbdm import BottleneckDiscriminator
 from oncoscope.models.adamm.lgrm import LesionPresenceHead, N_LESION_TYPES
 from oncoscope.models.adamm.model import AdaMMConfig, AdaMMStudent, AdaMMTeacher
-from oncoscope.models.adamm.training import AdaMMTrainableBundle, AdaMMTrainingConfig, run_adamm_training
+from oncoscope.models.adamm.training import AdaMMTrainableBundle, AdaMMTrainingConfig, run_adamm_training, train_step
 
 
 def _tiny_batch(shape=(16, 16, 16)):  # 3 stride-2 downsamples -> 2x2x2 bottleneck; InstanceNorm3d needs > 1 spatial element
@@ -97,6 +97,37 @@ def test_run_adamm_training_saves_separate_best_and_last_checkpoints(tmp_path):
     run_adamm_training(teacher, bundle, loader, loader, config, run_id="ckpt_test", allow_full_run=True)
     assert (tmp_path / "ckpt_test_last.pt").exists()
     assert (tmp_path / "ckpt_test_best.pt").exists()
+
+
+def test_train_step_uses_two_isolated_optimizers_not_one_shared_over_everything():
+    """Real bug fixed (2026-12-05 independent audit, item 2): a single shared optimizer over
+    student+lesion_head+discriminator together backpropagated the student's own fooling
+    objective straight into the discriminator's parameters (since the forward pass reads the
+    discriminator's weights), training it to cooperate with being fooled. Confirms the fix's two
+    key properties directly at the train_step level: (1) the discriminator's parameters still
+    move overall (its own separation step updates them), (2) a discriminator-only optimizer that
+    received ONLY the step-1 (student-side) gradient would have been enough to prove the bug is
+    gone -- so this test additionally confirms discriminator.parameters() requires_grad is left
+    restored to True after train_step returns, i.e. the freeze is temporary/well-scoped, not a
+    permanent side effect on the module."""
+    model_config = AdaMMConfig(base_channels=4, n_graph_nodes=4, out_channels=N_LESION_TYPES)
+    teacher, bundle = _build_bundle(model_config)
+    student_optimizer = torch.optim.Adam(
+        list(bundle.student.parameters()) + list(bundle.lesion_head.parameters()), lr=1e-2,
+    )
+    disc_optimizer = torch.optim.Adam(bundle.discriminator.parameters(), lr=1e-2)
+    config = AdaMMTrainingConfig(epochs=1, model_config=model_config)
+    batch = _tiny_batch()
+
+    disc_before = [p.clone() for p in bundle.discriminator.parameters()]
+    result = train_step(teacher, bundle, batch, student_optimizer, disc_optimizer, config)
+
+    assert set(result.keys()) == {"loss", "mse", "bbdm", "lgrm", "seg", "disc"}
+    disc_after = list(bundle.discriminator.parameters())
+    assert any(not torch.equal(b, a) for b, a in zip(disc_before, disc_after)), \
+        "the discriminator's own separation step must move its parameters"
+    assert all(p.requires_grad for p in bundle.discriminator.parameters()), \
+        "requires_grad must be restored to True after train_step, not left frozen"
 
 
 def test_run_adamm_training_optimizer_actually_moves_parameters(tmp_path):

@@ -15,8 +15,21 @@ def dice_per_channel(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
     return metric(pred, target)
 
 
-def hausdorff95_per_channel(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+def hausdorff95_per_channel(pred: torch.Tensor, target: torch.Tensor, spacing: tuple[float, float, float] | None = None) -> torch.Tensor:
+    """Real bug found and fixed (2026-12-05, independent audit, confirmed):
+    this never passed `spacing` to MONAI's HausdorffDistanceMetric, so the
+    result was always a VOXEL-GRID distance (treats each axis as spacing
+    1.0), not physical millimeters -- yet every caller labeled the output
+    field "_hd95_mm". For 1mm-isotropic data the two happen to coincide
+    numerically, but nothing enforced that, and this dataset's real
+    per-patient spacing was never actually checked at this call site.
+    `spacing=None` preserves the old (voxel-grid) behavior for existing
+    callers that haven't been audited/fixed yet (scripts/run_m2b_robustness_experiments.py,
+    out of this directive's AdaMM-only scope); callers that pass real
+    per-axis mm spacing get a genuinely correct physical-distance result."""
     metric = HausdorffDistanceMetric(include_background=True, percentile=95, reduction="none")
+    if spacing is not None:
+        return metric(pred, target, spacing=[spacing] * pred.shape[0])
     return metric(pred, target)
 
 
@@ -81,7 +94,8 @@ def per_region_lesion_metrics(
 
 
 def per_region_voxel_metrics(
-    binary_masks: np.ndarray, gt_multichannel: np.ndarray, voxel_volume_mm3: float, regions: tuple[str, ...] = ("TC", "WT", "ET")
+    binary_masks: np.ndarray, gt_multichannel: np.ndarray, voxel_volume_mm3: float, regions: tuple[str, ...] = ("TC", "WT", "ET"),
+    spacing: tuple[float, float, float] | None = None,
 ) -> dict:
     """Generalizes the per-region (Dice, HD95, IoU, precision, recall, FP/FN
     volume) computation first written inline in
@@ -89,11 +103,20 @@ def per_region_voxel_metrics(
     (Task 8) computes every metric the same way the already-verified M2-B
     robustness numbers were computed, rather than a second, possibly
     diverging implementation. binary_masks/gt_multichannel: (len(regions), ...)
-    boolean-like arrays, channel order matching `regions`."""
+    boolean-like arrays, channel order matching `regions`.
+
+    `spacing`: optional real per-axis (x, y, z) mm spacing. When given,
+    HD95 is a genuine physical distance and reported as "{region}_hd95_mm".
+    When omitted (default, preserving the pre-existing behavior of every
+    caller that hasn't been updated to pass real spacing yet), HD95 is a
+    voxel-grid distance and reported as "{region}_hd95_vox" -- the field is
+    never silently mislabeled "_mm" for a distance that isn't actually in
+    millimeters (real bug found and fixed, 2026-12-05 independent audit)."""
     pred_t = torch.from_numpy(binary_masks).unsqueeze(0).float()
     gt_t = torch.from_numpy(gt_multichannel).unsqueeze(0).float()
     dice = dice_per_channel(pred_t, gt_t)[0]
-    hd95 = hausdorff95_per_channel(pred_t, gt_t)[0]
+    hd95 = hausdorff95_per_channel(pred_t, gt_t, spacing=spacing)[0]
+    hd95_key_suffix = "hd95_mm" if spacing is not None else "hd95_vox"
     out: dict = {}
     for i, region in enumerate(regions):
         p = binary_masks[i].astype(bool)
@@ -103,7 +126,7 @@ def per_region_voxel_metrics(
         fn_vox = int((~p & g).sum())
         union = int((p | g).sum())
         out[f"{region}_dice"] = float(dice[i])
-        out[f"{region}_hd95_mm"] = float(hd95[i])
+        out[f"{region}_{hd95_key_suffix}"] = float(hd95[i])
         out[f"{region}_iou"] = tp / union if union > 0 else float("nan")
         out[f"{region}_precision"] = tp / (tp + fp_vox) if (tp + fp_vox) > 0 else float("nan")
         out[f"{region}_recall"] = tp / (tp + fn_vox) if (tp + fn_vox) > 0 else float("nan")

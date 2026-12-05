@@ -9,7 +9,9 @@ from oncoscope.models.adamm.bbdm import (
     BottleneckDiscriminator,
     adversarial_loss,
     bbdm_loss,
+    discriminator_separation_loss,
     global_style_matching_loss,
+    student_fool_discriminator_loss,
 )
 
 
@@ -108,3 +110,66 @@ def test_bbdm_loss_combines_gsme_and_adversarial_correctly():
     expected_total = 2.0 * out.adversarial + out.gsme
     assert torch.allclose(out.total, expected_total, atol=1e-5)
     assert torch.isfinite(out.total)
+
+
+def test_bbdm_loss_adversarial_component_is_the_student_fooling_term_not_the_old_joint_one():
+    """Real bug fixed (2026-12-05 independent audit): bbdm_loss used to call the single joint
+    adversarial_loss here, whose gradient was backwards for the student. Confirms it now matches
+    student_fool_discriminator_loss exactly, not the old function."""
+    disc = BottleneckDiscriminator(channels=8)
+    shape = (1, 8, 4, 4, 4)
+    student_enc, student_dec, student_garm = (torch.randn(*shape) for _ in range(3))
+    teacher_enc, teacher_dec, teacher_bn, teacher_garm = (torch.randn(*shape) for _ in range(4))
+    out = bbdm_loss(disc, student_enc, student_dec, student_garm, teacher_enc, teacher_dec, teacher_bn, teacher_garm)
+    assert torch.allclose(out.adversarial, student_fool_discriminator_loss(disc, student_garm), atol=1e-6)
+
+
+def test_student_fool_discriminator_loss_gradient_descent_increases_d_student():
+    """Verifies the gradient DIRECTION is correct for the student's own objective: taking
+    gradient-descent steps on f_student using ONLY this loss should increase D(student) over
+    iterations (the student learning to look more "real"/teacher-like to the discriminator),
+    not decrease it the way the old joint adversarial_loss's student-side gradient did."""
+    torch.manual_seed(0)
+    disc = BottleneckDiscriminator(channels=8)
+    for p in disc.parameters():
+        p.requires_grad_(False)
+    f_student = torch.randn(1, 8, 4, 4, 4, requires_grad=True)
+
+    def d_value():
+        with torch.no_grad():
+            return torch.sigmoid(disc(f_student)).mean().item()
+
+    d_before = d_value()
+    for _ in range(20):
+        loss = student_fool_discriminator_loss(disc, f_student)
+        loss.backward()
+        with torch.no_grad():
+            f_student -= 0.5 * f_student.grad
+        f_student.grad = None
+    d_after = d_value()
+    assert d_after > d_before
+
+
+def test_discriminator_separation_loss_gradient_descent_separates_teacher_from_student():
+    """Verifies the discriminator's own objective, trained in isolation (parameter isolation --
+    only the discriminator's parameters are updated here, matching the independent audit's
+    explicit ask to verify this), correctly learns to push D(teacher) up and D(student) down."""
+    torch.manual_seed(0)
+    disc = BottleneckDiscriminator(channels=8)
+    optimizer = torch.optim.Adam(disc.parameters(), lr=0.05)
+    f_teacher = torch.randn(1, 8, 4, 4, 4)
+    f_student = torch.randn(1, 8, 4, 4, 4)
+
+    def d_values():
+        with torch.no_grad():
+            return torch.sigmoid(disc(f_teacher)).mean().item(), torch.sigmoid(disc(f_student)).mean().item()
+
+    d_teacher_before, d_student_before = d_values()
+    for _ in range(30):
+        optimizer.zero_grad()
+        loss = discriminator_separation_loss(disc, f_teacher, f_student)
+        loss.backward()
+        optimizer.step()
+    d_teacher_after, d_student_after = d_values()
+    assert d_teacher_after > d_teacher_before
+    assert d_student_after < d_student_before

@@ -247,3 +247,74 @@ Checkpoint investigation (author-provided AdaMM weights): checked directly (not 
 - `4e54dd5` — LGRM re-implementation + tests.
 - `51eaf8c` — joint model wiring + `joint_loss` + integration tests (includes the LGRM-resize-shape-mismatch fix).
 - (this checkpoint) — traceability matrix, this progress update.
+
+## Checkpoint (2026-12-05) — independent audit correction gate
+
+A live student training run (PID 5980, worker; PID 16632 launcher) was
+**stopped deliberately** at epoch ~12/23, per an explicit deadline-optimized
+recovery decision: a second, independent audit of commit `8e0fa66`
+confirmed the training approach had real, structural defects (below) that
+additional epochs would not fix, so continuing the run to completion would
+only waste the remaining time budget on checkpoints with the same bugs.
+Before stopping it, every checkpoint/log/history file from that run was
+preserved to `artifacts/adamm_cpu/legacy_defective_student_run/` (copies,
+not moves — the originals at `data/manifests/checkpoints/adamm/` are also
+untouched). The teacher checkpoint (`teacher_main_best.pt`, genuinely
+trained, 11 epochs, monotonic loss decrease) was not touched and is reused
+as-is for the corrected continuation.
+
+**Confirmed and fixed this cycle** (full detail, root cause, changed files,
+and regression tests in `docs/handoff/ADAMM_TRAINING_AUDIT.md`'s new
+Addendum section):
+
+1. Missing-modality sampling hardcoded to 1/15 combinations → balanced
+   round-robin sampler (`combination_sampling.py`), 21 new tests.
+2. Single shared optimizer over student+discriminator corrupted the
+   discriminator's own objective → two separately-optimized steps in
+   `training.py::train_step` (parameter isolation via
+   `requires_grad_(False)` during the student's step), new tests in
+   `test_adamm_bbdm.py` and `test_adamm_training.py`.
+3. Checkpoint selection by joint val_loss (dominated by the adversarial
+   term, not segmentation quality) → `run_adamm_final_delivery.py` already
+   selected by real Dice on the 'complete' condition (step 4/5); unchanged
+   this cycle, confirmed still correct.
+4. LGRM/logits training-inference mismatch (the deployed `logits` tensor
+   had no direct ground-truth gradient) → added BCE+soft-Dice segmentation
+   term in `joint_loss`, new test in `test_adamm_model.py`.
+5. `--max-combinations 1` silently selected T1-only, not complete →
+   explicit `--conditions` selector + assertion in
+   `run_adamm_final_delivery.py`.
+6. Final delivery script claimed a "full evaluation" that nothing invoked
+   → added `step_evaluate_selected_checkpoint_full`.
+7. Presence-gating "center crop" was actually the volume's first corner →
+   `_global_context_view` (whole-volume trilinear downsample), new tests
+   in `test_adamm_predict.py`.
+8. Independent sigmoid thresholding could overlap NET/ED/ET → argmax-style
+   `_decode_mutually_exclusive_masks`, new tests.
+9. HD95 computed without real spacing, silently mislabeled `_mm` → optional
+   `spacing` parameter threaded through to real per-patient spacing, key
+   name now reflects `_mm` vs `_vox`; new `test_evaluation_metrics.py`
+   with an anisotropic-spacing regression test.
+10. Evaluation was not resumable by checkpoint hash → `run_adamm_evaluation.py`
+    now loads/skips already-completed `(patient, condition)` rows keyed by
+    `checkpoint_sha256`.
+11. Mid-epoch resume semantics (always jumps to the next full epoch,
+    discarding partial-epoch optimizer-update progress) — **documented as
+    a known limitation, not fixed this cycle** (deadline trade-off; low risk
+    in practice since this project's own runs so far have never been
+    interrupted mid-epoch).
+12. Final results ZIP packaged only a handful of docs, never the actual
+    checkpoint weights, training histories, or hash provenance → `step12_compile_final_zip`
+    now packages exported teacher/student/lesion_head weights, training-history
+    CSVs, the adapter-usage ledger, the full evaluation CSV/summary, and a
+    `provenance.json` manifest (sha256 of every packaged checkpoint); fails
+    explicitly if a required checkpoint is missing. New
+    `test_adamm_final_delivery.py`.
+
+**Not yet done this cycle**: launching the corrected student-training run
+itself (the fixes above are implemented and tested, but the stopped run's
+epochs were produced by the OLD, buggy code — a fresh, explicitly-labeled
+corrected run is still required before any trained-model claim can be made
+about student performance). `student_main_best.pt`/`student_main_last.pt`
+at `data/manifests/checkpoints/adamm/` are still the OLD (pre-fix, defective)
+run's weights; do not treat them as evidence of the corrected approach.

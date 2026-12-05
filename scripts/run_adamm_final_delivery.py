@@ -33,6 +33,7 @@ a substitute for the real run once training completes.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -50,6 +51,17 @@ CHECKPOINT_DIR = ROOT / "data" / "manifests" / "checkpoints" / "adamm"
 DEPLOY_DIR = ROOT / "data" / "checkpoints" / "adamm_deployment"
 TRAINING_SUMMARY_PATH = ARTIFACT_DIR / "training_summary.json"
 FINAL_ZIP_PATH = ROOT / "OncoScope3D_AdaMM_Final_Delivery.zip"
+
+
+def _sha256(path: Path) -> str:
+    """Same formula as scripts/run_adamm_evaluation.py's checkpoint_sha256 --
+    duplicated rather than cross-imported since scripts/ isn't a package
+    (every script in it runs standalone, as this one does)."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 class DeliveryStepFailed(RuntimeError):
@@ -140,7 +152,11 @@ def step4_5_evaluate_and_select(checkpoints: dict, model_config_kwargs: dict, ma
         cmd = [
             PYTHON, str(ROOT / "scripts" / "run_adamm_evaluation.py"),
             "--student-training-checkpoint", str(checkpoints[candidate]),
-            "--max-combinations", "1",  # combination #15 = all 4 present = "complete" by this script's own bit ordering
+            # Real bug found and fixed (2026-12-05, independent audit, confirmed): this used to pass
+            # "--max-combinations 1", which selects combination id 1 (bitmask order) = T1-only, NOT
+            # the complete-modality condition it claimed to be selecting. --conditions names the
+            # condition explicitly and run_adamm_evaluation.py raises if it doesn't match any real one.
+            "--conditions", "complete",
             "--max-val-patients", str(max_val_patients),
             "--base-channels", str(model_config_kwargs.get("base_channels", 16)),
         ]
@@ -149,7 +165,10 @@ def step4_5_evaluate_and_select(checkpoints: dict, model_config_kwargs: dict, ma
         if result.returncode != 0:
             _fail("evaluate candidate checkpoints", f"{candidate} evaluation subprocess failed:\n{result.stdout[-2000:]}\n{result.stderr[-2000:]}")
         summary = json.loads((ARTIFACT_DIR / "evaluation_summary.json").read_text())
-        complete = next(iter(summary["student_by_condition"].values()))
+        condition_keys = list(summary["student_by_condition"].keys())
+        if condition_keys != ["complete"]:
+            _fail("evaluate candidate checkpoints", f"expected exactly the 'complete' condition, got {condition_keys}")
+        complete = summary["student_by_condition"]["complete"]
         mean_dice = sum(complete.get(f"{r}_dice_mean", 0.0) for r in ("NET", "ED", "ET")) / 3
         scores[candidate] = {"mean_dice": mean_dice, "summary_path": str(ARTIFACT_DIR / "evaluation_summary.json")}
         shutil.move(str(ARTIFACT_DIR / "evaluation_summary.json"), str(out_dir.with_suffix(".json")))
@@ -159,6 +178,39 @@ def step4_5_evaluate_and_select(checkpoints: dict, model_config_kwargs: dict, ma
     selected = "student_best" if scores["student_best"]["mean_dice"] >= scores["student_last"]["mean_dice"] else "student_last"
     _log(f"  SELECTED: {selected} (mean Dice {scores[selected]['mean_dice']:.4f})")
     return {"scores": scores, "selected": selected, "selected_path": checkpoints[selected]}
+
+
+def step_evaluate_selected_checkpoint_full(selection: dict, model_config_kwargs: dict, max_val_patients_for_full_eval: int) -> Path:
+    """Real gap found and fixed (2026-12-05, independent audit, confirmed):
+    this script's own module docstring claims a "full evaluation of the
+    selected checkpoint", but no step actually invoked it -- step 4/5 only
+    ever evaluates the 'complete' condition on a small cohort, for
+    checkpoint SELECTION, and step 11 ("generate final figures") just
+    looked for an evaluation_summary.json that nothing upstream had
+    produced for the selected, exported checkpoint.
+
+    This runs the real evaluation across all 15 modality combinations,
+    bounded to `max_val_patients_for_full_eval` validation patients -- a
+    disclosed, deadline-appropriate trade-off (24 patients x 15
+    combinations x real sliding-window CPU inference is not guaranteed
+    to finish in time); increase the bound separately if time remains."""
+    _log(f"STEP 11a: full evaluation of the selected checkpoint ({selection['selected']}) across all 15 combinations, "
+         f"bounded to {max_val_patients_for_full_eval} validation patients")
+    cmd = [
+        PYTHON, str(ROOT / "scripts" / "run_adamm_evaluation.py"),
+        "--student-training-checkpoint", str(selection["selected_path"]),
+        "--max-val-patients", str(max_val_patients_for_full_eval),
+        "--base-channels", str(model_config_kwargs.get("base_channels", 16)),
+    ]
+    _log(f"  running: {' '.join(cmd)}")
+    result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    if result.returncode != 0:
+        _fail("full evaluation of selected checkpoint", f"subprocess failed:\n{result.stdout[-2000:]}\n{result.stderr[-2000:]}")
+    summary_path = ARTIFACT_DIR / "evaluation_summary.json"
+    if not summary_path.exists():
+        _fail("full evaluation of selected checkpoint", f"{summary_path} was not produced")
+    _log(f"  full evaluation written to {summary_path}")
+    return summary_path
 
 
 # ------------------------------------------------------------- step 6/7 -----
@@ -179,12 +231,19 @@ def step6_7_export_and_register(teacher_checkpoint: Path, selected_student_check
 
 # ---------------------------------------------------------------- step 9 ----
 def step9_launch_backend(port: int = 8731) -> subprocess.Popen:
-    _log(f"STEP 9: launch backend on port {port}")
-    import os
-
+    """Real bug found and fixed (2026-12-05, independent audit, confirmed,
+    item 12): this used to point ONCOSCOPE_DB_PATH/STORAGE_ROOT at a
+    throwaway temp database under artifacts/, so the research-experiment
+    registration (step 8) and the HTTP demo's study/job (step 10) were
+    written somewhere the real application never looks at -- gone the
+    moment this script's backend process exits, and invisible to Codex's
+    frontend hitting the real backend. This now launches against the
+    REAL application database (oncoscope.storage.db's own defaults,
+    data/app_storage/oncoscope.db) so the registered experiment and demo
+    results are genuinely still there afterward, not just during this
+    script's run."""
+    _log(f"STEP 9: launch backend on port {port} (against the REAL application database, not a throwaway one)")
     env = dict(**__import__("os").environ)
-    env["ONCOSCOPE_DB_PATH"] = str(ARTIFACT_DIR / "final_delivery_app.db")
-    env["ONCOSCOPE_STORAGE_ROOT"] = str(ARTIFACT_DIR / "final_delivery_storage")
     proc = subprocess.Popen(
         [PYTHON, "-m", "uvicorn", "oncoscope.api.main:app", "--port", str(port), "--log-level", "warning"],
         cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -283,7 +342,31 @@ def step11_generate_final_figures(selection: dict) -> list[Path]:
 
 
 # --------------------------------------------------------------- step 12 ----
-def step12_compile_final_zip(figures: list[Path], http_demo: dict | None) -> Path:
+def step12_compile_final_zip(
+    figures: list[Path], http_demo: dict | None,
+    checkpoints: dict, export_paths: dict, selection: dict,
+) -> Path:
+    """Real gap found and fixed (2026-12-05, independent audit, item 12,
+    confirmed): this used to zip only a handful of handoff docs plus
+    whatever `figures` happened to contain (a selection-eval JSON, one
+    chart, the audit doc) -- never the actual selected checkpoint WEIGHTS,
+    the full per-patient evaluation CSV, the training-history CSVs, the
+    adapter usage counts, or any checkpoint-hash provenance. A reviewer
+    unzipping the "final delivery" artifact would find evidence ABOUT the
+    run but not the trained model or the raw evaluation data it claims to
+    deliver.
+
+    Now additionally includes, with every entry's presence verified before
+    `_fail`ing (never silently missing a file it claims to have packaged):
+    - the exported deployment checkpoint weights (teacher/student/lesion_head,
+      from step6_7_export_and_register's return value)
+    - the full 15-combination per-patient evaluation CSV and summary .md
+    - both training-history CSVs (teacher + student) and the balanced
+      adapter-usage-count JSON (combination_sampling's own usage ledger)
+    - a provenance.json manifest: sha256 of every checkpoint file packaged,
+      which candidate was selected and why, and when the ZIP was built --
+      so a reviewer can verify the weights inside the ZIP are really the
+      ones the evaluation numbers describe, not a different, later run."""
     _log("STEP 12: compile final results ZIP")
     docs = [
         ROOT / "docs" / "handoff" / "ADAMM_EXECUTION_PROGRESS.md",
@@ -292,10 +375,38 @@ def step12_compile_final_zip(figures: list[Path], http_demo: dict | None) -> Pat
         ROOT / "docs" / "research" / "adamm_traceability.md",
         TRAINING_SUMMARY_PATH,
     ]
+    evidence = [
+        ARTIFACT_DIR / "student_val_results.csv",
+        ARTIFACT_DIR / "evaluation_summary.md",
+        ARTIFACT_DIR / "teacher_training_history.csv",
+        ARTIFACT_DIR / "student_training_history.csv",
+        ARTIFACT_DIR / "adapter_usage_counts.json",
+    ]
+    checkpoint_entries = {
+        "checkpoints/teacher_best.pt": checkpoints["teacher_best"],
+        f"checkpoints/{selection['selected']}.pt": selection["selected_path"],
+        "deployment/teacher.pt": export_paths["teacher"],
+        "deployment/student.pt": export_paths["student"],
+        "deployment/lesion_head.pt": export_paths["lesion_head"],
+    }
+    missing_checkpoints = [arcname for arcname, p in checkpoint_entries.items() if not Path(p).exists()]
+    if missing_checkpoints:
+        _fail("compile final results ZIP", f"required checkpoint(s) missing, refusing to package an incomplete delivery: {missing_checkpoints}")
+
+    provenance = {
+        "selected_checkpoint": selection["selected"],
+        "selection_scores": selection["scores"],
+        "checkpoint_sha256": {arcname: _sha256(Path(p)) for arcname, p in checkpoint_entries.items()},
+        "built_at_unix_time": time.time(),
+    }
+
     with zipfile.ZipFile(FINAL_ZIP_PATH, "w", zipfile.ZIP_DEFLATED) as zf:
-        for p in [*docs, *figures]:
+        for p in [*docs, *figures, *evidence]:
             if p.exists():
                 zf.write(p, arcname=p.name)
+        for arcname, p in checkpoint_entries.items():
+            zf.write(Path(p), arcname=arcname)
+        zf.writestr("provenance.json", json.dumps(provenance, indent=2, default=str))
         if http_demo is not None:
             zf.writestr("http_integration_demo_result.json", json.dumps(http_demo, indent=2, default=str))
     _log(f"  wrote {FINAL_ZIP_PATH} ({FINAL_ZIP_PATH.stat().st_size / 1e6:.1f} MB)")
@@ -308,6 +419,7 @@ def main() -> None:
                          help="run only steps 1-3 (no training-completion requirement, no backend launch) to verify the pipeline itself")
     parser.add_argument("--val-patient-id", default=None, help="which val-split patient to use for the HTTP demo (default: first in the split)")
     parser.add_argument("--max-val-patients-for-selection", type=int, default=6, help="how many val patients to use when choosing best-vs-last (not the final full evaluation)")
+    parser.add_argument("--max-val-patients-for-full-eval", type=int, default=8, help="how many val patients the real full (15-combination) evaluation of the SELECTED checkpoint covers -- bounded for the deadline, not the whole 24-patient cohort by default")
     parser.add_argument("--base-channels", type=int, default=16)
     args = parser.parse_args()
 
@@ -321,7 +433,8 @@ def main() -> None:
 
         model_config_kwargs = {"base_channels": args.base_channels}
         selection = step4_5_evaluate_and_select(checkpoints, model_config_kwargs, args.max_val_patients_for_selection)
-        step6_7_export_and_register(checkpoints["teacher_best"], selection["selected_path"], model_config_kwargs)
+        export_paths = step6_7_export_and_register(checkpoints["teacher_best"], selection["selected_path"], model_config_kwargs)
+        full_eval_summary_path = step_evaluate_selected_checkpoint_full(selection, model_config_kwargs, args.max_val_patients_for_full_eval)
 
         proc = step9_launch_backend()
         try:
@@ -331,8 +444,8 @@ def main() -> None:
         finally:
             proc.terminate()
 
-        figures = step11_generate_final_figures(selection)
-        step12_compile_final_zip(figures, http_demo)
+        figures = step11_generate_final_figures(selection) + [full_eval_summary_path]
+        step12_compile_final_zip(figures, http_demo, checkpoints, export_paths, selection)
         _log("ALL STEPS COMPLETE.")
     except DeliveryStepFailed as exc:
         _log(str(exc))

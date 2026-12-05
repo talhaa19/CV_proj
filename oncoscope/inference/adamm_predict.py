@@ -20,6 +20,7 @@ from typing import Optional
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 from monai.inferers import SlidingWindowInferer
 from monai.transforms import NormalizeIntensity
 
@@ -91,6 +92,59 @@ def detect_missing_modalities(channels: dict[str, np.ndarray]) -> list[str]:
     return [m for m in REQUIRED_MODALITIES if m not in channels or channels[m] is None]
 
 
+def _global_context_view(tensor: torch.Tensor, roi_size: tuple[int, int, int]) -> torch.Tensor:
+    """A single reduced-resolution view of the ENTIRE volume at roi_size,
+    for the LGRM presence head's "is there a lesion anywhere" decision.
+
+    Real bug found and fixed (2026-12-05, independent audit, confirmed):
+    the prior code called this a "center crop" but
+    `tensor[:, :, :roi[0], :roi[1], :roi[2]]` actually takes the volume's
+    first CORNER (index 0 in every spatial axis). A tumor essentially
+    anywhere else in the volume would make that patch tumor-free, driving
+    the presence decision toward "absent" and silently zeroing out a REAL
+    detection project-wide regardless of where the tumor actually was.
+
+    Fix: trilinear-downsample the whole volume to roi_size instead of
+    cropping any sub-region, so every voxel contributes to the decision --
+    the spatially appropriate choice for a single global judgment (a crop
+    is local by construction and would still miss most of the volume no
+    matter where it's centered). Returns the tensor unchanged if every
+    spatial dimension is already <= roi_size."""
+    if any(tensor.shape[2 + i] > roi_size[i] for i in range(3)):
+        return F.interpolate(tensor, size=roi_size, mode="trilinear", align_corners=False)
+    return tensor
+
+
+def _decode_mutually_exclusive_masks(probs: np.ndarray, threshold: float = 0.5) -> np.ndarray:
+    """probs: (C, H, W, D) independent per-channel sigmoid probabilities.
+
+    Real bug found and fixed (2026-12-05, independent audit, item 8,
+    confirmed): this module's NET/ED/ET convention (see lgrm.py's own
+    HONEST NOTE) is the paper's raw, largely DISJOINT anatomical regions --
+    NOT this project's established nested WT/TC/ET convention elsewhere,
+    where overlap between channels is expected and correct. Thresholding
+    each of the 3 independent sigmoid channels at 0.5 separately (the prior
+    behavior) can and does produce voxels assigned to more than one of
+    NET/ED/ET simultaneously, which is not a physically meaningful result
+    for disjoint regions.
+
+    Fix: decode as mutually exclusive by construction -- each voxel is
+    assigned to at most one channel, the single highest-probability one,
+    and only if that probability clears `threshold`; otherwise the voxel is
+    background (all channels 0). This is the standard argmax-style decoding
+    for independent-sigmoid heads over mutually-exclusive classes, applied
+    only at this post-processing/inference step -- it does not touch how
+    the model is trained (BCE per channel remains the correct training
+    loss regardless of how predictions are decoded afterward)."""
+    best_channel = np.argmax(probs, axis=0)  # (H, W, D), the single most-likely class per voxel
+    best_prob = np.max(probs, axis=0)
+    active = best_prob >= threshold
+    binary = np.zeros_like(probs, dtype=np.uint8)
+    for channel in range(probs.shape[0]):
+        binary[channel] = ((best_channel == channel) & active).astype(np.uint8)
+    return binary
+
+
 def run_adamm_inference(
     checkpoint_path: Path,
     modality_paths: dict[str, Path],
@@ -151,16 +205,17 @@ def run_adamm_inference(
     if lesion_head is not None:
         # LGRM's presence head operates on an intermediate decoder feature (u2), not the final
         # full-resolution logits -- re-run just the student's forward once more (not through the
-        # sliding-window wrapper, a single global-context forward is enough for a presence decision)
+        # sliding-window wrapper; a single global-context forward is enough for a presence decision).
+        # See _global_context_view's docstring for the real corner-crop bug this replaced.
         with torch.no_grad():
-            center_crop = tensor[:, :, : roi_size[0], : roi_size[1], : roi_size[2]] if all(tensor.shape[2 + i] >= roi_size[i] for i in range(3)) else tensor
-            out = student(center_crop, combination_id)
+            global_context = _global_context_view(tensor, roi_size)
+            out = student(global_context, combination_id)
             _, p_hat = lesion_head(out["u2"])
             presence_probs = p_hat[0].cpu().numpy()
         gate = (presence_probs > presence_threshold).astype(np.float32)
         probs = probs * gate[:, None, None, None]
 
-    binary = (probs >= 0.5).astype(np.uint8)
+    binary = _decode_mutually_exclusive_masks(probs)
     latency = time.perf_counter() - t0
 
     return AdaMMInferenceResult(

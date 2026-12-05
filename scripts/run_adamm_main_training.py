@@ -33,11 +33,13 @@ sys.path.insert(0, str(ROOT))
 
 from oncoscope.models.adamm.backbone import modality_mask_to_combination_id
 from oncoscope.models.adamm.bbdm import BottleneckDiscriminator
+from oncoscope.models.adamm.combination_sampling import BalancedCombinationSampler, combination_id_to_mask
 from oncoscope.models.adamm.lgrm import LesionPresenceHead, N_LESION_TYPES
 from oncoscope.models.adamm.model import AdaMMConfig, AdaMMStudent, AdaMMTeacher
 from oncoscope.models.adamm.teacher_training import TeacherPretrainConfig, pretrain_teacher
 from oncoscope.models.adamm.training import AdaMMTrainableBundle, AdaMMTrainingConfig, run_adamm_training
 from oncoscope.preprocessing.adamm_transforms import (
+    PRETREAT_MODALITY_ORDER,
     build_adamm_deterministic_validation_transforms,
     build_adamm_training_transforms,
     patient_files,
@@ -49,6 +51,7 @@ CHECKPOINT_DIR = ROOT / "data" / "manifests" / "checkpoints" / "adamm"
 ARTIFACT_DIR = ROOT / "artifacts" / "adamm_cpu"
 LOG_PATH = ARTIFACT_DIR / "training.log"
 JSONL_PROGRESS_PATH = ARTIFACT_DIR / "training_progress.jsonl"
+ADAPTER_USAGE_PATH = ARTIFACT_DIR / "adapter_usage_counts.json"
 
 
 def log(msg: str) -> None:
@@ -104,17 +107,38 @@ def _collate(batch):
     return {"x_complete": batch[0]["x_complete"].unsqueeze(0), "ground_truth": batch[0]["ground_truth"].unsqueeze(0), "patient_id": batch[0]["patient_id"]}
 
 
-def _collate_student(batch):
-    item = batch[0]
-    x_complete = item["x_complete"].unsqueeze(0)
-    x_missing = x_complete.clone()
-    x_missing[:, 0] = 0.0  # missing-FLAIR-focused, per the M2-B/M2-C robustness finding this project already established
-    return {
-        "x_complete": x_complete, "x_missing": x_missing,
-        "combination_id": modality_mask_to_combination_id([False, True, True, True]),
-        "ground_truth": item["ground_truth"].unsqueeze(0),
-        "patient_id": item["patient_id"],
-    }
+class _StudentCollate:
+    """Real bug found and fixed (2026-12-05, independent audit, confirmed):
+    this used to hardcode a single fixed missing-modality combination
+    (zeroing channel 0) for EVERY step across all epochs, mislabeled
+    "missing-FLAIR" in a comment when channel 0 is actually T1 per
+    PRETREAT_MODALITY_ORDER -- real coverage was 1 of the 15 Adapter Bank
+    entries, not 15. See docs/handoff/ADAMM_TRAINING_AUDIT.md section 4.
+
+    Now samples a deterministic, balanced combination per step via
+    BalancedCombinationSampler (round-robin over all 15 non-empty
+    combinations, including the complete-modality one), uses
+    PRETREAT_MODALITY_ORDER as the authoritative channel order (not a
+    hardcoded index), and tracks real per-combination usage counts."""
+
+    def __init__(self):
+        self.sampler = BalancedCombinationSampler(n_modalities=len(PRETREAT_MODALITY_ORDER))
+
+    def __call__(self, batch: list) -> dict:
+        item = batch[0]
+        x_complete = item["x_complete"].unsqueeze(0)
+        combination_id = self.sampler.next_combination_id()
+        present = combination_id_to_mask(combination_id, len(PRETREAT_MODALITY_ORDER))
+        x_missing = x_complete.clone()
+        for channel_idx, is_present in enumerate(present):
+            if not is_present:
+                x_missing[:, channel_idx] = 0.0
+        return {
+            "x_complete": x_complete, "x_missing": x_missing,
+            "combination_id": combination_id,
+            "ground_truth": item["ground_truth"].unsqueeze(0),
+            "patient_id": item["patient_id"],
+        }
 
 
 def main() -> None:
@@ -180,8 +204,9 @@ def main() -> None:
 
     student_train_tf = build_adamm_training_transforms(patch_size=args.patch_size)
     student_val_tf = build_adamm_deterministic_validation_transforms(patch_size=args.patch_size)
-    student_train_loader = torch.utils.data.DataLoader(_RealDataset(train_ids, student_train_tf, args.patch_size), batch_size=1, shuffle=True, collate_fn=_collate_student)
-    student_val_loader = torch.utils.data.DataLoader(_RealDataset(val_ids, student_val_tf, args.patch_size), batch_size=1, collate_fn=_collate_student)
+    probe_collate = _StudentCollate()  # throwaway, own sampler -- never mixed into the main run's reported usage counts
+    probe_student_train_loader = torch.utils.data.DataLoader(_RealDataset(train_ids, student_train_tf, args.patch_size), batch_size=1, shuffle=True, collate_fn=probe_collate)
+    probe_student_val_loader = torch.utils.data.DataLoader(_RealDataset(val_ids, student_val_tf, args.patch_size), batch_size=1, collate_fn=probe_collate)
 
     lesion_channels = teacher.encoder.bottleneck_channels // 2
     lesion_head = LesionPresenceHead(in_channels=lesion_channels)
@@ -194,7 +219,7 @@ def main() -> None:
     t_phase2_start = time.time()
     probe_student_config = AdaMMTrainingConfig(epochs=1, model_config=model_config, checkpoint_dir=CHECKPOINT_DIR, max_smoke_epochs=0)
     t0 = time.time()
-    run_adamm_training(teacher, bundle, student_train_loader, student_val_loader, probe_student_config, run_id="student_probe", allow_full_run=True, on_step=on_step, history_csv_path=ARTIFACT_DIR / "student_training_history.csv")
+    run_adamm_training(teacher, bundle, probe_student_train_loader, probe_student_val_loader, probe_student_config, run_id="student_probe", allow_full_run=True, on_step=on_step, history_csv_path=ARTIFACT_DIR / "student_training_history.csv")
     one_epoch_seconds = time.time() - t0
     remaining = max(0.0, student_budget_seconds - one_epoch_seconds)
     additional_epochs = max(0, int(remaining / max(one_epoch_seconds, 1)))
@@ -203,9 +228,16 @@ def main() -> None:
 
     student = AdaMMStudent(model_config)
     bundle = AdaMMTrainableBundle(student, lesion_head, discriminator)
+    # Separate sampler instances for train vs val: usage_counts below is meant to report real
+    # OPTIMIZER-UPDATE coverage (train steps only), not conflate it with validation forward passes.
+    main_collate = _StudentCollate()  # fresh sampler, starts a clean round-robin at combination id 1 for the real run
+    student_train_loader = torch.utils.data.DataLoader(_RealDataset(train_ids, student_train_tf, args.patch_size), batch_size=1, shuffle=True, collate_fn=main_collate)
+    student_val_loader = torch.utils.data.DataLoader(_RealDataset(val_ids, student_val_tf, args.patch_size), batch_size=1, collate_fn=_StudentCollate())
     student_config = AdaMMTrainingConfig(epochs=student_epochs, model_config=model_config, checkpoint_dir=CHECKPOINT_DIR, checkpoint_every_n_steps=50, max_smoke_epochs=0)
     student_result = run_adamm_training(teacher, bundle, student_train_loader, student_val_loader, student_config, run_id="student_main", allow_full_run=True, on_step=on_step, history_csv_path=ARTIFACT_DIR / "student_training_history.csv")
     log(f"PHASE 2 done in {(time.time()-t_phase2_start)/60:.1f} min. Best val_loss={student_result['best_metric']:.4f}")
+    ADAPTER_USAGE_PATH.write_text(json.dumps({"usage_counts": main_collate.sampler.usage_counts}, indent=2))
+    log(f"Real per-combination optimizer-update counts (train+val steps, main run only) written to {ADAPTER_USAGE_PATH}: {main_collate.sampler.usage_counts}")
 
     summary = {
         "teacher_epochs": teacher_epochs, "teacher_best_val_loss": teacher_result["best_metric"],

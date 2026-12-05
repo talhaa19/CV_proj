@@ -229,3 +229,85 @@ logging.
   `docs/handoff/ADAMM_EXECUTION_PROGRESS.md`) will re-rank by real Dice once
   it runs against the held-out val/test cohorts, which is the scientifically
   correct way to pick a deployment checkpoint — not this document's job.
+
+## Addendum (2026-12-05, independent audit correction gate)
+
+An independent (ChatGPT) audit of this document's own commit
+(`8e0fa661074f9ebe925b6e21c19c9122ff55aa20`) correctly flagged one
+overstatement in §3a above and found four further confirmed bugs beyond
+this document's original scope. All five are now fixed, tested, and
+committed; this addendum records the corrections without rewriting the
+original sections above, so the document's own history stays legible.
+
+**Correction to §3a — "unbounded" was an overstatement.** `log(1-D_teacher)`
+and `log(D_student)` ARE clamped (`eps=1e-6`) before the log in
+`adversarial_loss`, bounding the expression to roughly
+`[2*log(1e-6), 0] ≈ [-27.6, 0]`, not literally unbounded as §3a stated.
+§3a's conclusion — that this term dominates loss volatility and explains
+the observed `bbdm=318.6` spikes and negative totals — still stands; large
+positive spikes in particular are better explained by the GSME
+Gram-matrix term (`global_style_matching_loss`), whose Gram products
+(`G G^T`) scale with the *square* of feature magnitudes and have no
+clamping at all, unlike the adversarial term.
+
+**§3b's fix, now implemented** (previously "scoped as explicit follow-up
+work"): `oncoscope/models/adamm/bbdm.py` now has `student_fool_discriminator_loss`
+(student-side, non-saturating `-log(D(student))`) and
+`discriminator_separation_loss` (discriminator-side BCE), and
+`oncoscope/models/adamm/training.py::train_step` runs them as two real,
+separately-optimized steps per batch — `student_optimizer` over
+student+lesion_head only, `disc_optimizer` over the discriminator only,
+with the discriminator's parameters explicitly frozen
+(`requires_grad_(False)`) during the student's step so no gradient from
+the student's fooling objective reaches it. See `train_step`'s own
+docstring for the full mechanism. Regression tests:
+`tests/test_adamm_bbdm.py` (gradient-direction tests for both new loss
+functions) and `tests/test_adamm_training.py::test_train_step_uses_two_isolated_optimizers_not_one_shared_over_everything`.
+
+**Four further confirmed bugs, found by the same independent audit, fixed
+in this cycle:**
+
+1. **Missing-modality sampling was hardcoded to 1 of 15 combinations.**
+   Fixed via `oncoscope/models/adamm/combination_sampling.py`'s
+   `BalancedCombinationSampler` (deterministic round-robin over all 15
+   combination ids, usage counts persisted to
+   `artifacts/adamm_cpu/adapter_usage_counts.json`), wired into
+   `scripts/run_adamm_main_training.py`'s `_StudentCollate`. Tests:
+   `tests/test_adamm_combination_sampling.py` (21 cases).
+2. **LGRM/logits training-inference mismatch.** The only ground-truth
+   gradient reaching the student's actually-deployed output
+   (`student_out["logits"]`) used to be indirect (via MSE-distillation to
+   the teacher, or via shared parameters with the LGRM presence head's own
+   `q` tensor — a different tensor than `logits`). Fixed by adding a direct
+   BCE+soft-Dice segmentation term on `sigmoid(student_out["logits"])` vs.
+   ground truth into `oncoscope/models/adamm/model.py::joint_loss`
+   (`config.seg_weight`, default 1.0). Test:
+   `tests/test_adamm_model.py::test_joint_loss_seg_term_puts_ground_truth_gradient_directly_on_student_logits`.
+3. **Presence-gating "center crop" was actually the volume's first corner.**
+   `oncoscope/inference/adamm_predict.py` used
+   `tensor[:, :, :roi[0], :roi[1], :roi[2]]`, which takes voxel-index-0 in
+   every spatial axis, not a centered region — a tumor anywhere else in the
+   volume would make this patch tumor-free and silently zero out a real
+   detection. Fixed via `_global_context_view`: trilinear-downsamples the
+   *whole* volume to `roi_size` instead of cropping any sub-region, so
+   every voxel contributes to the single global presence decision. Test:
+   `tests/test_adamm_predict.py::test_global_context_view_is_not_biased_toward_the_first_corner`.
+4. **Independent per-channel sigmoid thresholding could overlap NET/ED/ET**,
+   which this module's convention treats as largely disjoint anatomical
+   regions (see `lgrm.py`'s own HONEST NOTE), unlike the project's nested
+   WT/TC/ET convention elsewhere. Fixed via
+   `_decode_mutually_exclusive_masks`: argmax-style decoding assigns each
+   voxel to at most one channel (the highest-probability one, only if it
+   clears the threshold). Tests:
+   `tests/test_adamm_predict.py::test_decode_mutually_exclusive_masks_*`
+   (no-overlap, background, highest-probability-wins).
+
+**Also fixed in this cycle (delivery-pipeline bugs, not training-script
+bugs, see `docs/handoff/ADAMM_EXECUTION_PROGRESS.md` for full detail):**
+`run_adamm_final_delivery.py`'s `--max-combinations 1` silently selected
+T1-only instead of the complete-modality condition; the script claimed a
+"full evaluation" of the selected checkpoint that nothing actually invoked;
+HD95 was computed without real per-axis spacing, silently mislabeled
+`_mm` when it was a voxel-grid distance; the final results ZIP packaged
+only a handful of docs, never the actual checkpoint weights or
+evaluation CSVs.

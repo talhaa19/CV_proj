@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from oncoscope.evaluation.metrics import aggregate_metric_rows, per_region_lesion_metrics, per_region_voxel_metrics
+from oncoscope.evaluation.tumor_analytics import spacing_from_affine
 from oncoscope.inference.adamm_predict import run_adamm_inference
 from oncoscope.models.adamm.backbone import N_COMBINATIONS, N_MODALITIES
 from oncoscope.models.adamm.deployment import export_student_deployment_state_dicts
@@ -83,31 +84,77 @@ def load_ground_truth(label_path: Path) -> np.ndarray:
     return convert_pretreat_label_to_onehot(arr)
 
 
+_NUMERIC_ROW_KEYS_EXCLUDED = ("patient", "condition", "checkpoint_sha256")
+
+
+def _load_existing_rows(out_csv: Path, checkpoint_sha256_value: str) -> list[dict]:
+    """Real gap found and fixed (2026-12-05, independent audit, item 10):
+    evaluation used to always open `out_csv` in "w" mode, so interrupting
+    and re-running a long evaluation silently discarded every already-
+    completed (patient, condition) case for that checkpoint. Keyed by
+    checkpoint SHA-256 too, so resuming never confuses results from a
+    different checkpoint that happened to reuse the same CSV path.
+    Returns the already-completed rows (numeric fields coerced back to
+    float) for this exact checkpoint, so the final aggregation covers
+    them too, not just whatever runs in this invocation."""
+    if not out_csv.exists():
+        return []
+    rows = []
+    with open(out_csv, newline="") as f:
+        for raw in csv.DictReader(f):
+            if raw.get("checkpoint_sha256") != checkpoint_sha256_value:
+                continue
+            row = {}
+            for k, v in raw.items():
+                if k in _NUMERIC_ROW_KEYS_EXCLUDED:
+                    row[k] = v
+                else:
+                    try:
+                        row[k] = float(v)
+                    except (TypeError, ValueError):
+                        row[k] = v
+            rows.append(row)
+    return rows
+
+
 def evaluate_checkpoint(
     checkpoint_path: Path, lesion_checkpoint_path: Path | None,
     val_ids: list[str], model_config: AdaMMConfig, combinations: list[list[bool]],
     out_csv: Path, roi_size: tuple[int, int, int] = (64, 64, 64),
 ) -> list[dict]:
-    rows: list[dict] = []
+    checkpoint_sha256_value = checkpoint_sha256(checkpoint_path)
+    rows: list[dict] = _load_existing_rows(out_csv, checkpoint_sha256_value)
+    already_done = {(r["patient"], r["condition"]) for r in rows}
+    if already_done:
+        print(f"Resuming {out_csv}: {len(already_done)} (patient, condition) cases already completed for this checkpoint, skipping them.")
     out_csv.parent.mkdir(parents=True, exist_ok=True)
-    with open(out_csv, "w", newline="") as f:
+    file_mode = "a" if out_csv.exists() else "w"
+    with open(out_csv, file_mode, newline="") as f:
         writer = None
         for pid in val_ids:
             files = patient_files(DATASET_ROOT / pid, pid)
             gt = load_ground_truth(Path(files["label"]))
             for present_flags in combinations:
+                condition = condition_label(present_flags)
+                if (pid, condition) in already_done:
+                    continue
                 modality_paths = {m: Path(files[m]) for m, p in zip(PRETREAT_MODALITY_ORDER, present_flags) if p}
                 result = run_adamm_inference(
                     checkpoint_path=checkpoint_path, modality_paths=modality_paths,
                     lesion_checkpoint_path=lesion_checkpoint_path, model_config=model_config, roi_size=roi_size,
                 )
-                voxel_volume_mm3 = float(abs(np.linalg.det(result.affine[:3, :3])))
+                spacing = spacing_from_affine(result.affine)
+                voxel_volume_mm3 = float(spacing[0] * spacing[1] * spacing[2])
                 row = {
-                    "patient": pid, "condition": condition_label(present_flags),
+                    "patient": pid, "condition": condition, "checkpoint_sha256": checkpoint_sha256_value,
                     "n_present_modalities": sum(present_flags), "latency_s": round(result.latency_seconds, 3),
                     "voxel_volume_mm3": round(voxel_volume_mm3, 4),
                 }
-                row.update(per_region_voxel_metrics(result.binary_masks, gt, voxel_volume_mm3, regions=REGIONS))
+                # Real bug found and fixed (2026-12-05, independent audit, confirmed): HD95 was
+                # previously computed with no spacing at all (voxel-grid distance mislabeled "_mm").
+                # Passing the patient's real per-axis spacing here makes "{region}_hd95_mm" an
+                # actual physical distance.
+                row.update(per_region_voxel_metrics(result.binary_masks, gt, voxel_volume_mm3, regions=REGIONS, spacing=spacing))
                 # lesion-level precision/recall/n_lesions would otherwise collide with the voxel-level
                 # precision/recall keys above (both use "{region}_precision" etc) -- prefixed to keep
                 # both, since they measure different things (voxel overlap vs. whole-lesion detection).
@@ -116,7 +163,8 @@ def evaluate_checkpoint(
                 rows.append(row)
                 if writer is None:
                     writer = csv.DictWriter(f, fieldnames=sorted(row.keys()))
-                    writer.writeheader()
+                    if file_mode == "w":
+                        writer.writeheader()
                 writer.writerow(row)
                 f.flush()
     return rows
@@ -174,7 +222,18 @@ def main() -> None:
     parser.add_argument("--base-channels", type=int, default=16)
     parser.add_argument("--roi-size", type=int, default=64)
     parser.add_argument("--max-val-patients", type=int, default=0, help="0 = use the full val cohort (24 patients)")
-    parser.add_argument("--max-combinations", type=int, default=0, help="0 = all 15; a smaller number for a quick profiling dry run")
+    parser.add_argument("--max-combinations", type=int, default=0,
+                         help="0 = all 15; a smaller number for a quick profiling dry run ONLY -- "
+                              "combinations are ordered by raw bitmask (1=T1-only ... 15=complete), so "
+                              "this does NOT select 'complete' or any other specific condition. "
+                              "Use --conditions for that.")
+    parser.add_argument("--conditions", default=None,
+                         help="comma-separated condition labels to evaluate exactly (e.g. 'complete' or "
+                              "'complete,missing_FLAIR') -- overrides --max-combinations. Real bug fixed "
+                              "2026-12-05 (independent audit, confirmed): --max-combinations 1 was being "
+                              "used elsewhere in this project to mean 'the complete-modality condition', "
+                              "but combination id 1 is actually T1-only (first by bitmask order), not "
+                              "complete (id 15). Callers that need a specific condition must use this flag.")
     args = parser.parse_args()
 
     split = json.loads(SPLIT_PATH.read_text())["split"]
@@ -184,9 +243,16 @@ def main() -> None:
     print(f"Evaluating on {len(val_ids)} validation patients (never the 39 held-out test patients): {val_ids}")
 
     combinations = all_15_combinations()
-    if args.max_combinations:
+    if args.conditions:
+        wanted = set(args.conditions.split(","))
+        combinations = [c for c in combinations if condition_label(c) in wanted]
+        found = {condition_label(c) for c in combinations}
+        missing = wanted - found
+        if missing:
+            raise ValueError(f"--conditions named {sorted(missing)}, which do not match any of the 15 real condition labels")
+    elif args.max_combinations:
         combinations = combinations[: args.max_combinations]
-    print(f"Evaluating {len(combinations)}/{N_COMBINATIONS} modality combinations.")
+    print(f"Evaluating {len(combinations)}/{N_COMBINATIONS} modality combinations: {[condition_label(c) for c in combinations]}")
 
     model_config = AdaMMConfig(base_channels=args.base_channels, n_graph_nodes=32, out_channels=N_LESION_TYPES)
     training_checkpoint = Path(args.student_training_checkpoint)
@@ -208,7 +274,7 @@ def main() -> None:
     print(f"Evaluation ran {len(student_rows)} (patient, condition) cases in {elapsed/60:.1f} min "
           f"({elapsed/max(len(student_rows),1):.1f}s/case).")
 
-    metric_keys = [k for k in student_rows[0].keys() if k not in ("patient", "condition")]
+    metric_keys = [k for k in student_rows[0].keys() if k not in ("patient", "condition", "checkpoint_sha256")]
     summary = {
         "training_checkpoint_path": str(training_checkpoint),
         "training_checkpoint_sha256": checkpoint_sha256(training_checkpoint),

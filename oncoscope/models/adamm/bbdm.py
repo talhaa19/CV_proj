@@ -133,14 +133,55 @@ class BottleneckDiscriminator(nn.Module):
 
 
 def adversarial_loss(discriminator: BottleneckDiscriminator, f_garm_teacher: torch.Tensor, f_garm_student: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
-    """Eq. 3: L_adv = log(1 - D(f_GARM^teacher)) + log(D(f_GARM^student)).
-    D's raw output is passed through sigmoid to get a (0,1) probability
-    before taking the log (the paper's D(.) is implicitly a probability, per
-    standard GAN-discriminator convention); clamped away from exactly 0/1 to
-    keep the log finite."""
+    """Eq. 3 as a single joint scalar: L_adv = log(1 - D(f_GARM^teacher)) +
+    log(D(f_GARM^student)). D's raw output is passed through sigmoid to get
+    a (0,1) probability before taking the log; clamped away from exactly
+    0/1 to keep the log finite (so this expression is bounded in
+    [2*log(eps), 0] ~ [-27.6, 0] for eps=1e-6, not literally unbounded --
+    correction from the 2026-12-05 independent audit to this module's own
+    earlier docstring, which overstated this as unbounded).
+
+    SUPERSEDED for training as of the same audit (confirmed real bug):
+    minimizing this single scalar with ONE optimizer over both the
+    discriminator's and the student's parameters is NOT a minimax game --
+    the gradient direction is correct for the discriminator (pushes
+    D_teacher->1, D_student->0, genuinely separating real from fake) but
+    backwards for the student, which gets dragged toward COOPERATING with
+    that separation instead of fooling it. Kept here only for the existing
+    test suite and as a documented historical artifact -- actual training
+    now uses student_fool_discriminator_loss (student-side, separate
+    optimizer) and discriminator_separation_loss (discriminator-side,
+    separate optimizer) below, via oncoscope.models.adamm.training's
+    two-optimizer train_step. Do not call this from new training code."""
     d_teacher = torch.sigmoid(discriminator(f_garm_teacher)).clamp(eps, 1 - eps)
     d_student = torch.sigmoid(discriminator(f_garm_student)).clamp(eps, 1 - eps)
     return (torch.log(1 - d_teacher) + torch.log(d_student)).mean()
+
+
+def student_fool_discriminator_loss(discriminator: BottleneckDiscriminator, f_garm_student: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+    """Correct, separated student-side adversarial objective (2026-12-05
+    independent audit, confirmed real bug, fixed here): the student wants
+    the discriminator to mistake its GARM features for the teacher's --
+    i.e. maximize D(student) -- implemented as the standard non-saturating
+    generator loss -log(D(student)). Minimize this w.r.t. the STUDENT's
+    (and GARM's) parameters only; the caller must use an optimizer that
+    does not include the discriminator's parameters, or this term would
+    also push the discriminator in a direction unrelated to its own
+    separation objective."""
+    d_student = torch.sigmoid(discriminator(f_garm_student)).clamp(eps, 1 - eps)
+    return -torch.log(d_student).mean()
+
+
+def discriminator_separation_loss(discriminator: BottleneckDiscriminator, f_garm_teacher: torch.Tensor, f_garm_student: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+    """Correct, separated discriminator-side objective: standard binary
+    cross-entropy pushing D(teacher) -> 1 ("real") and D(student) -> 0
+    ("fake"). Callers that don't want this loss's gradient to reach the
+    teacher/student/GARM parameters must pass already-`.detach()`ed
+    tensors -- this function itself does not detach, so it stays usable in
+    tests against tensors that do carry gradient history."""
+    d_teacher = torch.sigmoid(discriminator(f_garm_teacher)).clamp(eps, 1 - eps)
+    d_student = torch.sigmoid(discriminator(f_garm_student)).clamp(eps, 1 - eps)
+    return -(torch.log(d_teacher) + torch.log(1 - d_student)).mean()
 
 
 @dataclass
@@ -156,8 +197,19 @@ def bbdm_loss(
     teacher_enc: torch.Tensor, teacher_dec: torch.Tensor, teacher_bottleneck: torch.Tensor, teacher_garm: torch.Tensor,
     lambda_adv: float = 1.0, theta_gsme: float = 1.0,
 ) -> BBDMLossOutput:
-    """Eq. 4: L_BBDM = lambda * L_adv + theta * L_GSME."""
+    """Eq. 4: L_BBDM = lambda * L_adv + theta * L_GSME -- STUDENT-SIDE only.
+
+    Real bug found and fixed (2026-12-05 independent audit, confirmed):
+    this used to call the single joint `adversarial_loss`, whose gradient
+    is backwards for the student (see that function's updated docstring).
+    Now uses `student_fool_discriminator_loss`, the correctly-signed
+    student-side term (student tries to fool the discriminator), computed
+    against the discriminator's CURRENT weights but not used to train the
+    discriminator itself -- the discriminator's own separation objective
+    is a separate function (discriminator_separation_loss) trained by a
+    separate optimizer in oncoscope.models.adamm.training.train_step, not
+    part of this function's returned total."""
     gsme = global_style_matching_loss(student_enc, student_dec, teacher_enc, teacher_dec, teacher_bottleneck, theta=theta_gsme)
-    adv = adversarial_loss(discriminator, teacher_garm, student_garm)
+    adv = student_fool_discriminator_loss(discriminator, student_garm)
     total = lambda_adv * adv + gsme.loss
     return BBDMLossOutput(total=total, gsme=gsme.loss, adversarial=adv)
