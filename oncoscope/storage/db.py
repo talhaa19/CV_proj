@@ -59,6 +59,12 @@ class Study(Base):
     name = Column(String, nullable=False)
     created_at = Column(DateTime, default=_now)
     status = Column(String, default="created")  # created, validated, invalid
+    # Directive (2026-12-05, "PREPARE FINAL DELIVERY"): explicit study-level pipeline selection,
+    # to eliminate the ambiguity /validate otherwise has to infer (a study using only "FLAIR" ties
+    # between the legacy and AdaMM modality-name conventions, since that name is valid in both --
+    # see oncoscope/api/main.py::validate_study). Nullable/additive: existing studies created before
+    # this column existed have pipeline=None and keep using the inference heuristic unchanged.
+    pipeline = Column(String, nullable=True)  # "legacy" | "adamm" | None (infer)
 
     files = relationship("StudyFile", back_populates="study", cascade="all, delete-orphan")
     jobs = relationship("InferenceJob", back_populates="study", cascade="all, delete-orphan")

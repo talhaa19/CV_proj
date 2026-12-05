@@ -70,6 +70,36 @@ still no explicit `pipeline` field on `Study` to disambiguate up front
 convention by design, since that name is shared between both and the
 tie-break favors the already-established behavior).
 
+## Update (2026-12-05, "PREPARE FINAL DELIVERY"): explicit pipeline selection + two more real bugs fixed
+
+`Study` now has an optional `pipeline` field (`"legacy" | "adamm" | null`),
+settable at study creation: `POST /api/v1/studies {"name": ..., "pipeline": "adamm"}`.
+**This is the fix for the ambiguity flagged in the previous update above** --
+a study that will only ever get a "FLAIR" upload (valid in both naming
+conventions) used to tie and silently default to the legacy convention.
+Set `pipeline` explicitly at creation time (the UI already knows which
+upload flow the user picked) and `/validate` uses it directly, no
+inference. Leaving it unset keeps the old inference-with-tie-break
+behavior, unchanged, for any existing/older studies.
+
+Two more real, confirmed bugs found and fixed while wiring this:
+
+1. **`POST /api/v1/studies/{id}/upload` rejected AdaMM modality names
+   outright** -- the endpoint's own modality whitelist only recognized the
+   legacy MSD names (FLAIR/T1w/T1gd/T2w), so uploading a file with
+   `modality=T1` or `modality=T1Gd` returned a 400 **before** `/validate`'s
+   already-fixed dual-convention logic ever got a chance to run. The AdaMM
+   upload workflow was blocked end-to-end despite the previous fix. Fixed:
+   the whitelist now accepts both conventions' names plus `"4D"`.
+2. **Viewer endpoints (`/slices`, `/measurements`, `/mesh`) only accepted
+   `variant="improved"` or `"baseline"`** -- mechanically an AdaMM job's
+   mask lives at the same DB field an "improved" job's does, so it would
+   have "worked" if a frontend caller lied and passed `variant=improved`
+   for an AdaMM job, but that's exactly the kind of leaky naming the
+   pipeline-selection item above is about. `variant="adamm"` is now
+   accepted as a real, honest alias -- **use `variant=adamm` for AdaMM
+   jobs on these three endpoints**, not `variant=improved`.
+
 ## What's still NOT wired (disclosed, not hidden)
 - **Comparative view combining legacy-baseline vs AdaMM** is not specified
   yet -- the existing `mode="comparative"` job type compares the legacy

@@ -230,16 +230,19 @@ def dataset_summary() -> dict:
 
 class CreateStudyRequest(BaseModel):
     name: str
+    pipeline: str | None = None  # "legacy" | "adamm" | None (unset -- /validate infers it from uploaded modality names)
 
 
 @app.post("/api/v1/studies")
 def create_study(req: CreateStudyRequest) -> dict:
+    if req.pipeline is not None and req.pipeline not in ("legacy", "adamm"):
+        raise HTTPException(status_code=400, detail="pipeline must be 'legacy', 'adamm', or omitted")
     session = dbmod.get_session()
     try:
-        study = dbmod.Study(name=req.name)
+        study = dbmod.Study(name=req.name, pipeline=req.pipeline)
         session.add(study)
         session.commit()
-        return {"id": study.id, "name": study.name, "status": study.status, "created_at": study.created_at.isoformat()}
+        return {"id": study.id, "name": study.name, "status": study.status, "pipeline": study.pipeline, "created_at": study.created_at.isoformat()}
     finally:
         session.close()
 
@@ -269,6 +272,7 @@ def get_study(study_id: str) -> dict:
             "id": study.id,
             "name": study.name,
             "status": study.status,
+            "pipeline": study.pipeline,
             "created_at": study.created_at.isoformat(),
             "files": [{"id": f.id, "modality": f.modality, "path": f.relative_path} for f in study.files],
             "jobs": [{"id": j.id, "mode": j.mode, "status": j.status} for j in study.jobs],
@@ -325,8 +329,14 @@ async def upload_scan(study_id: str, modality: str, file: UploadFile) -> dict:
         study = session.get(dbmod.Study, study_id)
         if study is None:
             raise HTTPException(status_code=404, detail=f"study {study_id} not found")
-        if modality not in REQUIRED_MODALITIES and modality != "4D":
-            raise HTTPException(status_code=400, detail=f"modality must be one of {REQUIRED_MODALITIES + ['4D']}")
+        # Real bug found and fixed (2026-12-05, same audit that fixed validate_study's
+        # AdaMM-blindness): this whitelist only ever accepted the legacy MSD modality names.
+        # An AdaMM-named upload (T1/T1Gd/T2/FLAIR) was rejected with a 400 right here, before
+        # validate_study's own dual-convention fix ever got a chance to run -- the AdaMM upload
+        # workflow was blocked end-to-end despite /validate already handling both conventions.
+        allowed = set(REQUIRED_MODALITIES) | set(ADAMM_REQUIRED_MODALITIES) | {"4D"}
+        if modality not in allowed:
+            raise HTTPException(status_code=400, detail=f"modality must be one of {sorted(allowed)}")
         try:
             content = await _read_upload_bounded(file, MAX_UPLOAD_BYTES)
         except UploadTooLargeError as e:
@@ -357,12 +367,19 @@ def validate_study(study_id: str) -> dict:
     AdaMM's own names (T1/T1Gd/T2/FLAIR, see
     oncoscope.preprocessing.adamm_transforms.PRETREAT_MODALITY_ORDER) would
     be reported as missing every modality, even with all four files
-    present. No `pipeline` field exists on Study to disambiguate up front,
-    so this infers it from which modality-name set the uploaded files
-    actually use (checked in priority order: AdaMM first, since it's the
-    primary methodology) -- if neither set is complete, reports against
-    whichever has fewer missing entries, so the error message stays
-    actionable instead of just picking one convention arbitrarily."""
+    present.
+
+    Directive follow-up (2026-12-05, "PREPARE FINAL DELIVERY"): `Study.pipeline`
+    now exists (nullable) specifically to eliminate the ambiguity this
+    function otherwise has to infer -- a study using only "FLAIR" (valid in
+    both conventions) used to tie, and the tie-break favored legacy. If the
+    study was created with an explicit `pipeline`, that is now used directly
+    and no inference happens. If `pipeline` is unset (None -- any study
+    created before this column existed, or one the caller didn't specify),
+    the original inference heuristic still applies, checked in priority
+    order: AdaMM first, since it's the primary methodology; if neither
+    convention's modality set is complete, reports against whichever has
+    fewer missing entries (strict `<`, ties favor legacy, same as before)."""
     session = dbmod.get_session()
     try:
         study = session.get(dbmod.Study, study_id)
@@ -371,18 +388,23 @@ def validate_study(study_id: str) -> dict:
         present = {f.modality for f in study.files}
         if "4D" in present:
             missing = []
+            resolved_pipeline = "legacy"
+        elif study.pipeline == "adamm":
+            missing = [m for m in ADAMM_REQUIRED_MODALITIES if m not in present]
+            resolved_pipeline = "adamm"
+        elif study.pipeline == "legacy":
+            missing = [m for m in REQUIRED_MODALITIES if m not in present]
+            resolved_pipeline = "legacy"
         else:
             adamm_missing = [m for m in ADAMM_REQUIRED_MODALITIES if m not in present]
             legacy_missing = [m for m in REQUIRED_MODALITIES if m not in present]
-            # Strict `<`, not `<=`: some modality names are shared between the two conventions
-            # (e.g. "FLAIR" is valid in both), which can tie the missing-count even though the
-            # upload was only ever meant as a legacy-pipeline study -- ties favor the legacy
-            # convention (the one this behavior was already verified against) rather than
-            # silently reinterpreting an existing, correct upload as AdaMM.
-            missing = adamm_missing if len(adamm_missing) < len(legacy_missing) else legacy_missing
+            if len(adamm_missing) < len(legacy_missing):
+                missing, resolved_pipeline = adamm_missing, "adamm"
+            else:
+                missing, resolved_pipeline = legacy_missing, "legacy"
         study.status = "validated" if not missing else "invalid"
         session.commit()
-        return {"study_id": study_id, "status": study.status, "missing_modalities": missing}
+        return {"study_id": study_id, "status": study.status, "missing_modalities": missing, "resolved_pipeline": resolved_pipeline}
     finally:
         session.close()
 
@@ -614,9 +636,18 @@ def _load_job_mask(session, job_id: str, variant: str = "improved") -> tuple[np.
     comparative job's viewer endpoints address the baseline mask too,
     without rerunning baseline inference -- defaults to "improved"
     (the pre-existing behavior, unchanged for baseline/improved-mode jobs,
-    backward compatible)."""
-    if variant not in ("improved", "baseline"):
-        raise HTTPException(status_code=400, detail="variant must be 'improved' or 'baseline'")
+    backward compatible).
+
+    "adamm" accepted as of 2026-12-05: an AdaMM job's primary mask lives at
+    the same `mask_relative_path` field as an "improved"-mode job's, so
+    mechanically they'd already work if a caller passed "improved" -- but
+    making an AdaMM caller lie about the mode it's asking for is exactly
+    the kind of leaky-abstraction gap the directive's "explicit pipeline
+    selection" item flags. Accepted as a real alias, not just permitted and
+    silently remapped, so `variant` in the response actually reflects what
+    was asked for."""
+    if variant not in ("improved", "baseline", "adamm"):
+        raise HTTPException(status_code=400, detail="variant must be 'improved', 'adamm', or 'baseline'")
     job = session.get(dbmod.InferenceJob, job_id)
     if job is None or job.result is None:
         raise HTTPException(status_code=404, detail=f"no completed result for job {job_id}")

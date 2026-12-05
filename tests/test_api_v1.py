@@ -130,6 +130,42 @@ def test_validate_reports_missing_modalities():
     body = r2.json()
     assert body["status"] == "invalid"
     assert set(body["missing_modalities"]) == {"T1w", "T1gd", "T2w"}
+    assert body["resolved_pipeline"] == "legacy"
+
+
+def test_upload_accepts_adamm_modality_names():
+    """Real bug found and fixed (2026-12-05): this endpoint's modality
+    whitelist previously only recognized the legacy MSD names, so an
+    AdaMM-named upload (T1, T1Gd, T2) was rejected with a 400 before
+    /validate's own already-fixed dual-convention check ever ran."""
+    r = client.post("/api/v1/studies", json={"name": "adamm upload"})
+    study_id = r.json()["id"]
+    for modality in ("T1", "T1Gd", "T2"):
+        files = {"file": (f"scan_{modality}.nii.gz", b"data", "application/gzip")}
+        r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality={modality}", files=files)
+        assert r2.status_code == 200, r2.json()
+
+
+def test_create_study_rejects_invalid_pipeline():
+    r = client.post("/api/v1/studies", json={"name": "bad pipeline", "pipeline": "not_a_real_pipeline"})
+    assert r.status_code == 400
+
+
+def test_explicit_adamm_pipeline_resolves_the_flair_only_ambiguity():
+    """Directive follow-up (2026-12-05, 'PREPARE FINAL DELIVERY'): a study
+    with only "FLAIR" uploaded used to always tie between the two naming
+    conventions and default to legacy (test_validate_reports_missing_modalities
+    above) -- an explicit `pipeline="adamm"` at study creation now resolves
+    that ambiguity directly instead of relying on the tie-break heuristic."""
+    r = client.post("/api/v1/studies", json={"name": "explicit adamm", "pipeline": "adamm"})
+    study_id = r.json()["id"]
+    assert r.json()["pipeline"] == "adamm"
+    files = {"file": ("scan.nii.gz", b"data", "application/gzip")}
+    client.post(f"/api/v1/studies/{study_id}/upload?modality=FLAIR", files=files)
+    r2 = client.post(f"/api/v1/studies/{study_id}/validate")
+    body = r2.json()
+    assert body["resolved_pipeline"] == "adamm"
+    assert set(body["missing_modalities"]) == {"T1", "T1Gd", "T2"}
 
 
 def test_out_of_range_slice_index_rejected():

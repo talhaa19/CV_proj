@@ -1,77 +1,118 @@
 """Real evaluation of trained AdaMM checkpoints on the frozen validation
-cohort (directive section 12). Reuses oncoscope.evaluation.metrics (already
-dataset-agnostic -- the same functions the M2-B/M2-C robustness experiments
-used) rather than re-implementing metric computation.
+cohort (directive section 12, "PREPARE FINAL DELIVERY WHILE TRAINING
+CONTINUES"). Reuses oncoscope.evaluation.metrics (already dataset-agnostic)
+for every metric computation, and -- as of this rewrite -- reuses the real
+deployment inference path (oncoscope.inference.adamm_predict.run_adamm_inference,
+the exact code the backend API calls) rather than a separate hand-rolled
+forward pass, so evaluation numbers are honest about what the deployed
+model actually does: real full-volume sliding-window inference at the
+patient's native geometry (no center-crop shortcut), not a 64^3 crop of
+each volume.
 
-Never touches the held-out test split (directive section 6's own rule, and
+Never touches the held-out test split (directive's own rule, and
 CLAUDE.md's non-negotiable constraint) -- this script only reads
 split['val'].
+
+Audit note (see docs/handoff/ADAMM_TRAINING_AUDIT.md section 4): the
+currently-running training process only ever trains on ONE of the 15
+modality combinations (missing-T1 only), so 14 of the 15 Adapter Bank
+entries this script evaluates will be running on randomly-initialized
+weights. This script still evaluates all 15 -- that is itself the
+evidence needed to honestly report which combinations are and are not
+usable from this training run, not something to skip because the answer
+for 14/15 is expected to be poor.
 """
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import sys
 import time
 from pathlib import Path
 
-import torch
+import nibabel as nib
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from oncoscope.evaluation.metrics import aggregate_metric_rows, per_region_voxel_metrics
-from oncoscope.models.adamm.backbone import N_MODALITIES, modality_mask_to_combination_id
+from oncoscope.evaluation.metrics import aggregate_metric_rows, per_region_lesion_metrics, per_region_voxel_metrics
+from oncoscope.inference.adamm_predict import run_adamm_inference
+from oncoscope.models.adamm.backbone import N_COMBINATIONS, N_MODALITIES
+from oncoscope.models.adamm.deployment import export_student_deployment_state_dicts
 from oncoscope.models.adamm.lgrm import N_LESION_TYPES
-from oncoscope.models.adamm.model import AdaMMConfig, AdaMMStudent, AdaMMTeacher
-from oncoscope.preprocessing.adamm_transforms import build_adamm_deterministic_validation_transforms, patient_files
-from oncoscope.training.train import load_checkpoint
+from oncoscope.models.adamm.model import AdaMMConfig
+from oncoscope.preprocessing.adamm_transforms import PRETREAT_MODALITY_ORDER, convert_pretreat_label_to_onehot, patient_files
 
 DATASET_ROOT = ROOT / "data" / "raw" / "pretreat_metstobrain_masks" / "Pretreat-MetsToBrain-Masks"
 SPLIT_PATH = ROOT / "data" / "manifests" / "pretreat_metstobrain_masks_splits.json"
 ARTIFACT_DIR = ROOT / "artifacts" / "adamm_cpu"
 REGIONS = ("NET", "ED", "ET")  # matches oncoscope.models.adamm.lgrm.LESION_TYPES order
 
-CONDITIONS = {
-    "complete": [],
-    "missing_FLAIR": [3],  # PRETREAT_MODALITY_ORDER index 3 = FLAIR
-    "missing_T1Gd": [1],
-}
+
+def all_15_combinations() -> list[list[bool]]:
+    """Every non-empty 4-bit presence pattern, ordered by combination_id
+    1..15 -- matches oncoscope.models.adamm.backbone.modality_mask_to_combination_id's
+    own bit layout, so condition labels line up with what the Adapter Bank
+    actually selects."""
+    combos = [[bool(bits & (1 << i)) for i in range(N_MODALITIES)] for bits in range(1, 2 ** N_MODALITIES)]
+    assert len(combos) == N_COMBINATIONS
+    return combos
 
 
-def _load_patient(pid: str, patch_size: int, drop_indices: list[int]) -> dict:
-    transform = build_adamm_deterministic_validation_transforms(patch_size=patch_size)
-    files = patient_files(DATASET_ROOT / pid, pid)
-    out = transform(files)
-    sample = out[0] if isinstance(out, list) else out
-    image = torch.as_tensor(sample["image"]).unsqueeze(0).float()
-    label = torch.as_tensor(sample["label"]).unsqueeze(0).float()
-    for idx in drop_indices:
-        image[:, idx] = 0.0
-    return {"image": image, "label": label}
+def condition_label(present_flags: list[bool]) -> str:
+    missing = [m for m, p in zip(PRETREAT_MODALITY_ORDER, present_flags) if not p]
+    return "complete" if not missing else "missing_" + "_".join(missing)
 
 
-def evaluate_checkpoint(model, is_student: bool, val_ids: list[str], patch_size: int, out_csv: Path) -> list[dict]:
-    rows = []
+def checkpoint_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load_ground_truth(label_path: Path) -> np.ndarray:
+    """Raw NIfTI load, no resampling -- must stay in the SAME native
+    geometry as run_adamm_inference's output (which also never resamples),
+    since the dataset's own image-mask alignment was already verified
+    (scripts/run_adamm_dataset_validation.py, 2002/2002 checks passed)."""
+    arr = np.asarray(nib.load(str(label_path)).dataobj, dtype=np.float32)
+    return convert_pretreat_label_to_onehot(arr)
+
+
+def evaluate_checkpoint(
+    checkpoint_path: Path, lesion_checkpoint_path: Path | None,
+    val_ids: list[str], model_config: AdaMMConfig, combinations: list[list[bool]],
+    out_csv: Path, roi_size: tuple[int, int, int] = (64, 64, 64),
+) -> list[dict]:
+    rows: list[dict] = []
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     with open(out_csv, "w", newline="") as f:
         writer = None
         for pid in val_ids:
-            for condition, drop in CONDITIONS.items():
-                batch = _load_patient(pid, patch_size, drop)
-                t0 = time.perf_counter()
-                with torch.no_grad():
-                    if is_student:
-                        combination_id = modality_mask_to_combination_id([i not in drop for i in range(N_MODALITIES)])
-                        out = model(batch["image"], combination_id)
-                    else:
-                        out = model(batch["image"])
-                latency = time.perf_counter() - t0
-                pred_binary = (torch.sigmoid(out["logits"]) > 0.5).float().numpy()[0]
-                gt = batch["label"].numpy()[0]
-                voxel_vol = 1.0  # confirmed 1mm isotropic
-                row = {"patient": pid, "condition": condition, "latency_s": round(latency, 3)}
-                row.update(per_region_voxel_metrics(pred_binary, gt, voxel_vol, regions=REGIONS))
+            files = patient_files(DATASET_ROOT / pid, pid)
+            gt = load_ground_truth(Path(files["label"]))
+            for present_flags in combinations:
+                modality_paths = {m: Path(files[m]) for m, p in zip(PRETREAT_MODALITY_ORDER, present_flags) if p}
+                result = run_adamm_inference(
+                    checkpoint_path=checkpoint_path, modality_paths=modality_paths,
+                    lesion_checkpoint_path=lesion_checkpoint_path, model_config=model_config, roi_size=roi_size,
+                )
+                voxel_volume_mm3 = float(abs(np.linalg.det(result.affine[:3, :3])))
+                row = {
+                    "patient": pid, "condition": condition_label(present_flags),
+                    "n_present_modalities": sum(present_flags), "latency_s": round(result.latency_seconds, 3),
+                    "voxel_volume_mm3": round(voxel_volume_mm3, 4),
+                }
+                row.update(per_region_voxel_metrics(result.binary_masks, gt, voxel_volume_mm3, regions=REGIONS))
+                # lesion-level precision/recall/n_lesions would otherwise collide with the voxel-level
+                # precision/recall keys above (both use "{region}_precision" etc) -- prefixed to keep
+                # both, since they measure different things (voxel overlap vs. whole-lesion detection).
+                lesion_metrics = per_region_lesion_metrics(result.binary_masks, gt, voxel_volume_mm3, regions=REGIONS)
+                row.update({f"lesion_{k}": v for k, v in lesion_metrics.items()})
                 rows.append(row)
                 if writer is None:
                     writer = csv.DictWriter(f, fieldnames=sorted(row.keys()))
@@ -81,47 +122,116 @@ def evaluate_checkpoint(model, is_student: bool, val_ids: list[str], patch_size:
     return rows
 
 
+def write_markdown_table(summary: dict, out_md: Path) -> None:
+    lines = ["# AdaMM Evaluation Summary", ""]
+    lines.append(f"Checkpoint SHA-256: `{summary['checkpoint_sha256']}`")
+    lines.append(f"Validation patients: {summary['n_val_patients']} (never the held-out test set)")
+    lines.append("")
+    lines.append("| Condition | n present modalities | NET Dice | ED Dice | ET Dice | mean latency (s) |")
+    lines.append("|---|---|---|---|---|---|")
+    for cond, agg in summary["student_by_condition"].items():
+        n_present = agg.get("n_present_modalities_mean", "?")
+        net_dice = agg.get("NET_dice_mean", float("nan"))
+        ed_dice = agg.get("ED_dice_mean", float("nan"))
+        et_dice = agg.get("ET_dice_mean", float("nan"))
+        latency = agg.get("latency_s_mean", float("nan"))
+        lines.append(f"| {cond} | {n_present} | {net_dice:.3f} | {ed_dice:.3f} | {et_dice:.3f} | {latency:.2f} |")
+    out_md.write_text("\n".join(lines) + "\n")
+
+
+def write_dice_bar_chart(summary: dict, out_png: Path) -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    conditions = list(summary["student_by_condition"].keys())
+    regions = REGIONS
+    fig, ax = plt.subplots(figsize=(max(8, len(conditions) * 0.8), 5))
+    width = 0.25
+    x = np.arange(len(conditions))
+    for i, region in enumerate(regions):
+        values = [summary["student_by_condition"][c].get(f"{region}_dice_mean", float("nan")) for c in conditions]
+        ax.bar(x + i * width, values, width, label=region)
+    ax.set_xticks(x + width)
+    ax.set_xticklabels(conditions, rotation=60, ha="right", fontsize=7)
+    ax.set_ylabel("Mean Dice")
+    ax.set_title("AdaMM student: Dice by modality combination (real validation cohort)")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(out_png, dpi=150)
+    plt.close(fig)
+
+
 def main() -> None:
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--teacher-checkpoint", required=True)
-    parser.add_argument("--student-checkpoint", required=True)
-    parser.add_argument("--patch-size", type=int, default=64)
+    parser.add_argument("--student-training-checkpoint", required=True,
+                         help="raw AdaMMTrainableBundle checkpoint from training (e.g. student_main_best.pt) -- "
+                              "exported to a deployment-shaped state dict internally before evaluation, "
+                              "exactly like the real deployment pipeline does.")
+    parser.add_argument("--skip-lesion-gating", action="store_true",
+                         help="evaluate without LGRM presence-gating even though the checkpoint has a lesion head")
     parser.add_argument("--base-channels", type=int, default=16)
+    parser.add_argument("--roi-size", type=int, default=64)
+    parser.add_argument("--max-val-patients", type=int, default=0, help="0 = use the full val cohort (24 patients)")
+    parser.add_argument("--max-combinations", type=int, default=0, help="0 = all 15; a smaller number for a quick profiling dry run")
     args = parser.parse_args()
 
     split = json.loads(SPLIT_PATH.read_text())["split"]
     val_ids = split["val"]
+    if args.max_val_patients:
+        val_ids = val_ids[: args.max_val_patients]
     print(f"Evaluating on {len(val_ids)} validation patients (never the 39 held-out test patients): {val_ids}")
 
+    combinations = all_15_combinations()
+    if args.max_combinations:
+        combinations = combinations[: args.max_combinations]
+    print(f"Evaluating {len(combinations)}/{N_COMBINATIONS} modality combinations.")
+
     model_config = AdaMMConfig(base_channels=args.base_channels, n_graph_nodes=32, out_channels=N_LESION_TYPES)
-    teacher = AdaMMTeacher(model_config)
-    load_checkpoint(Path(args.teacher_checkpoint), teacher)
-    teacher.eval()
+    training_checkpoint = Path(args.student_training_checkpoint)
+    export_dir = ARTIFACT_DIR / "deployment_export"
+    student_checkpoint, lesion_checkpoint = export_student_deployment_state_dicts(
+        training_checkpoint, export_dir / "student_deploy.pt", export_dir / "lesion_head_deploy.pt", model_config,
+    )
+    print(f"Exported deployment-shaped checkpoints from {training_checkpoint}: {student_checkpoint}, {lesion_checkpoint}")
+    if args.skip_lesion_gating:
+        lesion_checkpoint = None
+    roi = (args.roi_size, args.roi_size, args.roi_size)
 
-    student = AdaMMStudent(model_config)
-    load_checkpoint(Path(args.student_checkpoint), student)
-    student.eval()
+    t0 = time.time()
+    student_rows = evaluate_checkpoint(
+        student_checkpoint, lesion_checkpoint, val_ids, model_config, combinations,
+        ARTIFACT_DIR / "student_val_results.csv", roi_size=roi,
+    )
+    elapsed = time.time() - t0
+    print(f"Evaluation ran {len(student_rows)} (patient, condition) cases in {elapsed/60:.1f} min "
+          f"({elapsed/max(len(student_rows),1):.1f}s/case).")
 
-    print("Evaluating teacher (complete-modality reference)...")
-    teacher_rows = evaluate_checkpoint(teacher, False, val_ids, args.patch_size, ARTIFACT_DIR / "teacher_val_results.csv")
-    print("Evaluating student (AdaMM, missing-modality-capable)...")
-    student_rows = evaluate_checkpoint(student, True, val_ids, args.patch_size, ARTIFACT_DIR / "student_val_results.csv")
-
-    metric_keys = [k for k in teacher_rows[0].keys() if k not in ("patient", "condition")]
+    metric_keys = [k for k in student_rows[0].keys() if k not in ("patient", "condition")]
     summary = {
-        "teacher_by_condition": {
-            cond: aggregate_metric_rows([r for r in teacher_rows if r["condition"] == cond], numeric_keys=metric_keys)
-            for cond in CONDITIONS
-        },
+        "training_checkpoint_path": str(training_checkpoint),
+        "training_checkpoint_sha256": checkpoint_sha256(training_checkpoint),
+        "checkpoint_path": str(student_checkpoint),
+        "checkpoint_sha256": checkpoint_sha256(student_checkpoint),
+        "lesion_checkpoint_path": str(lesion_checkpoint) if lesion_checkpoint else None,
+        "lesion_checkpoint_sha256": checkpoint_sha256(lesion_checkpoint) if lesion_checkpoint and lesion_checkpoint.exists() else None,
         "student_by_condition": {
-            cond: aggregate_metric_rows([r for r in student_rows if r["condition"] == cond], numeric_keys=metric_keys)
-            for cond in CONDITIONS
+            condition_label(flags): aggregate_metric_rows([r for r in student_rows if r["condition"] == condition_label(flags)], numeric_keys=metric_keys)
+            for flags in combinations
         },
         "n_val_patients": len(val_ids),
         "val_patient_ids": val_ids,
+        "n_combinations_evaluated": len(combinations),
+        "roi_size": list(roi),
+        "elapsed_seconds": elapsed,
     }
     (ARTIFACT_DIR / "evaluation_summary.json").write_text(json.dumps(summary, indent=2))
+    write_markdown_table(summary, ARTIFACT_DIR / "evaluation_summary.md")
+    try:
+        write_dice_bar_chart(summary, ARTIFACT_DIR / "evaluation_dice_by_condition.png")
+    except Exception as exc:  # pragma: no cover -- chart generation is a nice-to-have, never fails the evaluation run itself
+        print(f"Chart generation failed (non-fatal, evaluation data is still saved): {exc}")
     print(json.dumps(summary, indent=2)[:3000])
 
 
