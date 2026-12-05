@@ -102,6 +102,19 @@ def _checkpoint_available() -> bool:
     return CHECKPOINT_PATH.exists()
 
 
+# AdaMM deployment checkpoints (directive, 2026-12-05 research realignment -- primary methodology/dataset).
+# Exported by oncoscope.models.adamm.deployment once real training produces a checkpoint; see
+# docs/handoff/ADAMM_EXECUTION_PROGRESS.md for the training run's live status.
+ADAMM_CHECKPOINT_DIR = PROJECT_ROOT / "data" / "checkpoints" / "adamm_deployment"
+ADAMM_TEACHER_PATH = ADAMM_CHECKPOINT_DIR / "teacher.pt"
+ADAMM_STUDENT_PATH = ADAMM_CHECKPOINT_DIR / "student.pt"
+ADAMM_LESION_HEAD_PATH = ADAMM_CHECKPOINT_DIR / "lesion_head.pt"
+
+
+def _adamm_student_available() -> bool:
+    return ADAMM_STUDENT_PATH.exists()
+
+
 # ---------------------------------------------------------------- SYSTEM ----
 
 @app.get("/health")
@@ -139,12 +152,29 @@ def model_registry() -> dict:
         trained_models.append({"name": "distilled_missing_modality_student", **improved_metadata})
     else:
         improved_status = "feature-distillation scaffold implemented and gradient-verified; no trained improved checkpoint imported yet (see docs/handoff/ and scripts/import_gpu_results.py)"
+    adamm_status = (
+        "deployment checkpoint imported and loadable"
+        if _adamm_student_available()
+        else "training in progress or not yet exported -- see docs/handoff/ADAMM_EXECUTION_PROGRESS.md for live status"
+    )
     return {
-        "baseline_reference": (
-            "Myronenko 2018 (arXiv:1810.11654) -- SegResNet backbone via MONAI bundle; "
-            "VAE regularization NOT reproduced by the acquired checkpoint, see docs/research/"
+        "primary_methodology": {
+            "paper": "Zhu, Chen, Chen, Jiang, Zhou, Wang, Qin, Wang, Tian, \"No Modality Left Behind: Adapting to Missing "
+            "Modalities via Knowledge Distillation for Brain Tumor Segmentation\" (AdaMM), Medical Image Analysis 112, "
+            "Article 104108 (2026). DOI: 10.1016/j.media.2026.104108",
+            "architecture": "GARM (graph-guided adaptive refinement) + BBDM (bi-bottleneck distillation) + LGRM "
+            "(lesion-presence-guided reliability), re-implemented from the paper's equations -- see "
+            "docs/research/adamm_traceability.md",
+            "dataset": "Pretreat-MetsToBrain-Masks (TCIA, DOI 10.7937/6be1-r748), the same dataset the paper evaluates on",
+            "status": adamm_status,
+            "instructor_approved": True,
+            "approved_date": "2026-12-05",
+        },
+        "legacy_reference_models": (
+            "Myronenko 2018 (arXiv:1810.11654) SegResNet + M3AE (arXiv:2303.05302) missing-modality distillation -- the "
+            "project's own earlier, non-instructor-assigned picks (M1-M2-C), retained as historical evidence only, NOT "
+            "AdaMM reproduction. See docs/research/00_registry.md."
         ),
-        "missing_modality_reference": "M3AE, AAAI 2023 (arXiv:2303.05302)",
         "pet_ct_reference": "autoPET challenge results, Nature Machine Intelligence 2024 (10.1038/s42256-024-00912-9)",
         "trained_models": trained_models,
         "improved_model_status": improved_status,
@@ -165,8 +195,9 @@ def device_info() -> dict:
 @app.get("/api/v1/system/capabilities")
 def capabilities() -> dict:
     return {
-        "brain_mri_baseline_inference": "available" if _checkpoint_available() else "unavailable: checkpoint not present",
-        "brain_mri_improved_inference": "available" if is_improved_checkpoint_available() else "unavailable: no trained improved checkpoint imported (see scripts/import_gpu_results.py)",
+        "adamm_inference": "available" if _adamm_student_available() else "unavailable: AdaMM training in progress or checkpoint not yet exported (primary methodology -- see docs/handoff/ADAMM_EXECUTION_PROGRESS.md)",
+        "brain_mri_baseline_inference": "available (legacy)" if _checkpoint_available() else "unavailable: checkpoint not present",
+        "brain_mri_improved_inference": "available (legacy)" if is_improved_checkpoint_available() else "unavailable: no trained improved checkpoint imported (see scripts/import_gpu_results.py)",
         "whole_body_pet_ct_inference": "unavailable: no acquired PET/CT data or checkpoint (see docs/research/autopet_acquisition_plan.md)",
         "feature_distillation_training": "unavailable: implementation verified, no training run executed this session",
         "mesh_generation": "available",
