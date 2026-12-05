@@ -43,8 +43,27 @@ class BalancedCombinationSampler:
         self.n_combinations = 2 ** n_modalities - 1
         if not (1 <= start_id <= self.n_combinations):
             raise ValueError(f"start_id must be in [1, {self.n_combinations}], got {start_id}")
+        self._start_id = start_id
         self._next_id = start_id
         self.usage_counts: dict[int, int] = {i: 0 for i in range(1, self.n_combinations + 1)}
+
+    def reset(self) -> None:
+        """Rewinds the round-robin position back to start_id WITHOUT clearing
+        usage_counts (2026-12-05/06, corrected-training directive, item 4):
+        lets a caller re-run the exact same deterministic combination-id
+        sequence from the beginning -- used by
+        oncoscope.models.adamm.training._validate so the SAME validation
+        patient (by position) is always evaluated under the SAME
+        missing-modality combination every epoch, instead of the
+        combination silently drifting depending on how many prior calls
+        happened across earlier epochs. usage_counts is left intact so it
+        still reports real cumulative optimizer-update coverage across the
+        whole run when this sampler is also used for training steps
+        (though in practice validation uses its OWN separate sampler
+        instance, never shared with the training sampler -- see
+        scripts/run_adamm_main_training.py's `_StudentCollate()` per
+        loader)."""
+        self._next_id = self._start_id
 
     def next_combination_id(self) -> int:
         combination_id = self._next_id

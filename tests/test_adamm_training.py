@@ -122,12 +122,98 @@ def test_train_step_uses_two_isolated_optimizers_not_one_shared_over_everything(
     disc_before = [p.clone() for p in bundle.discriminator.parameters()]
     result = train_step(teacher, bundle, batch, student_optimizer, disc_optimizer, config)
 
-    assert set(result.keys()) == {"loss", "mse", "bbdm", "lgrm", "seg", "disc"}
+    assert set(result.keys()) == {
+        "loss", "mse", "bbdm", "lgrm", "seg", "disc",
+        "train_dice_NET", "train_dice_ED", "train_dice_ET",
+    }
     disc_after = list(bundle.discriminator.parameters())
     assert any(not torch.equal(b, a) for b, a in zip(disc_before, disc_after)), \
         "the discriminator's own separation step must move its parameters"
     assert all(p.requires_grad for p in bundle.discriminator.parameters()), \
         "requires_grad must be restored to True after train_step, not left frozen"
+
+
+def test_run_adamm_training_selects_best_checkpoint_by_val_dice_not_val_loss(tmp_path, monkeypatch):
+    """Real bug fixed (2026-12-05/06, corrected-training directive, item 4): best-checkpoint
+    selection used to be driven by joint val_loss (lower better), which docs/handoff/
+    ADAMM_TRAINING_AUDIT.md's section 3c already confirmed is dominated by the adversarial/GSME
+    terms, not segmentation quality. Confirms the training loop now tracks best_metric as val_dice
+    (higher better): forces val_dice to increase monotonically across epochs via monkeypatch and
+    checks best_metric ends at the LAST (highest) value, not frozen at the first epoch's."""
+    from oncoscope.models.adamm import training as training_module
+
+    model_config = AdaMMConfig(base_channels=4, n_graph_nodes=4, out_channels=N_LESION_TYPES)
+    teacher, bundle = _build_bundle(model_config)
+    loader = [_tiny_batch()]
+    config = AdaMMTrainingConfig(epochs=3, model_config=model_config, checkpoint_dir=tmp_path, patience=10)
+
+    fake_dices = iter([0.1, 0.5, 0.9])
+
+    def fake_validate(teacher, bundle, val_loader, config):
+        d = next(fake_dices)
+        return {"val_loss": 1.0, "val_dice": d, "val_dice_NET": d, "val_dice_ED": d, "val_dice_ET": d}
+
+    monkeypatch.setattr(training_module, "_validate", fake_validate)
+    result = run_adamm_training(teacher, bundle, loader, loader, config, run_id="dice_select_test", allow_full_run=True)
+    assert result["best_metric"] == 0.9, "best_metric must track the real (increasing) val_dice, not stay at the first epoch's"
+
+
+def test_validate_resets_the_val_loader_sampler_for_a_fixed_protocol():
+    """Real bug fixed (2026-12-05/06, corrected-training directive, item 4): without resetting the
+    val loader's combination sampler before each validation pass, the same physical val patient
+    (by position) would see a DIFFERENT missing-modality combination every epoch, since the
+    sampler's round-robin position carries over from wherever the previous epoch's validation
+    pass left it. Confirms _validate's reset call actually puts the sampler back at its start
+    position, by checking the FIRST combination_id assigned is the same across two separate calls
+    to _validate in a row (simulating two training epochs back to back)."""
+    from oncoscope.models.adamm.combination_sampling import BalancedCombinationSampler, combination_id_to_mask
+    from oncoscope.models.adamm.training import _validate
+
+    model_config = AdaMMConfig(base_channels=4, n_graph_nodes=4, out_channels=N_LESION_TYPES)
+    teacher, bundle = _build_bundle(model_config)
+
+    class _TrackingCollate:
+        def __init__(self):
+            self.sampler = BalancedCombinationSampler()
+            self.seen_first_ids: list[int] = []
+
+        def __call__(self, batch):
+            item = batch[0]
+            combination_id = self.sampler.next_combination_id()
+            if not hasattr(self, "_recorded_this_pass"):
+                self.seen_first_ids.append(combination_id)
+                self._recorded_this_pass = True
+            present = combination_id_to_mask(combination_id)
+            x_complete = item["x_complete"].unsqueeze(0)
+            x_missing = x_complete.clone()
+            for i, is_present in enumerate(present):
+                if not is_present:
+                    x_missing[:, i] = 0.0
+            return {"x_complete": x_complete, "x_missing": x_missing, "combination_id": combination_id, "ground_truth": item["ground_truth"].unsqueeze(0)}
+
+    collate = _TrackingCollate()
+    shape = (16, 16, 16)
+    raw_items = [{"x_complete": torch.randn(N_MODALITIES, *shape), "ground_truth": (torch.rand(N_LESION_TYPES, *shape) > 0.5).float()}]
+
+    class _OneBatchLoader:
+        collate_fn = collate
+
+        def __iter__(self):
+            yield collate([raw_items[0]])
+
+    config = AdaMMTrainingConfig(epochs=1, model_config=model_config)
+    loader = _OneBatchLoader()
+
+    _validate(teacher, bundle, loader, config)
+    del collate._recorded_this_pass
+    # Advance the sampler's position with a few extra calls, simulating other val patients already
+    # processed earlier in the SAME epoch before this test's second _validate call below.
+    collate.sampler.next_combination_id()
+    collate.sampler.next_combination_id()
+    _validate(teacher, bundle, loader, config)
+
+    assert collate.seen_first_ids[0] == collate.seen_first_ids[1], \
+        "the same val-loader position must see the same combination_id every validation pass, after reset()"
 
 
 def test_run_adamm_training_optimizer_actually_moves_parameters(tmp_path):

@@ -15,6 +15,7 @@ same real-training guard pattern used throughout this project
 from __future__ import annotations
 
 import csv
+import math
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,10 +23,13 @@ from pathlib import Path
 import torch
 from torch import nn
 
+from oncoscope.evaluation.metrics import dice_per_channel
 from oncoscope.models.adamm.bbdm import BottleneckDiscriminator, discriminator_separation_loss
 from oncoscope.models.adamm.lgrm import LesionPresenceHead
 from oncoscope.models.adamm.model import AdaMMConfig, AdaMMStudent, AdaMMTeacher, joint_loss
 from oncoscope.training.train import load_checkpoint, save_checkpoint, set_seed
+
+LESION_REGION_NAMES = ("NET", "ED", "ET")  # matches lgrm.py's LESION_TYPES order
 
 
 @dataclass
@@ -106,20 +110,53 @@ def train_step(
     disc_loss.backward()
     disc_optimizer.step()
 
-    return {
+    with torch.no_grad():
+        pred = (torch.sigmoid(student_out["logits"]) >= 0.5).float()
+        train_dice = dice_per_channel(pred, batch["ground_truth"])[0]  # per-region, this single-sample batch
+
+    result = {
         "loss": out.total.item(), "mse": out.mse.item(), "bbdm": out.bbdm_total.item(),
         "lgrm": out.lgrm_total.item(), "seg": out.seg_total.item(), "disc": disc_loss.item(),
     }
+    for i, region in enumerate(LESION_REGION_NAMES):
+        result[f"train_dice_{region}"] = float(train_dice[i])
+    return result
 
 
 def _validate(teacher: AdaMMTeacher, bundle: AdaMMTrainableBundle, val_loader, config: AdaMMTrainingConfig) -> dict:
-    """Mean joint loss over the validation set -- a placeholder validation
-    signal pending the real dataset and its label-taxonomy mapping (see
-    docs/research/adamm_traceability.md's LesionPresenceHead row); a
-    Dice-based criterion analogous to oncoscope.models.improved.training's
-    _validate_student is the natural upgrade once real labels exist."""
+    """Real bug fixed (2026-12-05/06, ADAMM corrected-training directive):
+    checkpoint selection used to be driven ONLY by `val_loss`, the mean
+    joint loss -- which docs/handoff/ADAMM_TRAINING_AUDIT.md's §3c already
+    confirmed is dominated by the adversarial/GSME terms, not segmentation
+    quality (see run_adamm_final_delivery.py's own step 4/5, which already
+    avoided this by re-evaluating with real Dice; this was the training
+    loop's own in-the-loop best-checkpoint/patience criterion, a different
+    code path that still had the bug). `val_loss` is kept here purely for
+    diagnostics; the actual selection criterion `run_adamm_training` uses
+    is `val_dice` (mean NET/ED/ET Dice, thresholded at 0.5 on the real
+    student output `logits`), plus a per-region breakdown
+    (`val_dice_NET`/`val_dice_ED`/`val_dice_ET`) so a reviewer can see which
+    region drives the overall number.
+
+    Fixed validation protocol: if `val_loader.collate_fn` exposes a
+    `.sampler` with a `.reset()` (true of this project's `_StudentCollate`,
+    see combination_sampling.BalancedCombinationSampler), it is reset here
+    before iterating -- WITHOUT this, the sampler's round-robin position
+    carries over from the end of the PREVIOUS epoch's validation pass, so
+    the same physical val patient could be evaluated under a DIFFERENT
+    missing-modality combination every epoch, confounding whether a Dice
+    change between epochs reflects real learning or just a different
+    condition. Resetting makes patient-at-position-i always see the same
+    combination_id, every epoch, for the lifetime of this training run."""
+    collate_fn = getattr(val_loader, "collate_fn", None)
+    sampler = getattr(collate_fn, "sampler", None)
+    if sampler is not None and hasattr(sampler, "reset"):
+        sampler.reset()
+
     bundle.eval()
     total, n = 0.0, 0
+    region_dice_sums = {region: 0.0 for region in LESION_REGION_NAMES}
+    region_dice_counts = {region: 0 for region in LESION_REGION_NAMES}
     with torch.no_grad():
         for batch in val_loader:
             teacher_out = teacher(batch["x_complete"])
@@ -127,8 +164,25 @@ def _validate(teacher: AdaMMTeacher, bundle: AdaMMTrainableBundle, val_loader, c
             out = joint_loss(teacher_out, student_out, bundle.lesion_head, bundle.discriminator, batch["ground_truth"], config.model_config)
             total += out.total.item()
             n += 1
+
+            pred = (torch.sigmoid(student_out["logits"]) >= 0.5).float()
+            dice = dice_per_channel(pred, batch["ground_truth"])[0]
+            for i, region in enumerate(LESION_REGION_NAMES):
+                value = float(dice[i])
+                if not math.isnan(value):  # both pred and target empty for this region -- excluded, not counted as 0
+                    region_dice_sums[region] += value
+                    region_dice_counts[region] += 1
     bundle.train()
-    return {"val_loss": total / max(n, 1)}
+
+    result = {"val_loss": total / max(n, 1)}
+    per_region_means = []
+    for region in LESION_REGION_NAMES:
+        mean_region_dice = region_dice_sums[region] / region_dice_counts[region] if region_dice_counts[region] > 0 else float("nan")
+        result[f"val_dice_{region}"] = mean_region_dice
+        if not math.isnan(mean_region_dice):
+            per_region_means.append(mean_region_dice)
+    result["val_dice"] = sum(per_region_means) / len(per_region_means) if per_region_means else float("nan")
+    return result
 
 
 def run_adamm_training(
@@ -165,7 +219,9 @@ def run_adamm_training(
     )
     disc_optimizer = torch.optim.Adam(bundle.discriminator.parameters(), lr=config.learning_rate)
 
-    best_metric = float("inf")  # lower val_loss is better (unlike the legacy track's Dice-based best_metric)
+    # best_metric is now val_dice (HIGHER is better) -- see _validate's docstring for why
+    # joint val_loss (the old, lower-is-better criterion) was replaced.
+    best_metric = float("-inf")
     epochs_without_improvement = 0
     history: list[dict] = []
     start_epoch = 0
@@ -235,15 +291,24 @@ def run_adamm_training(
                     write_header = False
                 writer.writerow(epoch_record)
 
-        improved = val_stats["val_loss"] < best_metric
+        val_dice = val_stats["val_dice"]
+        improved = (not math.isnan(val_dice)) and val_dice > best_metric
         if improved:
-            best_metric = val_stats["val_loss"]
+            best_metric = val_dice
             epochs_without_improvement = 0
             save_checkpoint(Path(config.checkpoint_dir) / f"{run_id}_best.pt", bundle, student_optimizer, scheduler=None, epoch=epoch, best_metric=best_metric, extra=_extra())
         else:
             epochs_without_improvement += 1
 
         save_checkpoint(last_ckpt_path, bundle, student_optimizer, scheduler=None, epoch=epoch, best_metric=best_metric, extra=_extra())
+        # Real gap fixed (2026-12-05/06, corrected-training directive, item 4): `last_ckpt_path` can
+        # also be overwritten MID-epoch (checkpoint_every_n_steps above), so by itself it cannot be
+        # trusted as "the last fully COMPLETED epoch" for recovery -- given this module's own
+        # unresolved mid-epoch-resume limitation (docs/handoff/ADAMM_TRAINING_AUDIT.md item 11), a
+        # genuinely-completed-epoch boundary checkpoint is kept separately, one per epoch, so a
+        # recovery can always step back to a known-complete epoch rather than risk silently treating
+        # a partial epoch as finished.
+        save_checkpoint(Path(config.checkpoint_dir) / f"{run_id}_epoch{epoch}.pt", bundle, student_optimizer, scheduler=None, epoch=epoch, best_metric=best_metric, extra=_extra())
 
         if epochs_without_improvement >= config.patience:
             stopped_early_for_patience = True

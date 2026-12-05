@@ -49,7 +49,13 @@ PYTHON = sys.executable
 ARTIFACT_DIR = ROOT / "artifacts" / "adamm_cpu"
 CHECKPOINT_DIR = ROOT / "data" / "manifests" / "checkpoints" / "adamm"
 DEPLOY_DIR = ROOT / "data" / "checkpoints" / "adamm_deployment"
-TRAINING_SUMMARY_PATH = ARTIFACT_DIR / "training_summary.json"
+# Real gap fixed (2026-12-05/06, corrected-training directive, item 7, confirmed): this used to
+# point at training_summary.json / student_main_*.pt, which scripts/run_adamm_main_training.py's
+# NOW-ARCHIVED-AS-DEFECTIVE run wrote (see artifacts/adamm_cpu/legacy_defective_student_run/ and
+# docs/handoff/ADAMM_TRAINING_AUDIT.md's addendum). The corrected, student-only run
+# (scripts/run_adamm_student_corrected_training.py) writes its OWN summary and checkpoints under a
+# different run_id precisely so the two can never be confused -- this now points at those instead.
+TRAINING_SUMMARY_PATH = ARTIFACT_DIR / "training_summary_corrected.json"
 FINAL_ZIP_PATH = ROOT / "OncoScope3D_AdaMM_Final_Delivery.zip"
 
 
@@ -81,15 +87,16 @@ def step1_verify_training_completion(allow_incomplete: bool) -> dict:
     _log("STEP 1: verify training completion")
     if not TRAINING_SUMMARY_PATH.exists():
         if allow_incomplete:
-            _log("  training_summary.json missing -- continuing ONLY because --dry-run-structure-only was passed. "
+            _log(f"  {TRAINING_SUMMARY_PATH.name} missing -- continuing ONLY because --dry-run-structure-only was passed. "
                  "This is NOT a real completion signal and must never be treated as one.")
             return {"complete": False, "summary": None}
         _fail("verify training completion",
-              f"{TRAINING_SUMMARY_PATH} does not exist -- run_adamm_main_training.py only writes this at the very "
+              f"{TRAINING_SUMMARY_PATH} does not exist -- "
+              "scripts/run_adamm_student_corrected_training.py only writes this at the very "
               "end of its run. Training has not finished (or failed before writing it). Refusing to proceed: "
               "registering an incomplete/untrained checkpoint as a deployment-ready model is explicitly prohibited.")
     summary = json.loads(TRAINING_SUMMARY_PATH.read_text())
-    _log(f"  training_summary.json found: {summary}")
+    _log(f"  {TRAINING_SUMMARY_PATH.name} found: {summary}")
     return {"complete": True, "summary": summary}
 
 
@@ -97,9 +104,9 @@ def step1_verify_training_completion(allow_incomplete: bool) -> dict:
 def step2_locate_checkpoints() -> dict:
     _log("STEP 2: locate saved checkpoints")
     required = {
-        "teacher_best": CHECKPOINT_DIR / "teacher_main_best.pt",
-        "student_best": CHECKPOINT_DIR / "student_main_best.pt",
-        "student_last": CHECKPOINT_DIR / "student_main_last.pt",
+        "teacher_best": CHECKPOINT_DIR / "teacher_main_best.pt",  # unchanged -- teacher was not retrained
+        "student_best": CHECKPOINT_DIR / "student_corrected_best.pt",
+        "student_last": CHECKPOINT_DIR / "student_corrected_last.pt",
     }
     for name, path in required.items():
         if not path.exists():
@@ -133,7 +140,7 @@ def step3_verify_checkpoint_integrity(checkpoints: dict) -> None:
 
 # ----------------------------------------------------------------- step 4/5 -
 def step4_5_evaluate_and_select(checkpoints: dict, model_config_kwargs: dict, max_val_patients: int) -> dict:
-    """Evaluates student_main_best.pt and student_main_last.pt on the
+    """Evaluates student_corrected_best.pt and student_corrected_last.pt on the
     'complete' (all 4 modalities present) condition only -- the cheapest,
     most directly interpretable signal, and intentionally NOT the joint
     val_loss the training loop itself tracked (see
