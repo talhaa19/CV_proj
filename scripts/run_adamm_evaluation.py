@@ -41,7 +41,7 @@ from oncoscope.evaluation.metrics import aggregate_metric_rows, per_region_lesio
 from oncoscope.evaluation.tumor_analytics import spacing_from_affine
 from oncoscope.inference.adamm_predict import run_adamm_inference, run_adamm_teacher_inference
 from oncoscope.models.adamm.backbone import N_COMBINATIONS, N_MODALITIES
-from oncoscope.models.adamm.deployment import export_student_deployment_state_dicts
+from oncoscope.models.adamm.deployment import export_student_deployment_state_dicts, export_teacher_deployment_state_dict
 from oncoscope.models.adamm.lgrm import N_LESION_TYPES
 from oncoscope.models.adamm.model import AdaMMConfig
 from oncoscope.preprocessing.adamm_transforms import PRETREAT_MODALITY_ORDER, convert_pretreat_label_to_onehot, patient_files
@@ -383,7 +383,10 @@ def main() -> None:
 
     if args.teacher_training_checkpoint:
         model_config = AdaMMConfig(base_channels=args.base_channels, n_graph_nodes=32, out_channels=N_LESION_TYPES)
-        teacher_checkpoint = Path(args.teacher_training_checkpoint)
+        raw_teacher_checkpoint = Path(args.teacher_training_checkpoint)
+        export_dir = ARTIFACT_DIR / "deployment_export"
+        teacher_checkpoint = export_teacher_deployment_state_dict(raw_teacher_checkpoint, export_dir / "teacher_deploy.pt", model_config)
+        print(f"Exported deployment-shaped teacher checkpoint from {raw_teacher_checkpoint}: {teacher_checkpoint}")
         roi = (args.roi_size, args.roi_size, args.roi_size)
         t0 = time.time()
         teacher_rows = evaluate_teacher_checkpoint(teacher_checkpoint, val_ids, model_config, ARTIFACT_DIR / "teacher_val_results.csv", roi_size=roi)
@@ -391,6 +394,8 @@ def main() -> None:
         print(f"Teacher evaluation ran {len(teacher_rows)} patients in {elapsed/60:.1f} min ({elapsed/max(len(teacher_rows),1):.1f}s/case).")
         metric_keys = [k for k in teacher_rows[0].keys() if k not in _NUMERIC_ROW_KEYS_EXCLUDED]
         teacher_summary = {
+            "training_checkpoint_path": str(raw_teacher_checkpoint),
+            "training_checkpoint_sha256": checkpoint_sha256(raw_teacher_checkpoint),
             "checkpoint_path": str(teacher_checkpoint),
             "checkpoint_sha256": checkpoint_sha256(teacher_checkpoint),
             "teacher_by_condition": {"complete": aggregate_metric_rows(teacher_rows, numeric_keys=metric_keys)},

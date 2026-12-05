@@ -623,6 +623,11 @@ def step12_compile_final_zip(
                 zf.write(p, arcname=p.name)
         for arcname, p in checkpoint_entries.items():
             zf.write(Path(p), arcname=arcname)
+        visualization_dir = ARTIFACT_DIR / "visualization_assets"
+        if visualization_dir.exists():
+            for p in sorted(visualization_dir.iterdir()):
+                if p.is_file():
+                    zf.write(p, arcname=f"visualization_assets/{p.name}")
         zf.writestr("provenance.json", json.dumps(provenance, indent=2, default=str))
         if http_demo is not None:
             zf.writestr("http_integration_demo_result.json", json.dumps(http_demo, indent=2, default=str))

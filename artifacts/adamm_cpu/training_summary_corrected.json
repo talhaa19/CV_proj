@@ -1,0 +1,33 @@
+{
+  "run_id": "student_corrected",
+  "seed": 20261206,
+  "patch_size": 64,
+  "base_channels": 16,
+  "total_hours_authorized": 3.0,
+  "total_epochs_planned": 16,
+  "epochs_completed": 16,
+  "best_val_dice": 0.18819359257290302,
+  "stopped_early_for_patience": false,
+  "gate_result": {
+    "mean_step_seconds": 2.78878968556722,
+    "n_pilot_steps": 15,
+    "usage_counts": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1,
+      "11": 1,
+      "12": 1,
+      "13": 1,
+      "14": 1,
+      "15": 1
+    }
+  },
+  "teacher_checkpoint": "D:\\Projects\\TZ_CV_Proj\\data\\manifests\\checkpoints\\adamm\\teacher_main_best.pt"
+}

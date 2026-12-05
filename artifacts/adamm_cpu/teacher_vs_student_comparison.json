@@ -1,0 +1,26 @@
+{
+  "condition": "complete",
+  "n_val_patients": 2,
+  "val_patient_ids": [
+    "P1",
+    "P2"
+  ],
+  "per_region": {
+    "NET": {
+      "teacher_dice_mean": 0.9,
+      "student_dice_mean": 0.7,
+      "teacher_minus_student": 0.20000000000000007
+    },
+    "ED": {
+      "teacher_dice_mean": null,
+      "student_dice_mean": null,
+      "teacher_minus_student": null
+    },
+    "ET": {
+      "teacher_dice_mean": null,
+      "student_dice_mean": null,
+      "teacher_minus_student": null
+    }
+  },
+  "note": "Positive teacher_minus_student means the teacher (complete-modality, no Adapter Bank/GARM) scored higher than the student on this region -- the expected direction, since the student must also handle missing-modality conditions the teacher never faces. A near-zero or negative gap on 'complete' would indicate the student matches or exceeds the teacher even on its easiest condition, which should be checked against training_summary_corrected.json's own best_val_dice before being reported as an improvement."
+}

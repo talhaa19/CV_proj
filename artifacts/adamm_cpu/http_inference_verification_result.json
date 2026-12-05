@@ -1,0 +1,18 @@
+{
+  "complete": {
+    "study_id": "e192d7c6-f983-4562-9498-eb02285f5a54",
+    "job_id": "09a55765-1cbc-433f-916f-0b89545d5cb8",
+    "model_variant": "adamm",
+    "net_voxels": null,
+    "ed_voxels": null,
+    "et_voxels": null
+  },
+  "missing_T1Gd": {
+    "study_id": "f5d1620e-4046-43f3-a0c2-dad06dd7c696",
+    "job_id": "82720b4a-9a0f-48dd-ab15-7bd1adc02f5a",
+    "model_variant": "adamm",
+    "net_voxels": null,
+    "ed_voxels": null,
+    "et_voxels": null
+  }
+}
