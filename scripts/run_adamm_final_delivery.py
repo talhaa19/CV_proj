@@ -253,6 +253,83 @@ def step_evaluate_selected_checkpoint_full(selection: dict, model_config_kwargs:
     return summary_path
 
 
+TEACHER_EVAL_SUMMARY_PATH = ARTIFACT_DIR / "teacher_evaluation_summary.json"
+TEACHER_VS_STUDENT_COMPARISON_PATH = ARTIFACT_DIR / "teacher_vs_student_comparison.json"
+
+
+def step_evaluate_teacher(teacher_checkpoint: Path, model_config_kwargs: dict, max_val_patients_for_full_eval: int) -> Path:
+    """Required teacher-vs-student comparison (directive item 15; "compare
+    teacher and student on identical complete-modality validation cases
+    before making improvement claims"). Passes the SAME
+    --max-val-patients bound as step_evaluate_selected_checkpoint_full used
+    for the student's full evaluation -- both pull from the identical,
+    deterministically-ordered split['val'] list truncated by the same
+    count, so the two evaluations cover the exact same patient set on the
+    complete-modality condition, making a direct, case-for-case comparison
+    valid rather than an apples-to-oranges aggregate-only one."""
+    _log(f"STEP 11b: evaluate the teacher on the complete-modality condition, "
+         f"same {max_val_patients_for_full_eval} validation patients as the student's full evaluation")
+    cmd = [
+        PYTHON, str(ROOT / "scripts" / "run_adamm_evaluation.py"),
+        "--teacher-training-checkpoint", str(teacher_checkpoint),
+        "--max-val-patients", str(max_val_patients_for_full_eval),
+        "--base-channels", str(model_config_kwargs.get("base_channels", 16)),
+    ]
+    _log(f"  running: {' '.join(cmd)}")
+    result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    if result.returncode != 0:
+        _fail("evaluate teacher checkpoint", f"subprocess failed:\n{result.stdout[-2000:]}\n{result.stderr[-2000:]}")
+    if not TEACHER_EVAL_SUMMARY_PATH.exists():
+        _fail("evaluate teacher checkpoint", f"{TEACHER_EVAL_SUMMARY_PATH} was not produced")
+    _log(f"  teacher evaluation written to {TEACHER_EVAL_SUMMARY_PATH}")
+    return TEACHER_EVAL_SUMMARY_PATH
+
+
+def build_teacher_vs_student_comparison(full_eval_summary_path: Path, teacher_eval_summary_path: Path) -> dict | None:
+    """Honest, pre-claim comparison on the complete-modality condition only
+    (the one condition both models were actually evaluated on, over the
+    IDENTICAL validation patients -- see step_evaluate_teacher's docstring).
+    Returns None (never fabricates a comparison) if either summary is
+    missing. Written as its own small artifact so a reviewer sees the
+    teacher-vs-student numbers directly, not buried inside the much larger
+    comprehensive experiment artifact."""
+    if not full_eval_summary_path.exists() or not teacher_eval_summary_path.exists():
+        return None
+    full_eval = json.loads(full_eval_summary_path.read_text())
+    teacher_eval = json.loads(teacher_eval_summary_path.read_text())
+    if full_eval.get("val_patient_ids") != teacher_eval.get("val_patient_ids"):
+        _fail("teacher-vs-student comparison",
+              "student full-evaluation and teacher-evaluation val_patient_ids differ -- refusing to compare "
+              "non-identical cohorts and silently imply otherwise. Re-run both steps with the same "
+              "--max-val-patients bound.")
+    student_complete = full_eval.get("student_by_condition", {}).get("complete")
+    teacher_complete = teacher_eval.get("teacher_by_condition", {}).get("complete")
+    if student_complete is None or teacher_complete is None:
+        return None
+    per_region = {}
+    for region in ("NET", "ED", "ET"):
+        s = student_complete.get(f"{region}_dice_mean")
+        t = teacher_complete.get(f"{region}_dice_mean")
+        per_region[region] = {
+            "teacher_dice_mean": t, "student_dice_mean": s,
+            "teacher_minus_student": (t - s) if (t is not None and s is not None) else None,
+        }
+    comparison = {
+        "condition": "complete",
+        "n_val_patients": full_eval.get("n_val_patients"),
+        "val_patient_ids": full_eval.get("val_patient_ids"),
+        "per_region": per_region,
+        "note": "Positive teacher_minus_student means the teacher (complete-modality, no Adapter Bank/GARM) "
+                "scored higher than the student on this region -- the expected direction, since the student "
+                "must also handle missing-modality conditions the teacher never faces. A near-zero or negative "
+                "gap on 'complete' would indicate the student matches or exceeds the teacher even on its easiest "
+                "condition, which should be checked against training_summary_corrected.json's own best_val_dice "
+                "before being reported as an improvement.",
+    }
+    TEACHER_VS_STUDENT_COMPARISON_PATH.write_text(json.dumps(comparison, indent=2, default=str))
+    return comparison
+
+
 # ------------------------------------------------------------- step 6/7 -----
 def step6_7_export_and_register(teacher_checkpoint: Path, selected_student_checkpoint: Path, model_config_kwargs: dict) -> dict:
     _log("STEP 6/7: export deployment-compatible weights and register the model")
@@ -323,6 +400,7 @@ def _read_csv_rows(path: Path) -> list[dict]:
 
 def build_comprehensive_experiment_artifact(
     completion: dict, checkpoints: dict, selection: dict, export_paths: dict, full_eval_summary_path: Path,
+    teacher_eval_summary_path: Path | None = None, teacher_comparison: dict | None = None,
 ) -> dict:
     """Backend-correction directive (2026-12-05, item 6): this step used to
     register ONLY `selection_eval_{candidate}.json` -- the small, cheap
@@ -350,6 +428,7 @@ def build_comprehensive_experiment_artifact(
     separate, deliberately deferred, CPU-gated step); it is `None`
     otherwise, never fabricated."""
     full_eval = _read_json_if_exists(full_eval_summary_path) or {}
+    teacher_eval = _read_json_if_exists(teacher_eval_summary_path) if teacher_eval_summary_path else None
     adapter_usage = _read_json_if_exists(ARTIFACT_DIR / "adapter_usage_counts_corrected.json")
     artifact = {
         "experiment_name": "AdaMM corrected student training (balanced 15-combination sampling, 137/24/39 split)",
@@ -360,7 +439,8 @@ def build_comprehensive_experiment_artifact(
         "adapter_update_counts": adapter_usage.get("usage_counts") if adapter_usage else None,
         "per_patient_evaluation_rows": _read_csv_rows(ARTIFACT_DIR / "student_val_results.csv"),
         "student_by_condition": full_eval.get("student_by_condition"),
-        "teacher_by_condition": full_eval.get("teacher_by_condition"),  # None unless a separate teacher evaluation (item 8) has been run
+        "teacher_by_condition": teacher_eval.get("teacher_by_condition") if teacher_eval else None,  # None unless step_evaluate_teacher ran
+        "teacher_vs_student_comparison": teacher_comparison,  # None unless build_teacher_vs_student_comparison also ran (same cohort check)
         "checkpoint_hashes": {
             "teacher_training_checkpoint": {"path": str(checkpoints["teacher_best"]), "sha256": _sha256(checkpoints["teacher_best"])},
             "selected_student_training_checkpoint": {"candidate": selection["selected"], "path": str(selection["selected_path"]), "sha256": _sha256(selection["selected_path"])},
@@ -507,6 +587,9 @@ def step12_compile_final_zip(
         ARTIFACT_DIR / "student_val_results.csv",
         ARTIFACT_DIR / "evaluation_summary.md",
         ARTIFACT_DIR / "teacher_training_history.csv",
+        ARTIFACT_DIR / "teacher_val_results.csv",
+        TEACHER_EVAL_SUMMARY_PATH,
+        TEACHER_VS_STUDENT_COMPARISON_PATH,
         # Real path-naming bug fixed (2026-12-05, backend-correction directive item 6/10): these
         # two used to name the ARCHIVED-DEFECTIVE run's own file names (student_training_history.csv,
         # adapter_usage_counts.json), which scripts/run_adamm_main_training.py's now-archived run
@@ -569,8 +652,15 @@ def main() -> None:
         selection = step4_5_evaluate_and_select(checkpoints, model_config_kwargs, args.max_val_patients_for_selection)
         export_paths = step6_7_export_and_register(checkpoints["teacher_best"], selection["selected_path"], model_config_kwargs)
         full_eval_summary_path = step_evaluate_selected_checkpoint_full(selection, model_config_kwargs, args.max_val_patients_for_full_eval)
+        teacher_eval_summary_path = step_evaluate_teacher(checkpoints["teacher_best"], model_config_kwargs, args.max_val_patients_for_full_eval)
+        teacher_comparison = build_teacher_vs_student_comparison(full_eval_summary_path, teacher_eval_summary_path)
+        if teacher_comparison:
+            _log(f"  teacher-vs-student (complete-modality, {teacher_comparison['n_val_patients']} identical patients): {teacher_comparison['per_region']}")
 
-        comprehensive_artifact = build_comprehensive_experiment_artifact(completion, checkpoints, selection, export_paths, full_eval_summary_path)
+        comprehensive_artifact = build_comprehensive_experiment_artifact(
+            completion, checkpoints, selection, export_paths, full_eval_summary_path,
+            teacher_eval_summary_path, teacher_comparison,
+        )
         _log(f"  comprehensive experiment artifact written to {FINAL_EXPERIMENT_ARTIFACT_PATH} "
              f"({len(comprehensive_artifact['per_patient_evaluation_rows'])} per-patient rows, "
              f"{len(comprehensive_artifact['corrected_student_training_history'])} training-history rows)")

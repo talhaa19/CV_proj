@@ -164,3 +164,66 @@ def test_build_comprehensive_experiment_artifact_assembles_real_sources_not_just
     assert artifact["training_completion_summary"] == {"epochs_completed": 16}
     assert delivery.FINAL_EXPERIMENT_ARTIFACT_PATH.exists()
     assert json.loads(delivery.FINAL_EXPERIMENT_ARTIFACT_PATH.read_text()) == artifact
+
+
+def test_build_comprehensive_experiment_artifact_includes_real_teacher_comparison_when_run(tmp_path, monkeypatch):
+    """Once a teacher evaluation genuinely ran (step_evaluate_teacher), its real
+    teacher_by_condition and the honest teacher-vs-student comparison must be
+    included -- not left None as if no teacher evaluation happened."""
+    _patch_dirs(monkeypatch, tmp_path)
+    monkeypatch.setattr(delivery, "FINAL_EXPERIMENT_ARTIFACT_PATH", tmp_path / "artifacts" / "final_experiment_artifact.json")
+
+    full_eval_path = delivery.ARTIFACT_DIR / "evaluation_summary.json"
+    full_eval_path.write_text(json.dumps({
+        "student_by_condition": {"complete": {"NET_dice_mean": 0.7}},
+        "val_patient_ids": ["P1", "P2"], "n_val_patients": 2, "lesion_checkpoint_path": None,
+    }))
+    teacher_eval_path = delivery.ARTIFACT_DIR / "teacher_evaluation_summary.json"
+    teacher_eval_path.write_text(json.dumps({
+        "teacher_by_condition": {"complete": {"NET_dice_mean": 0.9}},
+        "val_patient_ids": ["P1", "P2"], "n_val_patients": 2,
+    }))
+    comparison = delivery.build_teacher_vs_student_comparison(full_eval_path, teacher_eval_path)
+    assert comparison is not None
+
+    checkpoints = {"teacher_best": _write_fake_checkpoint(tmp_path / "teacher_main_best.pt")}
+    export_paths = {
+        "teacher": _write_fake_checkpoint(tmp_path / "deploy_teacher.pt"),
+        "student": _write_fake_checkpoint(tmp_path / "deploy_student.pt"),
+        "lesion_head": _write_fake_checkpoint(tmp_path / "deploy_lesion_head.pt"),
+    }
+    selection = _fake_selection(tmp_path)
+    completion = {"complete": True, "summary": {"epochs_completed": 16}}
+
+    artifact = delivery.build_comprehensive_experiment_artifact(
+        completion, checkpoints, selection, export_paths, full_eval_path, teacher_eval_path, comparison,
+    )
+    assert artifact["teacher_by_condition"] == {"complete": {"NET_dice_mean": 0.9}}
+    assert artifact["teacher_vs_student_comparison"]["per_region"]["NET"] == {
+        "teacher_dice_mean": 0.9, "student_dice_mean": 0.7, "teacher_minus_student": pytest.approx(0.2),
+    }
+
+
+def test_build_teacher_vs_student_comparison_returns_none_when_either_summary_missing(tmp_path, monkeypatch):
+    _patch_dirs(monkeypatch, tmp_path)
+    missing = delivery.ARTIFACT_DIR / "does_not_exist.json"
+    present = delivery.ARTIFACT_DIR / "evaluation_summary.json"
+    present.write_text(json.dumps({"student_by_condition": {}}))
+    assert delivery.build_teacher_vs_student_comparison(present, missing) is None
+    assert delivery.build_teacher_vs_student_comparison(missing, present) is None
+
+
+def test_build_teacher_vs_student_comparison_refuses_mismatched_cohorts(tmp_path, monkeypatch):
+    """Real correctness requirement (user directive): a comparison is only honest if both
+    evaluations covered the IDENTICAL validation patients -- refuse rather than silently
+    compare different cohorts and imply they're comparable."""
+    _patch_dirs(monkeypatch, tmp_path)
+    full_eval_path = delivery.ARTIFACT_DIR / "evaluation_summary.json"
+    full_eval_path.write_text(json.dumps({
+        "student_by_condition": {"complete": {}}, "val_patient_ids": ["P1", "P2"],
+    }))
+    teacher_eval_path = delivery.ARTIFACT_DIR / "teacher_evaluation_summary.json"
+    teacher_eval_path.write_text(json.dumps({"teacher_by_condition": {"complete": {}}, "val_patient_ids": ["P1", "P3"]}))
+
+    with pytest.raises(delivery.DeliveryStepFailed, match="differ"):
+        delivery.build_teacher_vs_student_comparison(full_eval_path, teacher_eval_path)

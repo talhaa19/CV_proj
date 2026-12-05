@@ -27,7 +27,7 @@ from monai.transforms import NormalizeIntensity
 from oncoscope.inference.predict import IncompatibleModalityGeometryError, _load_separate_modalities
 from oncoscope.models.adamm.backbone import N_MODALITIES, modality_mask_to_combination_id
 from oncoscope.models.adamm.lgrm import LesionPresenceHead, N_LESION_TYPES
-from oncoscope.models.adamm.model import AdaMMConfig, AdaMMStudent
+from oncoscope.models.adamm.model import AdaMMConfig, AdaMMStudent, AdaMMTeacher
 from oncoscope.preprocessing.adamm_transforms import PRETREAT_MODALITY_ORDER
 
 REQUIRED_MODALITIES = PRETREAT_MODALITY_ORDER  # ["T1", "T1Gd", "T2", "FLAIR"]
@@ -81,6 +81,32 @@ class AdaMMCheckpointRegistry:
                 lesion_head.eval()
 
             cls._cache[key] = (student, lesion_head)
+        return cls._cache[key]
+
+    @classmethod
+    def clear(cls) -> None:
+        cls._cache.clear()
+
+
+class AdaMMTeacherCheckpointRegistry:
+    """Mirrors AdaMMCheckpointRegistry's caching pattern for the teacher
+    branch -- kept as a separate cache/class since AdaMMTeacher is a
+    different architecture (no Adapter Bank, no GARM, no combination_id
+    argument) and must never be cross-loaded with the student cache."""
+
+    _cache: dict[str, AdaMMTeacher] = {}
+
+    @classmethod
+    def get(cls, checkpoint_path: Path, model_config: AdaMMConfig) -> AdaMMTeacher:
+        key = str(Path(checkpoint_path).resolve())
+        if key not in cls._cache:
+            teacher = AdaMMTeacher(model_config)
+            state_dict = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+            result = teacher.load_state_dict(state_dict, strict=True)
+            if result.missing_keys or result.unexpected_keys:
+                raise RuntimeError(f"AdaMM teacher checkpoint mismatch: missing={result.missing_keys} unexpected={result.unexpected_keys}")
+            teacher.eval()
+            cls._cache[key] = teacher
         return cls._cache[key]
 
     @classmethod
@@ -221,5 +247,66 @@ def run_adamm_inference(
     return AdaMMInferenceResult(
         probabilities=probs, binary_masks=binary, presence_probabilities=presence_probs,
         affine=affine, original_shape=original_shape, present_modalities=present, missing_modalities=missing,
+        latency_seconds=latency, device=device,
+    )
+
+
+def run_adamm_teacher_inference(
+    checkpoint_path: Path,
+    modality_paths: dict[str, Path],
+    model_config: Optional[AdaMMConfig] = None,
+    roi_size: tuple[int, int, int] = (64, 64, 64),
+    sw_batch_size: int = 1,
+    overlap: float = 0.25,
+) -> AdaMMInferenceResult:
+    """Teacher-branch counterpart to run_adamm_inference, added 2026-12-05
+    for the required teacher-vs-student comparison (see model.py's own
+    module docstring: "the teacher branch performs high-quality
+    segmentation using complete multi-modal inputs"). Unlike the student,
+    the teacher was never trained on a missing-modality input (no Adapter
+    Bank, no combination_id routing) -- zero-filling a missing channel here
+    would feed the teacher a distribution it never saw and produce a
+    meaningless number, so this raises rather than silently zero-filling.
+    Only ever called with all four modalities present (the "complete"
+    condition), by construction from the evaluation script.
+
+    presence_probabilities is always None: LGRM is shared architecture, but
+    the real deployment flow never gates the teacher's output with it (the
+    teacher is training/evaluation-only, discarded at inference -- model.py
+    docstring), so there is no trained inference-time use of it here to
+    reproduce honestly."""
+    model_config = model_config or AdaMMConfig(out_channels=N_LESION_TYPES)
+    t0 = time.perf_counter()
+
+    channels, affine = _load_separate_modalities(modality_paths)
+    missing = detect_missing_modalities(channels)
+    if missing:
+        raise MissingModalityError(f"AdaMM teacher inference requires all 4 modalities (complete condition only); missing: {missing}")
+    present = list(REQUIRED_MODALITIES)
+
+    original_shape = next(iter(channels.values())).shape
+    stacked = np.stack([channels[m] for m in REQUIRED_MODALITIES], axis=0)
+    tensor = torch.from_numpy(stacked).float()
+    tensor = NormalizeIntensity(nonzero=True, channel_wise=True)(tensor).unsqueeze(0)  # (1, 4, H, W, D)
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    teacher = AdaMMTeacherCheckpointRegistry.get(checkpoint_path, model_config)
+    teacher = teacher.to(device)
+    tensor = tensor.to(device)
+
+    def _teacher_forward(x: torch.Tensor) -> torch.Tensor:
+        return teacher(x)["logits"]
+
+    inferer = SlidingWindowInferer(roi_size=roi_size, sw_batch_size=sw_batch_size, overlap=overlap, mode="gaussian")
+    with torch.no_grad():
+        logits = inferer(tensor, _teacher_forward)
+        probs = torch.sigmoid(logits)[0].cpu().numpy().astype(np.float32)  # (3, H, W, D)
+
+    binary = _decode_mutually_exclusive_masks(probs)
+    latency = time.perf_counter() - t0
+
+    return AdaMMInferenceResult(
+        probabilities=probs, binary_masks=binary, presence_probabilities=None,
+        affine=affine, original_shape=original_shape, present_modalities=present, missing_modalities=[],
         latency_seconds=latency, device=device,
     )

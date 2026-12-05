@@ -166,3 +166,77 @@ def test_evaluate_checkpoint_refuses_to_append_to_a_headerless_file(monkeypatch,
         evalmod.evaluate_checkpoint(
             Path("fake_checkpoint.pt"), None, ["P1"], _FakeModelConfig(16), [[True, False, False, False]], out_csv,
         )
+
+
+# ---------------------------------------------------------------------------
+# Teacher-vs-student comparison (2026-12-05): evaluate_teacher_checkpoint is
+# the teacher-branch counterpart to evaluate_checkpoint, added for the
+# required "compare teacher and student on identical complete-modality
+# validation cases" directive. Same resumability/header-safety discipline,
+# exercised directly here with a mocked teacher-inference call (no real
+# model/dataset involved).
+# ---------------------------------------------------------------------------
+
+def _fake_teacher_inference_result():
+    from oncoscope.inference.adamm_predict import AdaMMInferenceResult
+    import numpy as np
+
+    mask = np.zeros((3, 4, 4, 4), dtype="uint8")
+    return AdaMMInferenceResult(
+        probabilities=mask.astype("float32"), binary_masks=mask, presence_probabilities=None,
+        affine=np.eye(4), original_shape=mask.shape[1:], present_modalities=["T1", "T1Gd", "T2", "FLAIR"],
+        missing_modalities=[], latency_seconds=0.02, device="cpu",
+    )
+
+
+def test_evaluate_teacher_checkpoint_writes_complete_condition_rows_only(monkeypatch, tmp_path):
+    out_csv = tmp_path / "teacher_val_results.csv"
+
+    def fake_run_adamm_teacher_inference(**kwargs):
+        return _fake_teacher_inference_result()
+
+    def fake_patient_files(patient_dir, pid):
+        return {"label": tmp_path / f"{pid}_label.nii.gz", "T1": tmp_path / f"{pid}_T1.nii.gz",
+                "T1Gd": tmp_path / f"{pid}_T1Gd.nii.gz", "T2": tmp_path / f"{pid}_T2.nii.gz", "FLAIR": tmp_path / f"{pid}_FLAIR.nii.gz"}
+
+    def fake_load_ground_truth(label_path):
+        import numpy as np
+        return np.zeros((3, 4, 4, 4), dtype="uint8")
+
+    monkeypatch.setattr(evalmod, "run_adamm_teacher_inference", fake_run_adamm_teacher_inference)
+    monkeypatch.setattr(evalmod, "patient_files", fake_patient_files)
+    monkeypatch.setattr(evalmod, "load_ground_truth", fake_load_ground_truth)
+    monkeypatch.setattr(evalmod, "checkpoint_sha256", lambda path: "teacherhash")
+
+    rows = evalmod.evaluate_teacher_checkpoint(Path("fake_teacher.pt"), ["P1", "P2"], _FakeModelConfig(16), out_csv)
+    assert len(rows) == 2
+    assert {r["patient"] for r in rows} == {"P1", "P2"}
+    assert all(r["condition"] == "complete" for r in rows)
+
+
+def test_evaluate_teacher_checkpoint_resumes_already_completed_patients(monkeypatch, tmp_path):
+    out_csv = tmp_path / "teacher_val_results.csv"
+    calls = []
+
+    def fake_run_adamm_teacher_inference(**kwargs):
+        calls.append(kwargs)
+        return _fake_teacher_inference_result()
+
+    def fake_patient_files(patient_dir, pid):
+        return {"label": tmp_path / f"{pid}_label.nii.gz", "T1": tmp_path / f"{pid}_T1.nii.gz",
+                "T1Gd": tmp_path / f"{pid}_T1Gd.nii.gz", "T2": tmp_path / f"{pid}_T2.nii.gz", "FLAIR": tmp_path / f"{pid}_FLAIR.nii.gz"}
+
+    def fake_load_ground_truth(label_path):
+        import numpy as np
+        return np.zeros((3, 4, 4, 4), dtype="uint8")
+
+    monkeypatch.setattr(evalmod, "run_adamm_teacher_inference", fake_run_adamm_teacher_inference)
+    monkeypatch.setattr(evalmod, "patient_files", fake_patient_files)
+    monkeypatch.setattr(evalmod, "load_ground_truth", fake_load_ground_truth)
+    monkeypatch.setattr(evalmod, "checkpoint_sha256", lambda path: "teacherhash")
+
+    evalmod.evaluate_teacher_checkpoint(Path("fake_teacher.pt"), ["P1"], _FakeModelConfig(16), out_csv)
+    assert len(calls) == 1
+    rows = evalmod.evaluate_teacher_checkpoint(Path("fake_teacher.pt"), ["P1", "P2"], _FakeModelConfig(16), out_csv)
+    assert len(calls) == 2  # only P2 re-ran; P1 was skipped as already-done
+    assert {r["patient"] for r in rows} == {"P1", "P2"}
