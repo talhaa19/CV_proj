@@ -30,5 +30,6 @@
 
 ## What this means for the rest of the project right now
 
-- The old MSD Task01_BrainTumour dataset and its packages are **NOT deleted or quarantined yet** — the directive's own safety rule ("Before irreversible deletion, verify that the new dataset has been successfully acquired and validated") is being followed. Nothing is removed until the real Pretreat-MetsToBrain-Masks data is confirmed present and validated.
+- **Update (2026-12-05, later the same day): the old MSD Task01_BrainTumour dataset and all MSD-derived zip packages have been removed**, on the user's explicit instruction, overriding the default "wait until the new dataset is validated" caution stated above. ~19.7GB recovered (`data/raw/msd_task01/`, the 4.7GB full-dataset GPU zip, and the M2-C GPU package deliverables on Desktop). Full inventory and what was deliberately preserved (manifests/provenance, historical figures, reusable code, the independent pretrained checkpoint) is in `docs/handoff/ADAMM_EXECUTION_PROGRESS.md`.
+- **Practical consequence**: there is now no local brain MRI dataset at all until Pretreat-MetsToBrain-Masks is acquired. Any CPU correctness work until then uses purely synthetic tensors (already the pattern for all AdaMM architecture tests, which never depended on real data).
 - Everything that doesn't require the actual pixel data (architecture re-implementation with synthetic-tensor correctness tests, documentation, research registry, traceability matrix) proceeds unblocked — see the execution progress doc for what's been done.
