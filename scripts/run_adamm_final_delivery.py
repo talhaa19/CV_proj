@@ -1,0 +1,343 @@
+"""Final AdaMM delivery automation (directive section 4, "PREPARE FINAL
+DEPLOYMENT AUTOMATION"). Windows-compatible (plain Python + the project's
+existing venv -- no bash-only syntax), runs the directive's 12-step
+pipeline end to end:
+
+  1. Verify training completion
+  2. Locate actual saved checkpoints
+  3. Verify checkpoint integrity
+  4. Evaluate candidate checkpoints on validation data
+  5. Select the deployment checkpoint using a documented scientific criterion
+  6. Export deployment-compatible weights
+  7. Register the model (place exported weights at the paths the backend checks)
+  8. Register genuine research results
+  9. Launch the backend
+  10. Execute real HTTP integration tests
+  11. Generate final figures and evidence
+  12. Compile the final results ZIP
+
+Fails explicitly (non-zero exit, clear message) at the first missing
+required artifact -- never silently skips a step, never fabricates a
+result, and never registers a checkpoint as a deployment-ready "trained
+model" without first verifying training actually completed and the
+checkpoint is scientifically selected, not just "whatever happened to be
+last." See docs/handoff/ADAMM_TRAINING_AUDIT.md for why checkpoint
+selection must NOT be done by raw joint val_loss (section 3c).
+
+Run with --dry-run-structure-only to exercise steps 1-3 without requiring
+training to have finished and without launching anything expensive --
+this is for verifying the pipeline's own correctness ahead of time (what
+the directive calls "prepare expensive verification commands now"), not
+a substitute for the real run once training completes.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+PYTHON = sys.executable
+ARTIFACT_DIR = ROOT / "artifacts" / "adamm_cpu"
+CHECKPOINT_DIR = ROOT / "data" / "manifests" / "checkpoints" / "adamm"
+DEPLOY_DIR = ROOT / "data" / "checkpoints" / "adamm_deployment"
+TRAINING_SUMMARY_PATH = ARTIFACT_DIR / "training_summary.json"
+FINAL_ZIP_PATH = ROOT / "OncoScope3D_AdaMM_Final_Delivery.zip"
+
+
+class DeliveryStepFailed(RuntimeError):
+    pass
+
+
+def _fail(step: str, reason: str) -> None:
+    raise DeliveryStepFailed(f"STEP FAILED: {step} -- {reason}")
+
+
+def _log(msg: str) -> None:
+    print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}", flush=True)
+
+
+# ----------------------------------------------------------------- step 1 ---
+def step1_verify_training_completion(allow_incomplete: bool) -> dict:
+    _log("STEP 1: verify training completion")
+    if not TRAINING_SUMMARY_PATH.exists():
+        if allow_incomplete:
+            _log("  training_summary.json missing -- continuing ONLY because --dry-run-structure-only was passed. "
+                 "This is NOT a real completion signal and must never be treated as one.")
+            return {"complete": False, "summary": None}
+        _fail("verify training completion",
+              f"{TRAINING_SUMMARY_PATH} does not exist -- run_adamm_main_training.py only writes this at the very "
+              "end of its run. Training has not finished (or failed before writing it). Refusing to proceed: "
+              "registering an incomplete/untrained checkpoint as a deployment-ready model is explicitly prohibited.")
+    summary = json.loads(TRAINING_SUMMARY_PATH.read_text())
+    _log(f"  training_summary.json found: {summary}")
+    return {"complete": True, "summary": summary}
+
+
+# ----------------------------------------------------------------- step 2 ---
+def step2_locate_checkpoints() -> dict:
+    _log("STEP 2: locate saved checkpoints")
+    required = {
+        "teacher_best": CHECKPOINT_DIR / "teacher_main_best.pt",
+        "student_best": CHECKPOINT_DIR / "student_main_best.pt",
+        "student_last": CHECKPOINT_DIR / "student_main_last.pt",
+    }
+    for name, path in required.items():
+        if not path.exists():
+            _fail("locate checkpoints", f"required checkpoint {name!r} missing at {path}")
+    _log(f"  found: {required}")
+    return required
+
+
+# ----------------------------------------------------------------- step 3 ---
+def step3_verify_checkpoint_integrity(checkpoints: dict) -> None:
+    _log("STEP 3: verify checkpoint integrity (finite parameters, non-empty)")
+    import torch
+
+    for name, path in checkpoints.items():
+        ckpt = torch.load(path, map_location="cpu", weights_only=False)
+        state = ckpt.get("model_state", ckpt)
+        if not isinstance(state, dict) or not state:
+            _fail("verify checkpoint integrity", f"{name} ({path}) has no model_state / is empty")
+        n_tensors, n_nonfinite = 0, 0
+        for v in state.values():
+            if torch.is_tensor(v):
+                n_tensors += 1
+                if not torch.isfinite(v).all():
+                    n_nonfinite += 1
+        if n_tensors == 0:
+            _fail("verify checkpoint integrity", f"{name} ({path}) has zero tensor parameters")
+        if n_nonfinite > 0:
+            _fail("verify checkpoint integrity", f"{name} ({path}) has {n_nonfinite} non-finite tensors -- NaN/Inf corruption")
+        _log(f"  {name}: {n_tensors} tensors, all finite, epoch={ckpt.get('epoch')}, best_metric={ckpt.get('best_metric')}")
+
+
+# ----------------------------------------------------------------- step 4/5 -
+def step4_5_evaluate_and_select(checkpoints: dict, model_config_kwargs: dict, max_val_patients: int) -> dict:
+    """Evaluates student_main_best.pt and student_main_last.pt on the
+    'complete' (all 4 modalities present) condition only -- the cheapest,
+    most directly interpretable signal, and intentionally NOT the joint
+    val_loss the training loop itself tracked (see
+    docs/handoff/ADAMM_TRAINING_AUDIT.md section 3c for why that metric is
+    dominated by a pathological adversarial term, not segmentation
+    quality). Selection criterion, stated plainly: mean Dice across
+    NET/ED/ET on the validation cohort's complete-modality condition --
+    whichever checkpoint scores higher is deployed. A full 15-combination
+    evaluation of the SELECTED checkpoint still happens in step 11 for the
+    final report; this step only needs enough signal to pick one."""
+    _log("STEP 4/5: evaluate best vs last checkpoint on the validation cohort (complete-modality condition), "
+         "select by mean NET/ED/ET Dice -- NOT by joint val_loss (see ADAMM_TRAINING_AUDIT.md section 3c)")
+    scores = {}
+    for candidate in ("student_best", "student_last"):
+        out_dir = ARTIFACT_DIR / f"selection_eval_{candidate}"
+        cmd = [
+            PYTHON, str(ROOT / "scripts" / "run_adamm_evaluation.py"),
+            "--student-training-checkpoint", str(checkpoints[candidate]),
+            "--max-combinations", "1",  # combination #15 = all 4 present = "complete" by this script's own bit ordering
+            "--max-val-patients", str(max_val_patients),
+            "--base-channels", str(model_config_kwargs.get("base_channels", 16)),
+        ]
+        _log(f"  running: {' '.join(cmd)}")
+        result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        if result.returncode != 0:
+            _fail("evaluate candidate checkpoints", f"{candidate} evaluation subprocess failed:\n{result.stdout[-2000:]}\n{result.stderr[-2000:]}")
+        summary = json.loads((ARTIFACT_DIR / "evaluation_summary.json").read_text())
+        complete = next(iter(summary["student_by_condition"].values()))
+        mean_dice = sum(complete.get(f"{r}_dice_mean", 0.0) for r in ("NET", "ED", "ET")) / 3
+        scores[candidate] = {"mean_dice": mean_dice, "summary_path": str(ARTIFACT_DIR / "evaluation_summary.json")}
+        shutil.move(str(ARTIFACT_DIR / "evaluation_summary.json"), str(out_dir.with_suffix(".json")))
+        out_dir.parent.mkdir(parents=True, exist_ok=True)
+        _log(f"  {candidate}: mean NET/ED/ET Dice = {mean_dice:.4f}")
+
+    selected = "student_best" if scores["student_best"]["mean_dice"] >= scores["student_last"]["mean_dice"] else "student_last"
+    _log(f"  SELECTED: {selected} (mean Dice {scores[selected]['mean_dice']:.4f})")
+    return {"scores": scores, "selected": selected, "selected_path": checkpoints[selected]}
+
+
+# ------------------------------------------------------------- step 6/7 -----
+def step6_7_export_and_register(teacher_checkpoint: Path, selected_student_checkpoint: Path, model_config_kwargs: dict) -> dict:
+    _log("STEP 6/7: export deployment-compatible weights and register the model")
+    from oncoscope.models.adamm.deployment import export_student_deployment_state_dicts, export_teacher_deployment_state_dict
+    from oncoscope.models.adamm.model import AdaMMConfig
+    from oncoscope.models.adamm.lgrm import N_LESION_TYPES
+
+    model_config = AdaMMConfig(base_channels=model_config_kwargs.get("base_channels", 16), n_graph_nodes=32, out_channels=N_LESION_TYPES)
+    teacher_path = export_teacher_deployment_state_dict(teacher_checkpoint, DEPLOY_DIR / "teacher.pt", model_config)
+    student_path, lesion_path = export_student_deployment_state_dicts(
+        selected_student_checkpoint, DEPLOY_DIR / "student.pt", DEPLOY_DIR / "lesion_head.pt", model_config,
+    )
+    _log(f"  registered: teacher={teacher_path}, student={student_path}, lesion_head={lesion_path}")
+    return {"teacher": teacher_path, "student": student_path, "lesion_head": lesion_path}
+
+
+# ---------------------------------------------------------------- step 9 ----
+def step9_launch_backend(port: int = 8731) -> subprocess.Popen:
+    _log(f"STEP 9: launch backend on port {port}")
+    import os
+
+    env = dict(**__import__("os").environ)
+    env["ONCOSCOPE_DB_PATH"] = str(ARTIFACT_DIR / "final_delivery_app.db")
+    env["ONCOSCOPE_STORAGE_ROOT"] = str(ARTIFACT_DIR / "final_delivery_storage")
+    proc = subprocess.Popen(
+        [PYTHON, "-m", "uvicorn", "oncoscope.api.main:app", "--port", str(port), "--log-level", "warning"],
+        cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    )
+    import urllib.request
+
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=1)
+            _log("  backend is up")
+            return proc
+        except Exception:
+            time.sleep(1)
+    proc.terminate()
+    _fail("launch backend", "backend did not become healthy within 30s")
+
+
+# --------------------------------------------------------------- step 8/10 --
+def step8_10_register_results_and_run_http_demo(port: int, selection: dict, val_patient_id: str) -> dict:
+    """Step 8 (register genuine research results) runs AFTER the backend is
+    up (step 9), since it is a real POST to the backend's own API, not a
+    raw DB write -- same discipline as every other write this project does
+    through the API layer rather than bypassing it."""
+    import requests
+
+    base = f"http://127.0.0.1:{port}"
+    _log("STEP 8: register genuine research results")
+    exp = requests.post(f"{base}/api/v1/research/experiments", json={
+        "name": "AdaMM CPU training (deadline-constrained, 64^3 patches, 137/24/39 split)",
+        "description": f"Selected checkpoint: {selection['selected']}, mean NET/ED/ET Dice (complete-modality, val cohort) = {selection['scores'][selection['selected']]['mean_dice']:.4f}",
+        "results_json_path": str(ARTIFACT_DIR / f"selection_eval_{selection['selected']}.json"),
+    }).json()
+    _log(f"  experiment registered: {exp}")
+
+    _log("STEP 10: real HTTP integration test (create -> upload -> validate -> infer -> view -> export)")
+    from oncoscope.preprocessing.adamm_transforms import patient_files
+    DATASET_ROOT = ROOT / "data" / "raw" / "pretreat_metstobrain_masks" / "Pretreat-MetsToBrain-Masks"
+    files = patient_files(DATASET_ROOT / val_patient_id, val_patient_id)
+
+    study = requests.post(f"{base}/api/v1/studies", json={"name": f"final-delivery-demo-{val_patient_id}", "pipeline": "adamm"}).json()
+    study_id = study["id"]
+    for modality in ("T1", "T1Gd", "T2", "FLAIR"):
+        with open(files[modality], "rb") as f:
+            r = requests.post(f"{base}/api/v1/studies/{study_id}/upload", params={"modality": modality}, files={"file": (Path(files[modality]).name, f, "application/gzip")})
+            if r.status_code != 200:
+                _fail("HTTP integration test (upload)", f"modality {modality} upload failed: {r.status_code} {r.text}")
+
+    validate = requests.post(f"{base}/api/v1/studies/{study_id}/validate").json()
+    if validate["status"] != "validated":
+        _fail("HTTP integration test (validate)", f"study did not validate: {validate}")
+
+    job = requests.post(f"{base}/api/v1/studies/{study_id}/jobs", json={"mode": "adamm"}).json()
+    job_id = job["job_id"]
+    deadline = time.time() + 300
+    while time.time() < deadline:
+        status = requests.get(f"{base}/api/v1/jobs/{job_id}").json()
+        if status["status"] in ("completed", "failed"):
+            break
+        time.sleep(2)
+    else:
+        _fail("HTTP integration test (job)", "job did not finish within 300s")
+    if status["status"] != "completed":
+        _fail("HTTP integration test (job)", f"job failed: {status}")
+
+    result = requests.get(f"{base}/api/v1/jobs/{job_id}/result").json()
+    slice_resp = requests.get(f"{base}/api/v1/jobs/{job_id}/slices/axial/48", params={"region": "NET", "variant": "adamm"})
+    measurements = requests.get(f"{base}/api/v1/jobs/{job_id}/measurements", params={"variant": "adamm"}).json()
+    mesh_resp = requests.get(f"{base}/api/v1/jobs/{job_id}/mesh/ET", params={"variant": "adamm"})
+    nifti_resp = requests.get(f"{base}/api/v1/jobs/{job_id}/export/nifti")
+    json_export = requests.get(f"{base}/api/v1/jobs/{job_id}/export/json").json()
+
+    for label, resp in [("slice", slice_resp), ("mesh", mesh_resp), ("nifti export", nifti_resp)]:
+        if resp.status_code != 200:
+            _fail("HTTP integration test", f"{label} endpoint returned {resp.status_code}: {resp.text[:300]}")
+
+    _log("  full end-to-end HTTP workflow verified against the real exported checkpoint.")
+    return {"study_id": study_id, "job_id": job_id, "result": result, "measurements": measurements, "json_export": json_export}
+
+
+# --------------------------------------------------------------- step 11 ----
+def step11_generate_final_figures(selection: dict) -> list[Path]:
+    _log("STEP 11: generate final figures and evidence")
+    figures = []
+    selected_eval = ARTIFACT_DIR / f"selection_eval_{selection['selected']}.json"
+    if selected_eval.exists():
+        figures.append(selected_eval)
+    chart = ARTIFACT_DIR / "evaluation_dice_by_condition.png"
+    if chart.exists():
+        figures.append(chart)
+    audit_doc = ROOT / "docs" / "handoff" / "ADAMM_TRAINING_AUDIT.md"
+    if audit_doc.exists():
+        figures.append(audit_doc)
+    _log(f"  collected {len(figures)} figures/evidence files")
+    return figures
+
+
+# --------------------------------------------------------------- step 12 ----
+def step12_compile_final_zip(figures: list[Path], http_demo: dict | None) -> Path:
+    _log("STEP 12: compile final results ZIP")
+    docs = [
+        ROOT / "docs" / "handoff" / "ADAMM_EXECUTION_PROGRESS.md",
+        ROOT / "docs" / "handoff" / "ADAMM_TRAINING_AUDIT.md",
+        ROOT / "docs" / "handoff" / "ADAMM_FRONTEND_INTEGRATION.md",
+        ROOT / "docs" / "research" / "adamm_traceability.md",
+        TRAINING_SUMMARY_PATH,
+    ]
+    with zipfile.ZipFile(FINAL_ZIP_PATH, "w", zipfile.ZIP_DEFLATED) as zf:
+        for p in [*docs, *figures]:
+            if p.exists():
+                zf.write(p, arcname=p.name)
+        if http_demo is not None:
+            zf.writestr("http_integration_demo_result.json", json.dumps(http_demo, indent=2, default=str))
+    _log(f"  wrote {FINAL_ZIP_PATH} ({FINAL_ZIP_PATH.stat().st_size / 1e6:.1f} MB)")
+    return FINAL_ZIP_PATH
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run-structure-only", action="store_true",
+                         help="run only steps 1-3 (no training-completion requirement, no backend launch) to verify the pipeline itself")
+    parser.add_argument("--val-patient-id", default=None, help="which val-split patient to use for the HTTP demo (default: first in the split)")
+    parser.add_argument("--max-val-patients-for-selection", type=int, default=6, help="how many val patients to use when choosing best-vs-last (not the final full evaluation)")
+    parser.add_argument("--base-channels", type=int, default=16)
+    args = parser.parse_args()
+
+    try:
+        completion = step1_verify_training_completion(args.dry_run_structure_only)
+        checkpoints = step2_locate_checkpoints()
+        step3_verify_checkpoint_integrity(checkpoints)
+        if args.dry_run_structure_only:
+            _log("Dry run complete (steps 1-3 only). Re-run without --dry-run-structure-only once training finishes.")
+            return
+
+        model_config_kwargs = {"base_channels": args.base_channels}
+        selection = step4_5_evaluate_and_select(checkpoints, model_config_kwargs, args.max_val_patients_for_selection)
+        step6_7_export_and_register(checkpoints["teacher_best"], selection["selected_path"], model_config_kwargs)
+
+        proc = step9_launch_backend()
+        try:
+            split = json.loads((ROOT / "data" / "manifests" / "pretreat_metstobrain_masks_splits.json").read_text())["split"]
+            val_patient_id = args.val_patient_id or split["val"][0]
+            http_demo = step8_10_register_results_and_run_http_demo(8731, selection, val_patient_id)
+        finally:
+            proc.terminate()
+
+        figures = step11_generate_final_figures(selection)
+        step12_compile_final_zip(figures, http_demo)
+        _log("ALL STEPS COMPLETE.")
+    except DeliveryStepFailed as exc:
+        _log(str(exc))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

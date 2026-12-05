@@ -620,3 +620,37 @@ def test_adamm_job_mode_fails_explicitly_without_a_registered_checkpoint(monkeyp
         _time.sleep(0.1)
     assert status["status"] == "failed"
     assert "AdaMM" in status["error_detail"]
+
+
+def test_adamm_job_submission_not_blocked_by_legacy_checkpoint_unavailability(monkeypatch):
+    """Real bug found and fixed (2026-12-05): submit_job's legacy-baseline-
+    checkpoint gate used to run unconditionally -- an "adamm" job could be
+    rejected with a 503 about the LEGACY checkpoint being unavailable,
+    which has nothing to do with whether AdaMM's own checkpoint is ready."""
+    import oncoscope.api.main as main_mod
+
+    monkeypatch.setattr(main_mod, "_checkpoint_available", lambda: False)
+    monkeypatch.setattr(main_mod, "_adamm_student_available", lambda: True)
+
+    study_id = client.post("/api/v1/studies", json={"name": "legacy checkpoint unavailable"}).json()["id"]
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    for modality in ("T1", "T1Gd", "T2", "FLAIR"):
+        study.files.append(dbmod.StudyFile(modality=modality, relative_path=f"fake_{modality}.nii.gz"))
+    session.commit()
+    session.close()
+    client.post(f"/api/v1/studies/{study_id}/validate")
+
+    r_adamm = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "adamm"})
+    assert r_adamm.status_code == 200, r_adamm.json()
+
+    study_id_2 = client.post("/api/v1/studies", json={"name": "legacy checkpoint unavailable, baseline mode"}).json()["id"]
+    session = dbmod.get_session()
+    study2 = session.get(dbmod.Study, study_id_2)
+    for modality in ("FLAIR", "T1w", "T1gd", "T2w"):
+        study2.files.append(dbmod.StudyFile(modality=modality, relative_path=f"fake_{modality}.nii.gz"))
+    session.commit()
+    session.close()
+    client.post(f"/api/v1/studies/{study_id_2}/validate")
+    r_baseline = client.post(f"/api/v1/studies/{study_id_2}/jobs", json={"mode": "baseline"})
+    assert r_baseline.status_code == 503

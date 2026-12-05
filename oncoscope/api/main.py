@@ -554,7 +554,13 @@ def submit_job(study_id: str, req: SubmitJobRequest) -> dict:
             raise HTTPException(status_code=404, detail=f"study {study_id} not found")
         if study.status != "validated":
             raise HTTPException(status_code=400, detail=f"study status is '{study.status}', not 'validated' -- call POST .../validate first")
-        if not _checkpoint_available():
+        # Real bug found and fixed (2026-12-05): this check used to run unconditionally, so an
+        # "adamm" job submission could be rejected over the LEGACY baseline checkpoint's
+        # availability -- completely unrelated to whether AdaMM's own checkpoint is ready.
+        # AdaMM's own checkpoint-availability gate is enforced asynchronously inside _run_job
+        # (test_adamm_job_mode_fails_explicitly_without_a_registered_checkpoint), which this
+        # leaves unchanged.
+        if req.mode != "adamm" and not _checkpoint_available():
             raise HTTPException(status_code=503, detail="no baseline checkpoint acquired -- see docs/research/checkpoint_acquisition_m2b.md")
 
         with _jobs_lock:
