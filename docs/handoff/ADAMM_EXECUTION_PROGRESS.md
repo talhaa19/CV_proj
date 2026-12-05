@@ -2,7 +2,92 @@
 
 Tracks the instructor-approved research realignment (2026-12-05 directive: "ONCOSCOPE 3D — MANDATORY RESEARCH REALIGNMENT AND COMPLETE CPU EXECUTION"). Working alone, directly, no subagents (user instruction), on branch `main`.
 
-## Current phase: AdaMM architecture re-implementation (dataset acquisition still blocked on user action)
+## Current phase: REAL TRAINING RUNNING (launched 2026-12-05 09:19, 6-hour budget, deadline Sunday Dec 6)
+
+## 2026-12-05 later session: dataset acquired, real training launched
+
+Dataset acquisition unblocked: the user completed the manual Aspera Connect
+download. Located at `C:\Users\Administrator\Downloads\PKG - Pretreat-MetsToBrain-Masks\`,
+verified complete (200/200 patients, 1000/1000 files, 0 leftover
+`.partial`/`.aspera-ckpt` transfer markers, 1.7GB).
+
+**Relocation (directive section 3)**: verified all 1000 files against the
+official `Pretreat-MetsToBrain-Masks.sums` MD5 checksum file at the source
+BEFORE moving anything; copied (cross-drive) to
+`data/raw/pretreat_metstobrain_masks/`; re-verified all 1000 files against
+the same checksums AT THE DESTINATION; only then removed the Downloads
+copy. Zero verification failures at either point.
+
+**Real finding, not assumed**: segmentation labels are `{0,1,2,3}` across
+every patient (directly inspected, not guessed from the BraTS-MET naming
+convention) -- NOT BraTS2018's `{0,1,2,4}` the paper's own prose claims
+("label taxonomy follows BraTS 2018"). Documented in
+`oncoscope/preprocessing/adamm_transforms.py`, not silently "corrected" to
+match the paper's claim.
+
+**Validation + manifest + split (directive section 4/6)**:
+`scripts/run_adamm_dataset_validation.py` -- 200/200 patients valid,
+2002/2002 checks passed (modality completeness, cross-modality affine
+consistency, image-mask alignment, spacing, label integrity, nonfinite
+values, duplicate content), zero failures. No official split found
+published anywhere read -- generated a deterministic, disclosed,
+tumor-volume-tertile-stratified split: **train=137, val=24, test=39**
+(161 dev / 39 test -- 1 off the directive's exact 160/40 target due to
+per-stratum rounding, disclosed not hidden). Split hash
+`42d73885a9984c93ff0afc11ab02b1b6ee58f6928ae98b0a8f95afb9383aa8c8`.
+
+**Real preprocessing pipeline**: `oncoscope/preprocessing/adamm_transforms.py`
+-- loads this dataset's actual on-disk layout (4 separate 3D files per
+patient, not MSD's single 4D file), direct one-hot label split (3 disjoint
+contiguous classes, simpler than MSD's composite-region conversion). 7/7
+tests passing, including a genuine real-NIfTI-file pipeline smoke test.
+
+**Teacher pretraining module**: `oncoscope/models/adamm/teacher_training.py`
+-- directive's explicit requirement ("never rely on a randomly initialized
+frozen teacher"): no AdaMM checkpoint exists anywhere (confirmed earlier),
+so the teacher is trained from scratch (segmentation BCE+Dice loss, no
+distillation) before being frozen for student distillation. Same
+resumable-checkpoint/safety-gate conventions as the rest of this project.
+3/3 tests passing.
+
+**Real-data CPU benchmark** (directive's deadline-override section 3):
+`scripts/run_adamm_real_data_benchmark.py`, genuine train-split patients,
+not synthetic tensors: 64³=3.1s/step, 96³=8.6s/step, 128³=21.9s/step --
+clear superlinear scaling. **Selected 64³** to maximize meaningful
+optimizer updates within the 6-hour deadline-constrained budget, per the
+directive's own stated priority.
+
+**Feasibility gate (directive section 9)**: a fast (~3 min) end-to-end
+sanity run of the full two-phase orchestration script at tiny scale (2
+patients, ~0.05h budget) confirmed: finite losses throughout, teacher
+genuinely trained and its best checkpoint correctly loaded before student
+training began, student distillation ran against that genuinely-trained
+(not random) frozen teacher, no crashes. Sanity-run artifacts (log/CSV/
+checkpoints) deleted before the real launch so they don't contaminate the
+real run's scientific record.
+
+**REAL TRAINING LAUNCHED**: `scripts/run_adamm_main_training.py` via
+`scripts/launch_adamm_training.ps1`, genuinely detached from this Claude
+Code session (PowerShell `Start-Process`, survives this session ending or
+hitting a usage limit):
+- **PID**: 16632
+- **Launch command**: `powershell -File scripts\launch_adamm_training.ps1 -TotalHours 6.0 -PatchSize 64 -BaseChannels 16 -NThreads 4 -TeacherFraction 35`
+- **Structured log**: `artifacts/adamm_cpu/training.log`
+- **Live per-step JSONL**: `artifacts/adamm_cpu/training_progress.jsonl`
+- **Checkpoint dir**: `data/manifests/checkpoints/adamm/` (teacher_main_last/best.pt, student_main_last/best.pt)
+- **Monitor**: `Get-Content 'artifacts\adamm_cpu\training.log' -Wait -Tail 20`
+- **Safe interrupt**: `Stop-Process -Id 16632` (checkpoints save periodically; resumable)
+- Budget split: 2.1h teacher pretraining (35%) + 3.9h student distillation (65%), using the full 137-patient train split and 24-patient val split, never touching the 39 held-out test patients.
+- Confirmed started correctly: log shows the real split counts (137/24/39) and correct budget computation on launch.
+
+## Remaining work (planned, not yet started)
+
+- Monitor training to completion (or to the 6h budget limit).
+- Real evaluation on the val cohort (`scripts/run_adamm_evaluation.py`, already written, reuses the existing dataset-agnostic `oncoscope.evaluation.metrics`).
+- Deployment checkpoint export (teacher + student, analogous to the MSD track's `export_deployment_state_dict` pattern).
+- Backend AdaMM inference adapter + API integration + `docs/handoff/ADAMM_FRONTEND_INTEGRATION.md` for Codex.
+- Final regression suite + end-to-end HTTP verification.
+- Final deliverables zip.
 
 ## Completed
 
