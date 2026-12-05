@@ -1,7 +1,7 @@
-import { sourceIdentities, fileHash, demo } from "./identity";
-import { inspectScan } from "./scan-preview";
+import SavedAnalysis from "./saved-analysis";
+import { ModelReadiness, MethodologyDiagram } from "./methodology";
 import { MedicalHero, ModalityStory, SegmentationStory } from "./landing-story";
-import { useState, useRef } from "react";
+import { useState } from "react";
 import {
   Link,
   NavLink,
@@ -21,28 +21,16 @@ import {
   Plus,
   Search,
   Server,
-  Upload,
   ChevronLeft,
   ChevronRight,
   Trash2,
   PanelLeftClose,
-  Layers,
   Check,
   Monitor,
 } from "lucide-react";
-import {
-  available,
-  post,
-  request,
-  retainSourceFiles,
-  upload,
-  useApi,
-  type Study,
-  type RecordData,
-} from "./api";
+import { available, request, useApi, type Study, type RecordData } from "./api";
 import { Brand, Confirm, ErrorBox, Heading, State, Status } from "./ui";
 export function Landing() {
-  const caps = useApi<RecordData>("/system/capabilities");
   return (
     <div className="landing">
       <header className="landing-nav">
@@ -99,7 +87,7 @@ export function Landing() {
         <div className="landing-strip">
           <span>FOUR SEQUENCES. A SHARED PERSPECTIVE.</span>
           <div>
-            FLAIR <i /> T1-weighted <i /> T1 contrast <i /> T2-weighted
+            T1 <i /> T1Gd <i /> T2 <i /> FLAIR
           </div>
           <span>OPEN RESEARCH · GROUP G-18</span>
         </div>
@@ -123,27 +111,23 @@ export function Landing() {
             <div className="preview-bar">
               <Brand />
               <span>IMAGING WORKSTATION</span>
-              <span className="status">Live product view</span>
+              <span className="status">Historical workstation capture</span>
             </div>
             <img
               className="workstation-preview-image"
               src="/visual-kit/real/workstation-preview.png"
-              alt="Actual OncoScope workstation with genuine MRI and segmentation"
+              alt="Historical MSD workstation capture with genuine MRI and legacy segmentation"
               loading="lazy"
             />
             <div className="preview-bottom">
               Axial · Coronal · Sagittal{" "}
-              <span>Genuine segmentation. Traceable measurements.</span>
+              <span>Historical MSD / SegResNet example · not AdaMM</span>
             </div>
           </div>
         </section>
         <section className="pipeline">
           <p className="eyebrow">FROM SCAN TO SPATIAL INSIGHT</p>
-          <img
-            className="scientific-diagram"
-            src="/visual-kit/svg/scan-to-spatial-pipeline.svg"
-            alt="Multimodal input, preprocessing, SegResNet inference, native prediction, spatial reconstruction and evaluation"
-          />{" "}
+          <MethodologyDiagram />
         </section>
         <section className="research-section" id="research">
           <div>
@@ -154,9 +138,10 @@ export function Landing() {
               <em>Evidence.</em>
             </h2>
             <p>
-              How does a model respond when a sequence is missing? Our three-arm
-              research design separates the pretrained reference, modality
-              augmentation and feature distillation.
+              AdaMM investigates brain metastasis segmentation with incomplete
+              MRI. A complete-modality teacher guides a student with a
+              combination-specific Adapter Bank, graph refinement and
+              lesion-presence guidance.
             </p>
             <Link className="text-link" to="/workspace/research">
               Enter the research laboratory ↗
@@ -167,17 +152,7 @@ export function Landing() {
             </p>
           </div>
           <div className="research-method-diagram">
-            <img
-              className="scientific-diagram"
-              src="/visual-kit/svg/three-arm-methodology.svg"
-              alt="Pretrained reference, augmentation-only control, and feature-distilled student with frozen teacher feature signal"
-            />
-            <p>
-              Conceptual method schematic.{" "}
-              {available(caps.data?.brain_mri_improved_inference)
-                ? "Student checkpoint available; see registered evaluation."
-                : "Student evaluation awaits genuine imported results."}
-            </p>
+            <ModelReadiness />
           </div>{" "}
         </section>
         <section className="final-cta">
@@ -312,8 +287,8 @@ export function Shell() {
             </span>
             <span className="model-pill">
               {caps.data
-                ? available(caps.data.brain_mri_baseline_inference)
-                  ? "Baseline ready"
+                ? available(caps.data.adamm_inference)
+                  ? "AdaMM ready"
                   : "Model unavailable"
                 : "Checking model"}
             </span>
@@ -364,6 +339,7 @@ export function Dashboard() {
       <Heading eyebrow="RESEARCH OVERVIEW" title="A clearer perspective.">
         Your studies, analyses and research activity in one place.
       </Heading>
+      <ModelReadiness />
       <div className="overview-banner">
         <div>
           <p className="eyebrow">MULTIMODAL BRAIN MRI</p>
@@ -386,8 +362,8 @@ export function Dashboard() {
         </div>
         <img
           className="dashboard-mri"
-          src="/visual-kit/real/flair-prediction-overlay.png"
-          alt="BRATS_004 genuine MRI and segmentation example"
+          src="/visual-kit/pretreat/annotation-overlay.png"
+          alt="Pretreat validation MRI with expert annotation, not a prediction"
         />
       </div>
       {q.error && <ErrorBox error={q.error} retry={() => void q.refetch()} />}
@@ -444,8 +420,8 @@ export function Dashboard() {
             </div>
           </dl>
           <p className="muted">
-            Region components overlap across WT, TC and ET. They are not a
-            unique tumor count.
+            Database totals include historical overlapping WT / TC / ET regions.
+            These are not a unique tumor count or AdaMM performance evidence.
           </p>
         </section>
       </div>
@@ -681,6 +657,17 @@ export function StudyDetails() {
             </div>
             <p className="mono">{q.data.id}</p>
             <p>Created {new Date(q.data.created_at + "Z").toLocaleString()}</p>
+            {q.data.pipeline === "adamm" &&
+              !q.data.jobs?.some((j) =>
+                ["queued", "running"].includes(j.status),
+              ) && (
+                <>
+                  <SavedAnalysis id={q.data.id} />
+                  <Link to={`/workspace/new?study=${q.data.id}`}>
+                    Add or replace MRI modalities
+                  </Link>
+                </>
+              )}
             <div className="file-pills">
               {q.data.files?.map((f) => (
                 <span key={f.modality}>
@@ -717,318 +704,5 @@ export function StudyDetails() {
     </>
   );
 }
-const modalityNames: Record<string, string> = {
-  "4D": "Combined 4D MRI",
-  FLAIR: "FLAIR · Fluid-attenuated",
-  T1w: "T1 · Anatomical",
-  T1gd: "T1 contrast · Gadolinium",
-  T2w: "T2 · Fluid-sensitive",
-};
-export function NewAnalysis() {
-  const caps = useApi<RecordData>("/system/capabilities");
-  const [format, setFormat] = useState("4D");
-  const [files, setFiles] = useState<Record<string, File>>({});
-  const [name, setName] = useState("");
-  const [mode, setMode] = useState("baseline");
-  const [studyId, setStudyId] = useState<string>();
-  const [progress, setProgress] = useState("");
-  const [fileError, setFileError] = useState("");
-  const [previews, setPreviews] = useState<Record<string, string>>({});
-  const [checking, setChecking] = useState(false);
-  const validationCounter = useRef(0);
-  const pendingValidation = useRef<Record<string, number>>({});
-  const nav = useNavigate();
-  const client = useQueryClient();
-  const fields = format === "4D" ? ["4D"] : ["FLAIR", "T1w", "T1gd", "T2w"];
-  const assign = (modality: string, file?: File) => {
-    if (!file) return;
-    if (!/\.nii(\.gz)?$/i.test(file.name)) {
-      setFileError("Select a NIfTI file (.nii or .nii.gz).");
-      return;
-    }
-    if (file.size > 500 * 1024 * 1024) {
-      setFileError("Each file must be 500 MB or smaller.");
-      return;
-    }
-    setFileError("");
-    setChecking(true);
-    const ticket = ++validationCounter.current;
-    pendingValidation.current[modality] = ticket;
-    void inspectScan(file, modality === "4D")
-      .then((result) => {
-        if (pendingValidation.current[modality] !== ticket) return;
-        setFiles((f) => ({ ...f, [modality]: file }));
-        setPreviews((p) => ({ ...p, [modality]: result.preview }));
-      })
-      .catch((error) => {
-        if (pendingValidation.current[modality] !== ticket) return;
-        setFileError(
-          error instanceof Error ? error.message : "NIfTI validation failed",
-        );
-      })
-      .finally(() => {
-        if (pendingValidation.current[modality] === ticket) {
-          delete pendingValidation.current[modality];
-          setChecking(Object.keys(pendingValidation.current).length > 0);
-        }
-      });
-  };
-  const run = useMutation({
-    mutationFn: async () => {
-      let id = studyId;
-      if (!id) {
-        const created = await post<Study>("/studies", { name: name.trim() });
-        id = created.id;
-        setStudyId(id);
-      }
-      for (const key of fields) {
-        await upload(id, key, files[key], (n) =>
-          setProgress(`${key}: ${n}% uploaded`),
-        );
-      }
-      setProgress("Validating uploaded modalities…");
-      const validation = await post<{
-        status: string;
-        missing_modalities: string[];
-      }>(`/studies/${id}/validate`);
-      if (validation.status !== "validated")
-        throw new Error(
-          `Missing required modalities: ${validation.missing_modalities.join(", ")}`,
-        );
-      setProgress("Verifying original source identity…");
-      const hashes: Record<string, string> = {};
-      for (const key of fields) hashes[key] = await fileHash(files[key]);
-      setProgress("Submitting analysis…");
-      const job = await post<{ job_id: string }>(`/studies/${id}/jobs`, {
-        mode,
-      });
-      return { ...job, hashes };
-    },
-    onSuccess: (job) => {
-      retainSourceFiles(job.job_id, files);
-      sourceIdentities.set(job.job_id, job.hashes);
-      void client.invalidateQueries();
-      nav(`/workspace/viewer/${job.job_id}`);
-    },
-  });
-  return (
-    <>
-      <Heading eyebrow="NEW ANALYSIS" title="Start with the scan.">
-        Create a research study and submit a genuine segmentation analysis.
-      </Heading>
-      <div className="example-study-strip">
-        <div>
-          <strong>Explore the authorized validation example</strong>
-          <p>
-            Open the existing BRATS_004 result. Attach its original MRI to
-            restore interactive anatomy; no new inference is fabricated.
-          </p>
-        </div>
-        <Link className="button" to={`/workspace/viewer/${demo.job_id}`}>
-          Load Example Study
-        </Link>
-      </div>
-      <div className="analysis-layout">
-        <section className="panel upload-panel">
-          <div className="panel-heading">
-            <h2>Brain MRI study</h2>
-            <span className="status">NIfTI</span>
-          </div>
-          <label className="field">
-            Study name
-            <input
-              placeholder="e.g. Research study 01"
-              value={name}
-              disabled={run.isPending || !!studyId}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <fieldset disabled={run.isPending || !!studyId}>
-            <legend>Input format</legend>
-            <div className="segmented">
-              {[
-                ["4D", "One 4D volume"],
-                ["separate", "Separate sequences"],
-              ].map(([value, label]) => (
-                <button
-                  type="button"
-                  key={value}
-                  className={format === value ? "selected" : ""}
-                  onClick={() => {
-                    setFormat(value);
-                    setFiles({});
-                    setPreviews({});
-                    setFileError("");
-                    pendingValidation.current = {};
-                    setChecking(false);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <div className="uploads">
-            {fields.map((key) => (
-              <label
-                key={key}
-                className={`dropzone ${files[key] ? "has-file" : ""}`}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (!run.isPending) assign(key, e.dataTransfer.files[0]);
-                }}
-              >
-                <input
-                  type="file"
-                  accept=".nii,.nii.gz"
-                  aria-label={modalityNames[key]}
-                  disabled={run.isPending}
-                  onChange={(e) => assign(key, e.target.files?.[0])}
-                />
-                {previews[key] ? (
-                  <img
-                    className="upload-scan-preview"
-                    src={previews[key]}
-                    alt={`${key} actual local MRI preview`}
-                  />
-                ) : files[key] ? (
-                  <Check size={26} />
-                ) : (
-                  <Upload size={26} />
-                )}
-                <strong>{modalityNames[key]}</strong>
-                {files[key] ? (
-                  <>
-                    <span>{files[key].name}</span>
-                    <small>
-                      {(files[key].size / 1048576).toFixed(1)} MB · Select to
-                      replace
-                    </small>
-                  </>
-                ) : (
-                  <>
-                    <span>Drop a file here or browse</span>
-                    <small>.nii or .nii.gz · Up to 500 MB</small>
-                  </>
-                )}
-              </label>
-            ))}
-          </div>
-          {format === "4D" && (
-            <p className="muted">
-              Expected input channel order: FLAIR, T1w, T1gd, T2w (MSD
-              convention).
-            </p>
-          )}
-          {format === "separate" && (
-            <p className="muted">
-              Required:{" "}
-              {fields.filter((k) => !files[k]).join(", ") ||
-                "All four sequences assigned"}
-              . The current backend requires all modalities.
-            </p>
-          )}
-          {fileError && <ErrorBox error={fileError} />}{" "}
-          {run.error && <ErrorBox error={run.error} />}
-          <div role="status" className="upload-status">
-            {run.isPending
-              ? progress
-              : studyId
-                ? "Study created. Retry continues with this study."
-                : ""}
-          </div>
-        </section>
-        <aside>
-          <section className="panel">
-            <p className="eyebrow">ANALYSIS CONFIGURATION</p>
-            <h2>Select an inference mode</h2>
-            {["baseline", "improved", "comparative"].map((m) => {
-              const enabled =
-                available(
-                  caps.data?.[
-                    m === "baseline"
-                      ? "brain_mri_baseline_inference"
-                      : "brain_mri_improved_inference"
-                  ],
-                ) && available(caps.data?.brain_mri_baseline_inference);
-              return (
-                <label
-                  className={`mode-option ${!enabled ? "unavailable" : ""}`}
-                  key={m}
-                >
-                  <input
-                    type="radio"
-                    name="mode"
-                    checked={mode === m}
-                    onChange={() => setMode(m)}
-                    disabled={!enabled || run.isPending}
-                  />
-                  <span>
-                    <strong>
-                      {m === "improved"
-                        ? "Feature-distilled student"
-                        : m === "comparative"
-                          ? "Comparative analysis"
-                          : "Pretrained baseline"}
-                    </strong>
-                    <small>
-                      {enabled
-                        ? m === "comparative"
-                          ? "Both models, separately persisted masks"
-                          : "Checkpoint available"
-                        : "Unavailable · awaiting compatible checkpoint"}
-                    </small>
-                  </span>
-                </label>
-              );
-            })}
-            <div className="analysis-readiness" role="status">
-              <p>
-                {!name.trim()
-                  ? "Enter a study name."
-                  : checking
-                    ? "Validating the actual NIfTI volume…"
-                    : fields.some((key) => !files[key])
-                      ? `Assign required inputs: ${fields.filter((key) => !files[key]).join(", ")}.`
-                      : "All required source files are assigned and their NIfTI dimensions validated."}
-              </p>
-            </div>
-            <button
-              className="primary wide"
-              disabled={
-                run.isPending ||
-                checking ||
-                !!fileError ||
-                !name.trim() ||
-                fields.some((k) => !files[k]) ||
-                !available(caps.data?.brain_mri_baseline_inference) ||
-                (mode !== "baseline" &&
-                  !available(caps.data?.brain_mri_improved_inference))
-              }
-              onClick={() => run.mutate()}
-            >
-              {run.isPending ? "Uploading & submitting…" : "Run analysis"}
-            </button>
-            <p className="muted">
-              Files go to your configured research backend. Source volumes
-              remain in browser memory only for the current session.
-            </p>
-          </section>
-          <section className="capability-note">
-            <Layers size={22} />
-            <h3>Whole-body PET/CT</h3>
-            <p>
-              {String(
-                caps.data?.whole_body_pet_ct_inference ??
-                  "Checking backend capability…",
-              ).replace(/\(see .*?\)/g, "")}
-            </p>
-            <Link to="/workspace/system">View capability details</Link>
-          </section>
-        </aside>
-      </div>
-    </>
-  );
-}
+export { default as NewAnalysis } from "./new-analysis";
 export { default as System } from "./system-view";

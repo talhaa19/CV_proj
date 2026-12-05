@@ -1785,3 +1785,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ```
+# Pretreat presentation assets
+
+`public/visual-kit/pretreat/` contains rendered MRI slices and expert annotation
+overlays from Pretreat-MetsToBrain-Masks, TCIA, DOI
+[10.7937/6be1-r748](https://doi.org/10.7937/6be1-r748), CC BY 4.0.
+The case, validation-only selection rule, source SHA-256 hashes and affine are
+recorded in `public/visual-kit/pretreat/provenance.json`.
+Raster contrast normalization, annotation coloring, resampling for presentation
+and transparent background transfer are adaptations. These assets are expert
+annotations, not model predictions. Raw volumes are not distributed here.

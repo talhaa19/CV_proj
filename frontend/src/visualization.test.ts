@@ -1,11 +1,43 @@
 import { describe, it, expect } from "vitest";
 import { nativeVoxelToMm, sameGrid, dominantCentroid } from "./geometry";
 import { collectRows } from "./evidence";
+import { regionsFor } from "./methodology";
 import { findHistories } from "./training-history";
 import { fileHash } from "./identity";
 import { sourceFiles, retainSourceFiles } from "./api";
 import type { Measurement } from "./api";
 describe("scientific visualization contracts", () => {
+  it("keeps disjoint AdaMM and historical composite conventions distinct", () => {
+    expect(regionsFor("adamm")).toEqual(["NET", "ED", "ET"]);
+    expect(regionsFor("legacy")).toEqual(["WT", "TC", "ET"]);
+    expect(
+      collectRows({
+        model: "student",
+        rows: [{ NET_dice: 0, ED_dice: null, lesion_NET_precision: 0.5 }],
+      }),
+    ).toEqual([
+      {
+        model: "student",
+        NET_dice: 0,
+        ED_dice: null,
+        lesion_NET_precision: 0.5,
+        NET_lesion_precision: 0.5,
+      },
+    ]);
+  });
+  it("preserves measured model and modality conditions in aggregate AdaMM artifacts", () => {
+    expect(
+      collectRows({
+        student_by_condition: {
+          complete: { NET_dice_mean: 0.2 },
+          T1_only: { ED_dice_mean: null },
+        },
+      }),
+    ).toEqual([
+      { model: "student", condition: "complete", NET_dice_mean: 0.2 },
+      { model: "student", condition: "T1_only", ED_dice_mean: null },
+    ]);
+  });
   it("bounds original source retention to two analyses without persistent volume storage", () => {
     sourceFiles.clear();
     const source = new File(["unit fixture"], "fixture.nii");

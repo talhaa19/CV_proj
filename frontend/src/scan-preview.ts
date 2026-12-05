@@ -18,7 +18,12 @@ export async function inspectScan(file: File, combined: boolean) {
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
-  if (!ctx || !image.img) return { preview: "", dims: hdr.dims.slice(1, 4) };
+  if (!ctx || !image.img)
+    return {
+      preview: "",
+      dims: hdr.dims.slice(1, 4),
+      header: { dims: hdr.dims, affine: hdr.affine },
+    };
   const pixels = ctx.createImageData(w, h);
   const lo = image.cal_min ?? 0,
     span = Math.max(1, (image.cal_max ?? 1) - lo);
@@ -31,5 +36,9 @@ export async function inspectScan(file: File, combined: boolean) {
       pixels.data[i + 3] = 255;
     }
   ctx.putImageData(pixels, 0, 0);
-  return { preview: canvas.toDataURL(), dims: hdr.dims.slice(1, 4) };
+  return {
+    preview: canvas.toDataURL(),
+    dims: hdr.dims.slice(1, 4),
+    header: { dims: hdr.dims, affine: hdr.affine },
+  };
 }

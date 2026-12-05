@@ -1,3 +1,10 @@
+import AdaMMEvidence from "./adamm-evidence";
+import {
+  ModelReadiness,
+  ModalityCombinations,
+  MethodologyDiagram,
+  ResearchIdentity,
+} from "./methodology";
 import TrainingHistory from "./training-history";
 import Evidence, { collectRows } from "./evidence";
 import { useState } from "react";
@@ -46,16 +53,27 @@ export default function Research({
       >
         {experiments
           ? "Registered experiments and their supplied artifacts."
-          : "Measured robustness, model provenance and the three-arm research methodology."}
+          : "AdaMM methodology, genuine registered experiments and explicitly historical evidence."}
       </Heading>
-      <div className="notice">
-        <strong>Checkpoint overlap is unresolved.</strong> Pretrained BraTS /
-        MSD patient overlap is uncertain. Baseline measurements are failure-mode
-        evidence, not independent generalization claims. Null metrics remain
-        undefined.
-      </div>
+      <ModelReadiness />
       {!experiments && (
         <>
+          <ResearchIdentity />
+          <section className="panel">
+            <h2>AdaMM methodology</h2>
+            <MethodologyDiagram />
+          </section>
+          <ModalityCombinations />
+          <AdaMMEvidence />
+        </>
+      )}
+      {!experiments && (
+        <details className="panel historical-research">
+          <summary>Historical MSD / SegResNet experiments · not AdaMM</summary>
+          <div className="notice">
+            Historical pretrained patient overlap is unresolved. These artifacts
+            do not demonstrate AdaMM performance.
+          </div>
           <div className="arm-grid">
             {[
               ["A", "Pretrained SegResNet", "Acquired reference checkpoint"],
@@ -167,7 +185,7 @@ export default function Research({
               </details>
             )}
           </section>
-        </>
+        </details>
       )}
       <section className="panel">
         <div className="panel-heading">
@@ -222,7 +240,12 @@ export default function Research({
       </section>
       {selected && (
         <section className="panel">
-          <h2>Experiment results</h2>
+          <h2>Supplied experiment results</h2>
+          <p className="notice">
+            Verify the original experiment name, dataset, checkpoint hash and
+            protocol below before interpreting these metrics. Archived defective
+            student experiments remain historical.
+          </p>
           <p className="muted">
             Supplied keys, arms, cohorts, conditions and metrics are preserved
             without replacing undefined values.

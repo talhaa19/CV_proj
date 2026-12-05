@@ -41,4 +41,23 @@ describe("truthful API presentation", () => {
       "expected number at total_studies",
     );
   });
+  it("validates AdaMM measurements without requiring or relabeling legacy composites", async () => {
+    const empty = { total_volume_mm3: 0, lesion_count: 0, lesions: [] };
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ NET: empty, ED: empty, ET: empty })),
+      );
+    await expect(
+      request("/jobs/case/measurements?variant=adamm"),
+    ).resolves.toEqual({ NET: empty, ED: empty, ET: empty });
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ TC: empty, WT: empty, ET: empty })),
+      );
+    await expect(
+      request("/jobs/case/measurements?variant=adamm"),
+    ).rejects.toThrow("NET");
+  });
 });

@@ -5,6 +5,7 @@ export interface Study {
   name: string;
   status: string;
   created_at: string;
+  pipeline?: "adamm" | "legacy" | null;
   files?: { modality: string; path: string }[];
   jobs?: { id: string; mode: string; status: string }[];
 }
@@ -20,6 +21,10 @@ export interface Result {
   latency_seconds: number;
   device: string;
   missing_modalities: string[];
+  model_variant?: string;
+  net_voxels?: number;
+  ed_voxels?: number;
+  et_voxels?: number;
   voxel_counts: Record<string, number>;
   comparison: RecordData | null;
 }
@@ -35,11 +40,7 @@ export interface Measurement {
     physical_dimensions_mm: number[];
   }[];
 }
-export type Measurements = {
-  WT: Measurement;
-  TC: Measurement;
-  ET: Measurement;
-};
+export type Measurements = Record<string, Measurement>;
 export const base = (import.meta.env.VITE_API_BASE || "/api/v1").replace(
   /\/$/,
   "",
@@ -145,8 +146,11 @@ function validateResponse(path: string, data: RecordData, method: string) {
       voxel_counts: "object",
     });
   else if (/\/measurements$/.test(route)) {
-    requireKeys({ WT: "object", TC: "object", ET: "object" });
-    for (const region of ["WT", "TC", "ET"]) {
+    const regions = /variant=adamm/.test(path)
+      ? ["NET", "ED", "ET"]
+      : ["WT", "TC", "ET"];
+    requireKeys(Object.fromEntries(regions.map((r) => [r, "object" as const])));
+    for (const region of regions) {
       const r = data[region] as RecordData;
       if (
         typeof r.total_volume_mm3 !== "number" ||

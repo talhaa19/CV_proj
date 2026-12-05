@@ -10,6 +10,7 @@ artifacts/review-*.png
 artifacts/ohif-*
 
 vendor/
+artifacts/final-adamm/
 artifacts/*.nii.gz
 artifacts/enhancement/*.nii.gz
 **/__pycache__/

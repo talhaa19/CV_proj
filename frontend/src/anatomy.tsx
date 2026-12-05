@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Niivue, NVImage } from "@niivue/niivue";
 import { ErrorBox } from "./ui";
 import { fileHash } from "./identity";
-const channels: Record<string, number> = { TC: 0, WT: 1, ET: 2 };
+const channels: Record<string, number> = { TC: 0, WT: 1, NET: 0, ED: 1, ET: 2 };
 export default function Anatomy({
   file,
   mask,
@@ -119,6 +119,8 @@ export default function Anatomy({
         for (const [name, [r, g, b]] of Object.entries({
           WT: [89, 183, 161],
           TC: [217, 167, 93],
+          NET: [217, 167, 93],
+          ED: [89, 183, 161],
           ET: [179, 129, 188],
         }))
           viewer.addColormap(name.toLowerCase(), {

@@ -1,0 +1,61 @@
+{
+  "patient_id": "BraTS-MET-00090-000",
+  "dataset": "Pretreat-MetsToBrain-Masks",
+  "dataset_doi": "10.7937/6be1-r748",
+  "license": "CC BY 4.0",
+  "split": "validation",
+  "selection": "First validation patient in patient-id sort order; axial slice with maximum expert annotation area. No held-out test case used.",
+  "axial_voxel": 121,
+  "hero_axial_voxels": [
+    109,
+    115,
+    121,
+    127,
+    133
+  ],
+  "source_sha256": {
+    "T1": "e964cbbce24e80f6910c9b5334812588c31933f765e4694198c6003bf061568a",
+    "T1Gd": "5a16cb64c672f126f8163ca69bc8a3c02b4e9d71c9bd9751fffbe6005150c6cf",
+    "T2": "74c49329dc36e620993e0071559f8481317827f598ec7f9abcf45a79bc8e21cf",
+    "FLAIR": "68e1002d15ee8828c1273f83e4c4fc81597b7d1cccc4c5b4df00cd091d014864",
+    "seg": "1eb0679838ab442579014313c6775a89a6905b64f8fad137b0243e5078e80ead"
+  },
+  "affine": [
+    [
+      1.0,
+      0.0,
+      -0.0,
+      -0.0
+    ],
+    [
+      0.0,
+      1.0,
+      -0.0,
+      239.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "shape": [
+    240,
+    240,
+    155
+  ],
+  "overlay": "Expert annotations, NOT AdaMM predictions",
+  "labels": {
+    "1": "NET",
+    "2": "ED",
+    "3": "ET"
+  },
+  "orientation": "Native axial voxel plane, transpose and vertical flip for raster presentation; not a diagnostic orientation viewer."
+}

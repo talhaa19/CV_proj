@@ -1,3 +1,4 @@
+import { ModelReadiness, ResearchIdentity } from "./methodology";
 import { useState } from "react";
 import { Check, Copy, Server, Monitor, Layers, Database } from "lucide-react";
 import { useApi, type RecordData } from "./api";
@@ -64,6 +65,28 @@ export default function SystemView() {
       <Heading eyebrow="SYSTEM & PROVENANCE" title="Know your environment.">
         Readiness, capabilities and the origins of every result.
       </Heading>
+      <ModelReadiness />
+      <ResearchIdentity />
+      <section className="panel">
+        <h2>Primary method registry</h2>
+        <dl className="structured-fields">
+          {Object.entries(
+            (registry.data?.primary_methodology as RecordData) ?? {},
+          ).map(([key, value]) => (
+            <div key={key}>
+              <dt>{key.replaceAll("_", " ")}</dt>
+              <dd>
+                <Value value={value} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="muted">
+          Checkpoint identity, hash, training configuration and evaluation
+          provenance appear here when the backend supplies them. Availability
+          does not establish demonstrated performance.
+        </p>
+      </section>
       <div className="system-health-strip">
         <div>
           <Server size={23} />
@@ -100,7 +123,7 @@ export default function SystemView() {
         <div>
           <Database size={23} />
           <span>
-            Dataset cohort
+            Historical dataset cohort
             <strong>
               {dataset.data?.patient_count === undefined
                 ? "—"
@@ -123,7 +146,8 @@ export default function SystemView() {
         <div className="capability-matrix">
           {Object.entries(caps.data || {}).map(([key, value]) => {
             const status =
-              value === "available"
+              typeof value === "string" &&
+              /^available(?: \(legacy\))?$/.test(value)
                 ? "available"
                 : typeof value === "boolean"
                   ? value
@@ -138,6 +162,7 @@ export default function SystemView() {
                     <p>
                       {value
                         .replace(/^unavailable:\s*/, "")
+                        .replace(/\s*--\s*see\s+[^)]*/g, "")
                         .replace(/\(see .*?\)/g, "")
                         .trim()}
                     </p>
@@ -152,7 +177,7 @@ export default function SystemView() {
       </section>
       <section className="panel">
         <div className="panel-heading">
-          <h2>Model registry</h2>
+          <h2>Historical model registry</h2>
           <span>Availability does not establish evaluation or superiority</span>
         </div>
         {models.map((model, i) => (
@@ -191,7 +216,7 @@ export default function SystemView() {
       </section>
       <div className="system-bottom-grid">
         <section className="panel">
-          <h2>Dataset provenance</h2>
+          <h2>Historical MSD dataset provenance</h2>
           <dl className="structured-fields">
             {Object.entries(dataset.data || {})
               .filter(
@@ -230,7 +255,7 @@ export default function SystemView() {
           </dl>
           <div className="notice">
             Research environment. Predictions require independent evaluation.
-            Pretrained checkpoint patient overlap remains unresolved.
+            Historical pretrained checkpoint patient overlap remains unresolved.
           </div>
           <Technical data={{ device: device.data, readiness: ready.data }} />
         </section>

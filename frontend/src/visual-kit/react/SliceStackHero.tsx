@@ -1,13 +1,44 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw, Move3D } from "lucide-react";
+import defaultAssets from "../../../public/visual-kit/hero-assets.json";
 import {
   mountSliceStack,
   type SliceStackController,
 } from "../webgl/slice-stack.mjs";
-const textures = [0, 1, 3, 5, 6].map(
-  (i) => `/visual-kit/real/hero/layer-${String(i).padStart(2, "0")}.png`,
-);
 export default function SliceStackHero() {
+  const [assets, setAssets] = useState(defaultAssets);
+  useEffect(() => {
+    const abort = new AbortController();
+    void fetch("/visual-kit/hero-assets.json", {
+      signal: abort.signal,
+      cache: "no-cache",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((a) => {
+        if (
+          !a ||
+          !["annotation", "prediction"].includes(a.kind) ||
+          !Array.isArray(a.textures) ||
+          a.textures.length !== 5
+        )
+          return;
+        if (
+          ![...a.textures, a.fallback, a.provenance_url].every(
+            (p) => typeof p === "string" && p.startsWith("/visual-kit/"),
+          )
+        )
+          return;
+        if (
+          a.kind === "prediction" &&
+          (a.model_variant !== "adamm" ||
+            !/^[a-f0-9]{64}$/i.test(a.checkpoint_sha256 ?? ""))
+        )
+          return;
+        setAssets(a);
+      })
+      .catch(() => {});
+    return () => abort.abort();
+  }, []);
   const canvas = useRef<HTMLCanvasElement>(null);
   const controller = useRef<SliceStackController | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,7 +60,7 @@ export default function SliceStackHero() {
     setReady(false);
     setFailed(false);
     mountSliceStack(canvas.current, {
-      textures,
+      textures: assets.textures,
       onError: (error) => {
         if (!active) return;
         if (error.message.includes("restored")) setEpoch((n) => n + 1);
@@ -53,16 +84,24 @@ export default function SliceStackHero() {
       controller.current?.dispose();
       controller.current = null;
     };
-  }, [epoch, reduced]);
+  }, [epoch, reduced, assets]);
   return (
     <figure className="slice-stack-hero">
       <div className="slice-stack-stage">
-        <span className="visual-tag">BRATS_004 / VALIDATION</span>
+        <span className="visual-tag">
+          {assets.kind === "prediction"
+            ? "ADAMM / MODEL PREDICTION"
+            : "PRETREAT / EXPERT ANNOTATION"}
+        </span>
         {(!ready || failed || reduced) && (
           <img
             className="hero-real-fallback"
-            src="/visual-kit/real/hero-fallback.png"
-            alt="Genuine BRATS_004 MRI slice and pretrained segmentation"
+            src={assets.fallback}
+            alt={
+              assets.kind === "prediction"
+                ? "Genuine AdaMM prediction with checkpoint provenance"
+                : "Pretreat validation MRI with expert annotation; not model prediction"
+            }
           />
         )}
         <canvas
@@ -73,10 +112,10 @@ export default function SliceStackHero() {
         />
         <span className="hero-interaction">
           <Move3D size={15} />
-          {failed
-            ? "Static MRI · WebGL unavailable"
-            : reduced
-              ? "Static MRI · reduced motion"
+          {reduced
+            ? "Static MRI · reduced motion"
+            : failed
+              ? "Static MRI · WebGL unavailable"
               : "Drag to explore · keyboard arrows to rotate"}
         </span>
       </div>
@@ -112,9 +151,15 @@ export default function SliceStackHero() {
         </button>
       </div>
       <figcaption>
-        Genuine MRI + prediction · artistic color, glass and exploded spacing.
+        {assets.kind === "prediction"
+          ? "MRI + AdaMM prediction. Illustrative plane spacing."
+          : "Genuine MRI + expert annotation. Illustrative color and plane spacing."}
         <br />
-        TC / WT / ET overlap. Research visualization, not clinical evidence.
+        NET / ED / ET ·{" "}
+        {assets.kind === "prediction"
+          ? "model output, not clinical evidence."
+          : "not AdaMM predictions."}{" "}
+        <a href={assets.provenance_url}>Asset provenance</a>
       </figcaption>
     </figure>
   );

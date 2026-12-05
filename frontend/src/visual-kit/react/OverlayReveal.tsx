@@ -26,7 +26,7 @@ export default function OverlayReveal({
         />
         <img
           src={overlay}
-          alt="Aligned prediction overlay"
+          alt="Aligned expert annotation overlay"
           style={{
             position: "absolute",
             inset: 0,
@@ -47,7 +47,7 @@ export default function OverlayReveal({
         />
       </div>
       <label>
-        Reveal segmentation{" "}
+        Reveal expert annotation{" "}
         <input
           type="range"
           min="0"

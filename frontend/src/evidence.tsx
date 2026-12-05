@@ -9,6 +9,23 @@ export function collectRows(
   if (Array.isArray(data))
     return data.flatMap((v) => collectRows(v, context, depth + 1));
   const row = data as RecordData;
+  const conditionGroups = Object.entries(row).filter(
+    ([k, v]) =>
+      /_by_condition$/.test(k) &&
+      v &&
+      typeof v === "object" &&
+      !Array.isArray(v),
+  );
+  if (conditionGroups.length)
+    return conditionGroups.flatMap(([k, v]) =>
+      Object.entries(v as RecordData).flatMap(([condition, metrics]) =>
+        collectRows(
+          metrics,
+          { ...context, model: k.replace(/_by_condition$/, ""), condition },
+          depth + 1,
+        ),
+      ),
+    );
   const inherited = {
     ...context,
     ...Object.fromEntries(
@@ -27,18 +44,28 @@ export function collectRows(
     ),
   };
   const flat = { ...inherited, ...row };
-  for (const r of ["WT", "TC", "ET"])
+  for (const [key, value] of Object.entries(row)) {
+    const lesion = /^lesion_(NET|ED|ET|WT|TC)_(.+)$/.exec(key);
+    if (lesion) flat[`${lesion[1]}_lesion_${lesion[2]}`] = value;
+  }
+  for (const r of ["NET", "ED", "WT", "TC", "ET"])
     if (row[r] && typeof row[r] === "object")
       for (const [k, v] of Object.entries(row[r] as RecordData))
         flat[`${r}_${k}`] = v;
-  if (Object.keys(flat).some((k) => /^(WT|TC|ET)_(dice|iou|hd95)/i.test(k)))
+  if (
+    Object.keys(flat).some((k) =>
+      /^(NET|ED|WT|TC|ET)_(dice|iou|hd95|precision|recall|sensitivity)/i.test(
+        k,
+      ),
+    )
+  )
     return [flat];
   return Object.entries(row).flatMap(([k, v]) =>
     collectRows(
       v,
       {
         ...inherited,
-        ...(/^(baseline|control|distilled|arm_[abc])$/i.test(k)
+        ...(/^(teacher|student|baseline|control|distilled|arm_[abc])$/i.test(k)
           ? { arm: k }
           : {}),
       },
@@ -69,24 +96,30 @@ export default function Evidence({ rows }: { rows: RecordData[] }) {
   const [region, setRegion] = useState("WT");
   const [measure, setMeasure] = useState("dice");
   const [search, setSearch] = useState("");
+  const regions = rows.some((r) =>
+    Object.keys(r).some((k) => /^(NET|ED)_/.test(k)),
+  )
+    ? ["NET", "ED", "ET"]
+    : ["WT", "TC", "ET"];
+  const activeRegion = regions.includes(region) ? region : regions[0];
   const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))].filter((k) =>
-    k.startsWith(region + "_"),
+    k.startsWith(activeRegion + "_"),
   );
-  const metrics = keys.map((k) => k.slice(3));
+  const metrics = keys.map((k) => k.slice(activeRegion.length + 1));
   const chosen = metrics.includes(measure) ? measure : metrics[0] || "dice";
-  const field = `${region}_${chosen}`;
+  const field = `${activeRegion}_${chosen}`;
   const groups = [
     ...new Set(
       rows.map(
         (r) =>
-          `${r.arm ?? r.model ?? "Pretrained baseline"}|${r.condition ?? "supplied condition"}`,
+          `${r.arm ?? r.model ?? "Supplied model"}|${r.condition ?? "supplied condition"}`,
       ),
     ),
   ].map((key) => {
     const [arm, condition] = key.split("|");
     const cohort = rows.filter(
       (r) =>
-        String(r.arm ?? r.model ?? "Pretrained baseline") === arm &&
+        String(r.arm ?? r.model ?? "Supplied model") === arm &&
         String(r.condition ?? "supplied condition") === condition,
     );
     const values = cohort
@@ -116,15 +149,18 @@ export default function Evidence({ rows }: { rows: RecordData[] }) {
     "recall",
     "fp_volume_mm3",
     "fn_volume_mm3",
+    "sensitivity",
+    "hd95_vox",
+    ...metrics.filter((k) => k.startsWith("lesion_")),
   ].filter((k) => metrics.includes(k));
   return (
     <div className="evidence">
       <div className="evidence-controls">
         <div className="segmented">
-          {["WT", "TC", "ET"].map((r) => (
+          {regions.map((r) => (
             <button
               key={r}
-              className={r === region ? "selected" : ""}
+              className={r === activeRegion ? "selected" : ""}
               onClick={() => setRegion(r)}
             >
               {r}
@@ -156,7 +192,7 @@ export default function Evidence({ rows }: { rows: RecordData[] }) {
       <div
         className="evidence-chart"
         role="img"
-        aria-label={`${region} ${chosen} actual measured values by condition and arm`}
+        aria-label={`${activeRegion} ${chosen} actual measured values by condition and arm`}
       >
         {groups.map((g, i) => (
           <div className="evidence-bar-row" key={i}>
@@ -189,7 +225,7 @@ export default function Evidence({ rows }: { rows: RecordData[] }) {
         </p>
       </div>
       <details className="raw-evidence">
-        <summary>Inspect patient-level measurements · {region}</summary>
+        <summary>Inspect patient-level measurements · {activeRegion}</summary>
         <div className="filter-row">
           <input
             value={search}
@@ -212,7 +248,7 @@ export default function Evidence({ rows }: { rows: RecordData[] }) {
                 <th>Condition / arm</th>
                 {columns.map((k) => (
                   <th key={k}>
-                    {region} {k.replaceAll("_", " ")}
+                    {activeRegion} {k.replaceAll("_", " ")}
                   </th>
                 ))}
               </tr>
@@ -224,11 +260,11 @@ export default function Evidence({ rows }: { rows: RecordData[] }) {
                   <td>
                     {String(r.condition ?? "Not supplied")}
                     <small>
-                      {String(r.arm ?? r.model ?? "Pretrained baseline")}
+                      {String(r.arm ?? r.model ?? "Supplied model")}
                     </small>
                   </td>
                   {columns.map((k) => (
-                    <td key={k}>{metric(r[`${region}_${k}`])}</td>
+                    <td key={k}>{metric(r[`${activeRegion}_${k}`])}</td>
                   ))}
                 </tr>
               ))}

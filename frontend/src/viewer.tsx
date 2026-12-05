@@ -1,3 +1,4 @@
+import { regionsFor, regionNames, modalities } from "./methodology";
 import Anatomy from "./anatomy";
 import { expectedHash, demo } from "./identity";
 import { useEffect, useState, useMemo, useCallback } from "react";
@@ -65,8 +66,14 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
     };
   }, [id, library.data, knownDemo]);
   const result = useApi<Result>(`/jobs/${id}/result`, completed, false);
-  const [region, setRegion] = useState("WT");
-  const [variant, setVariant] = useState("improved");
+  const adamm =
+    result.data?.model_variant === "adamm" ||
+    (!result.data?.model_variant && job.data?.mode === "adamm");
+  const regions = regionsFor(adamm ? "adamm" : "legacy");
+  const [selectedRegion, setRegion] = useState("");
+  const region = regions.includes(selectedRegion) ? selectedRegion : regions[0];
+  const [selectedVariant, setVariant] = useState("improved");
+  const variant = adamm ? "adamm" : selectedVariant;
   const [slice, setSlice] = useState<Record<string, number>>({
     axial: 0,
     coronal: 0,
@@ -278,15 +285,19 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
           {result.data?.device?.toUpperCase()} ·{" "}
           {result.data?.latency_seconds?.toFixed(1)}s inference
         </span>
-        <Link
-          to={compare ? `/workspace/viewer/${id}` : `/workspace/compare/${id}`}
-        >
-          {compare ? "Standard viewer" : "Compare models"}
-        </Link>
+        {(compare || job.data?.mode === "comparative") && (
+          <Link
+            to={
+              compare ? `/workspace/viewer/${id}` : `/workspace/compare/${id}`
+            }
+          >
+            {compare ? "Standard viewer" : "Compare models"}
+          </Link>
+        )}
       </div>
       <div className="viewer-toolbar">
         <div className="segmented">
-          {["WT", "TC", "ET"].map((r) => (
+          {regions.map((r) => (
             <button
               key={r}
               onClick={() => setRegion(r)}
@@ -342,6 +353,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
           JSON
         </button>
         <button
+          disabled={measurements.data?.[region]?.total_volume_mm3 === 0}
           onClick={() =>
             void save(
               `/jobs/${id}/mesh/${region}?format=glb&variant=${variant}`,
@@ -353,6 +365,14 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
         </button>
       </div>
       {!!actionError && <ErrorBox error={actionError} />}
+      {adamm && (
+        <p className="notice">
+          AdaMM prediction · brain metastasis research. Same-patient
+          teacher/student comparison and report export are not supported by this
+          backend. JSON exports currently include legacy aliases; use the NET /
+          ED / ET measurements shown here.
+        </p>
+      )}
       {compare && (
         <div className="comparison-export-note">
           Native prediction masks and GLBs support baseline/student variants.
@@ -538,9 +558,11 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                     value={modality}
                     onChange={(e) => setModality(e.target.value)}
                   >
-                    {["FLAIR", "T1w", "T1gd", "T2w"].map((m) => (
-                      <option key={m}>{m}</option>
-                    ))}
+                    {(adamm ? modalities : ["FLAIR", "T1w", "T1gd", "T2w"]).map(
+                      (m) => (
+                        <option key={m}>{m}</option>
+                      ),
+                    )}
                   </select>
                   <label>
                     Overlay opacity{" "}
@@ -569,10 +591,12 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
           <p className="eyebrow">ANALYSIS INSPECTOR</p>
           <h2>Region measurements</h2>
           <p className="muted">
-            Overlapping regions · volumes are not additive.
+            {adamm
+              ? "Disjoint NET / ED / ET classes. Each predicted voxel belongs to at most one class."
+              : "Historical overlapping regions. Volumes are not additive."}
           </p>
           {measurements.error && <ErrorBox error={measurements.error} />}{" "}
-          {(["WT", "TC", "ET"] as const).map((r) => (
+          {regions.map((r) => (
             <div
               className={`region-measure ${r === region ? "active" : ""}`}
               key={r}
@@ -580,13 +604,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
               <button onClick={() => setRegion(r)}>
                 <i className={`region-dot ${r}`} />
                 <strong>{r}</strong>
-                <span>
-                  {r === "WT"
-                    ? "Whole tumor"
-                    : r === "TC"
-                      ? "Tumor core"
-                      : "Enhancing tumor"}
-                </span>
+                <span>{regionNames[r]}</span>
               </button>
               <div>
                 <strong>

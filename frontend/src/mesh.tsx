@@ -1,3 +1,4 @@
+import { regionsFor } from "./methodology";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -7,6 +8,8 @@ import { ErrorBox } from "./ui";
 const colors: Record<string, number> = {
   WT: 0x59b7a1,
   TC: 0xd9a75d,
+  NET: 0xd9a75d,
+  ED: 0x59b7a1,
   ET: 0xb381bc,
 };
 // Refined from the supplied visual kit TumorMesh adapter. Geometry is never smoothed or deformed.
@@ -29,11 +32,15 @@ export default function Mesh({
   const [epoch, setEpoch] = useState(0);
   const [wireframe, setWireframe] = useState(false);
   const [opacity, setOpacity] = useState<Record<string, number>>({
+    NET: 1,
+    ED: 0.72,
     WT: 0.72,
     TC: 1,
     ET: 1,
   });
   const [shown, setShown] = useState<Record<string, boolean>>({
+    NET: region === "NET",
+    ED: region === "ED",
     WT: region === "WT",
     TC: region === "TC",
     ET: region === "ET",
@@ -148,7 +155,7 @@ export default function Mesh({
     };
     fit.current = fitObject;
     Promise.all(
-      ["WT", "TC", "ET"].map(async (r) => {
+      regionsFor(variant).map(async (r) => {
         try {
           const response = await fetch(
             `${base}/jobs/${id}/mesh/${r}?format=glb&variant=${variant}`,
@@ -207,6 +214,8 @@ export default function Mesh({
       if (active) {
         setLoading(false);
         setShown({
+          NET: settings.current.region === "NET",
+          ED: settings.current.region === "ED",
           WT: settings.current.region === "WT",
           TC: settings.current.region === "TC",
           ET: settings.current.region === "ET",
@@ -282,13 +291,17 @@ export default function Mesh({
         )}
         {!loading && regionErrors[region] && (
           <div className="canvas-message">
-            <ErrorBox error={regionErrors[region]} />
+            <p>
+              {/no segmented voxels|nothing to mesh/.test(regionErrors[region])
+                ? `No segmented ${region} voxels. An empty region is a valid prediction outcome.`
+                : regionErrors[region]}
+            </p>
           </div>
         )}
         <span className="mesh-hint">Orbit · Scroll zoom · Right-drag pan</span>
       </div>
       <div className="mesh-controls">
-        {["WT", "TC", "ET"].map((r) => (
+        {regionsFor(variant).map((r) => (
           <div className="mesh-region-control" key={r}>
             <label>
               <input
@@ -318,7 +331,10 @@ export default function Mesh({
           </div>
         ))}
         <div className="mesh-control-footer">
-          <button onClick={() => fit.current(region)} disabled={loading || !!error || !stats[region]}>
+          <button
+            onClick={() => fit.current(region)}
+            disabled={loading || !!error || !stats[region]}
+          >
             Fit {region}
           </button>
           <label>
