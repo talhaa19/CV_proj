@@ -1,0 +1,170 @@
+"""Real CPU inference pipeline for the AdaMM student model (primary
+methodology, instructor-approved 2026-12-05). Mirrors
+oncoscope.inference.predict's structure (sliding-window inference, missing-
+modality zero-fill, geometry restoration) for AdaMM's own architecture and
+modality/label conventions, which genuinely differ from the MSD/SegResNet
+pipeline (different channel order, different label taxonomy, modality-
+specific Adapter Bank routing) -- kept as a parallel module rather than
+parametrizing the MSD pipeline, to avoid risking that already-verified,
+tested code under deadline pressure. Reuses the one piece that IS already
+fully generic: oncoscope.inference.predict's `_load_separate_modalities`
+(validates cross-modality shape/affine/finite-value agreement) and its
+`IncompatibleModalityGeometryError`.
+"""
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+import torch
+from monai.inferers import SlidingWindowInferer
+from monai.transforms import NormalizeIntensity
+
+from oncoscope.inference.predict import IncompatibleModalityGeometryError, _load_separate_modalities
+from oncoscope.models.adamm.backbone import N_MODALITIES, modality_mask_to_combination_id
+from oncoscope.models.adamm.lgrm import LesionPresenceHead, N_LESION_TYPES
+from oncoscope.models.adamm.model import AdaMMConfig, AdaMMStudent
+from oncoscope.preprocessing.adamm_transforms import PRETREAT_MODALITY_ORDER
+
+REQUIRED_MODALITIES = PRETREAT_MODALITY_ORDER  # ["T1", "T1Gd", "T2", "FLAIR"]
+REGIONS = ("NET", "ED", "ET")  # matches oncoscope.models.adamm.lgrm.LESION_TYPES order
+
+
+class MissingModalityError(ValueError):
+    pass
+
+
+@dataclass
+class AdaMMInferenceResult:
+    probabilities: np.ndarray  # (3, H, W, D) float32, NET/ED/ET, ORIGINAL geometry
+    binary_masks: np.ndarray  # (3, H, W, D) uint8, thresholded at 0.5 (gated by LGRM presence where available)
+    presence_probabilities: Optional[np.ndarray]  # (3,) from LGRM, if lesion_head was supplied
+    affine: np.ndarray
+    original_shape: tuple
+    present_modalities: list[str]
+    missing_modalities: list[str]
+    latency_seconds: float
+    device: str
+
+
+class AdaMMCheckpointRegistry:
+    """Mirrors oncoscope.inference.predict.CheckpointRegistry's caching
+    pattern, but keyed separately since AdaMM checkpoints are a different
+    architecture/state-dict shape entirely and must never be cross-loaded
+    into the MSD registry's cache by accident."""
+
+    _cache: dict[str, tuple[AdaMMStudent, Optional[LesionPresenceHead]]] = {}
+
+    @classmethod
+    def get(cls, checkpoint_path: Path, lesion_checkpoint_path: Optional[Path], model_config: AdaMMConfig) -> tuple[AdaMMStudent, Optional[LesionPresenceHead]]:
+        key = f"{Path(checkpoint_path).resolve()}|{Path(lesion_checkpoint_path).resolve() if lesion_checkpoint_path else ''}"
+        if key not in cls._cache:
+            student = AdaMMStudent(model_config)
+            state_dict = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+            result = student.load_state_dict(state_dict, strict=True)
+            if result.missing_keys or result.unexpected_keys:
+                raise RuntimeError(f"AdaMM student checkpoint mismatch: missing={result.missing_keys} unexpected={result.unexpected_keys}")
+            student.eval()
+
+            lesion_head = None
+            if lesion_checkpoint_path is not None and Path(lesion_checkpoint_path).exists():
+                lesion_channels = student.encoder.bottleneck_channels // 2
+                lesion_head = LesionPresenceHead(in_channels=lesion_channels)
+                lh_state = torch.load(lesion_checkpoint_path, map_location="cpu", weights_only=True)
+                lh_result = lesion_head.load_state_dict(lh_state, strict=True)
+                if lh_result.missing_keys or lh_result.unexpected_keys:
+                    raise RuntimeError(f"LesionPresenceHead checkpoint mismatch: missing={lh_result.missing_keys} unexpected={lh_result.unexpected_keys}")
+                lesion_head.eval()
+
+            cls._cache[key] = (student, lesion_head)
+        return cls._cache[key]
+
+    @classmethod
+    def clear(cls) -> None:
+        cls._cache.clear()
+
+
+def detect_missing_modalities(channels: dict[str, np.ndarray]) -> list[str]:
+    return [m for m in REQUIRED_MODALITIES if m not in channels or channels[m] is None]
+
+
+def run_adamm_inference(
+    checkpoint_path: Path,
+    modality_paths: dict[str, Path],
+    lesion_checkpoint_path: Optional[Path] = None,
+    model_config: Optional[AdaMMConfig] = None,
+    roi_size: tuple[int, int, int] = (64, 64, 64),
+    sw_batch_size: int = 1,
+    overlap: float = 0.25,
+    presence_threshold: float = 0.5,
+) -> AdaMMInferenceResult:
+    """Real sliding-window inference with the trained AdaMM student. Exactly
+    mirrors oncoscope.inference.predict.run_inference's missing-modality
+    zero-fill + geometry-restoration philosophy, for AdaMM's own channel
+    order (T1, T1Gd, T2, FLAIR) and 3-class (NET, ED, ET) label convention
+    -- see oncoscope/preprocessing/adamm_transforms.py for why this dataset
+    needs its own conventions rather than reusing MSD's.
+
+    `lesion_checkpoint_path`: optional. If given and present, Eq. 16's
+    inference-time false-positive suppression (gate the predicted
+    probability map by the LGRM's own presence prediction) is applied; if
+    absent, binary_masks is just a plain 0.5 threshold with no gating --
+    disclosed via `presence_probabilities` being None in the result, not
+    silently pretended to be gated."""
+    model_config = model_config or AdaMMConfig(out_channels=N_LESION_TYPES)
+    t0 = time.perf_counter()
+
+    channels, affine = _load_separate_modalities(modality_paths)
+    missing = detect_missing_modalities(channels)
+    present = [m for m in REQUIRED_MODALITIES if m not in missing]
+    if missing:
+        reference_shape = next(iter(channels.values())).shape
+        for m in missing:
+            channels[m] = np.zeros(reference_shape, dtype=np.float32)
+
+    original_shape = next(iter(channels.values())).shape
+    stacked = np.stack([channels[m] for m in REQUIRED_MODALITIES], axis=0)  # already in this module's own order
+    tensor = torch.from_numpy(stacked).float()
+    tensor = NormalizeIntensity(nonzero=True, channel_wise=True)(tensor).unsqueeze(0)  # (1, 4, H, W, D)
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    student, lesion_head = AdaMMCheckpointRegistry.get(checkpoint_path, lesion_checkpoint_path, model_config)
+    student = student.to(device)
+    tensor = tensor.to(device)
+
+    present_flags = [m not in missing for m in REQUIRED_MODALITIES]
+    combination_id = modality_mask_to_combination_id(present_flags)
+
+    def _student_forward(x: torch.Tensor) -> torch.Tensor:
+        out = student(x, combination_id)
+        return out["logits"]
+
+    inferer = SlidingWindowInferer(roi_size=roi_size, sw_batch_size=sw_batch_size, overlap=overlap, mode="gaussian")
+    with torch.no_grad():
+        logits = inferer(tensor, _student_forward)
+        probs = torch.sigmoid(logits)[0].cpu().numpy().astype(np.float32)  # (3, H, W, D)
+
+    presence_probs = None
+    if lesion_head is not None:
+        # LGRM's presence head operates on an intermediate decoder feature (u2), not the final
+        # full-resolution logits -- re-run just the student's forward once more (not through the
+        # sliding-window wrapper, a single global-context forward is enough for a presence decision)
+        with torch.no_grad():
+            center_crop = tensor[:, :, : roi_size[0], : roi_size[1], : roi_size[2]] if all(tensor.shape[2 + i] >= roi_size[i] for i in range(3)) else tensor
+            out = student(center_crop, combination_id)
+            _, p_hat = lesion_head(out["u2"])
+            presence_probs = p_hat[0].cpu().numpy()
+        gate = (presence_probs > presence_threshold).astype(np.float32)
+        probs = probs * gate[:, None, None, None]
+
+    binary = (probs >= 0.5).astype(np.uint8)
+    latency = time.perf_counter() - t0
+
+    return AdaMMInferenceResult(
+        probabilities=probs, binary_masks=binary, presence_probabilities=presence_probs,
+        affine=affine, original_shape=original_shape, present_modalities=present, missing_modalities=missing,
+        latency_seconds=latency, device=device,
+    )
