@@ -1,0 +1,51 @@
+{
+  "results": [
+    {
+      "patch_size": 64,
+      "n_real_patients_used": 2,
+      "data_load_seconds_for_all_batches": 2.5485468999977456,
+      "mean_step_seconds": 3.1030349333329164,
+      "min_step_seconds": 2.721446499999729,
+      "max_step_seconds": 3.3951092999996035,
+      "rss_before_mb": 1310.380032,
+      "rss_after_mb": 1102.17216,
+      "losses": [
+        1470.6807861328125,
+        1253.563720703125,
+        952.01904296875
+      ]
+    },
+    {
+      "patch_size": 96,
+      "n_real_patients_used": 2,
+      "data_load_seconds_for_all_batches": 2.8987436999996135,
+      "mean_step_seconds": 8.552783966668358,
+      "min_step_seconds": 8.203224600001704,
+      "max_step_seconds": 9.174569400001928,
+      "rss_before_mb": 1300.791296,
+      "rss_after_mb": 1245.151232,
+      "losses": [
+        16289.0244140625,
+        18151.373046875,
+        9686.5576171875
+      ]
+    },
+    {
+      "patch_size": 128,
+      "n_real_patients_used": 2,
+      "data_load_seconds_for_all_batches": 2.6609961000031035,
+      "mean_step_seconds": 21.88754603333412,
+      "min_step_seconds": 20.430607500002225,
+      "max_step_seconds": 24.03393810000125,
+      "rss_before_mb": 1279.131648,
+      "rss_after_mb": 1504.89088,
+      "losses": [
+        87238.640625,
+        107695.6875,
+        48590.515625
+      ]
+    }
+  ],
+  "aborted_reason": null,
+  "complete": true
+}
