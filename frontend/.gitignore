@@ -11,6 +11,7 @@ artifacts/ohif-*
 
 vendor/
 artifacts/final-adamm/
+artifacts/frontend-polish/
 artifacts/*.nii.gz
 artifacts/enhancement/*.nii.gz
 **/__pycache__/

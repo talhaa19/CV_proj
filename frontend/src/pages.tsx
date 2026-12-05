@@ -1,6 +1,11 @@
 import SavedAnalysis from "./saved-analysis";
 import { ModelReadiness, MethodologyDiagram } from "./methodology";
-import { MedicalHero, ModalityStory, SegmentationStory } from "./landing-story";
+import {
+  MedicalHero,
+  ModalityStory,
+  SegmentationStory,
+  WorkstationPreview,
+} from "./landing-story";
 import { useState } from "react";
 import {
   Link,
@@ -10,7 +15,7 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQueries } from "@tanstack/react-query";
 import {
   Activity,
   Box,
@@ -107,23 +112,7 @@ export function Landing() {
               environment.
             </p>
           </div>
-          <div className="preview-frame">
-            <div className="preview-bar">
-              <Brand />
-              <span>IMAGING WORKSTATION</span>
-              <span className="status">Historical workstation capture</span>
-            </div>
-            <img
-              className="workstation-preview-image"
-              src="/visual-kit/real/workstation-preview.png"
-              alt="Historical MSD workstation capture with genuine MRI and legacy segmentation"
-              loading="lazy"
-            />
-            <div className="preview-bottom">
-              Axial · Coronal · Sagittal{" "}
-              <span>Historical MSD / SegResNet example · not AdaMM</span>
-            </div>
-          </div>
+          <WorkstationPreview />
         </section>
         <section className="pipeline">
           <p className="eyebrow">FROM SCAN TO SPATIAL INSIGHT</p>
@@ -491,6 +480,7 @@ function StudyTable({ items }: { items: Study[] }) {
                   {s.name}
                 </Link>
                 <small className="study-id mono">{s.id.slice(0, 8)}</small>
+                <StudyMethodLabel study={s} />
               </td>
               <td>{new Date(s.created_at + "Z").toLocaleDateString()}</td>
               <td>
@@ -508,6 +498,41 @@ function StudyTable({ items }: { items: Study[] }) {
     <State title="No studies to display">
       <Link to="/workspace/new">Create your first research study</Link>
     </State>
+  );
+}
+function studyMethod(study?: Study) {
+  if (
+    study?.pipeline === "adamm" ||
+    study?.jobs?.some((j) => j.mode === "adamm")
+  )
+    return "adamm";
+  if (
+    study?.pipeline === "legacy" ||
+    study?.jobs?.some((j) =>
+      ["baseline", "improved", "comparative"].includes(j.mode),
+    )
+  )
+    return "legacy";
+  return "unknown";
+}
+function StudyMethodLabel({ study }: { study: Study }) {
+  const detail = useApi<Study>(
+    `/studies/${study.id}`,
+    study.pipeline === undefined,
+  );
+  const method = studyMethod(
+    study.pipeline !== undefined ? study : (detail.data ?? study),
+  );
+  return (
+    <small className={`study-method ${method}`}>
+      {method === "adamm"
+        ? "Current AdaMM"
+        : method === "legacy"
+          ? "Historical MSD"
+          : detail.isFetching
+            ? "Reading methodology…"
+            : "Methodology unclassified"}
+    </small>
   );
 }
 function StudyQuickOpen({ id }: { id: string }) {
@@ -533,15 +558,28 @@ export function Studies() {
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [method, setMethod] = useState("all");
   const q = useApi<{ total: number; items: Study[] }>(
     `/studies?limit=20&offset=${offset}`,
   );
+  const details = useQueries({
+    queries: (q.data?.items ?? []).map((s) => ({
+      queryKey: [`/studies/${s.id}`],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        request<Study>(`/studies/${s.id}`, { signal }),
+      enabled: s.pipeline === undefined,
+      staleTime: 30000,
+    })),
+  });
   const items =
-    q.data?.items.filter(
-      (s) =>
-        s.name.toLowerCase().includes(search.toLowerCase()) &&
-        (status === "all" || s.status === status),
-    ) || [];
+    q.data?.items
+      .map((s, i) => ({ ...s, ...details[i]?.data }))
+      .filter(
+        (s) =>
+          s.name.toLowerCase().includes(search.toLowerCase()) &&
+          (status === "all" || s.status === status) &&
+          (method === "all" || studyMethod(s) === method),
+      ) || [];
   return (
     <>
       <Heading
@@ -577,6 +615,16 @@ export function Studies() {
             <option>invalid</option>
           </select>
           <span className="muted">{q.data?.total ?? "—"} studies</span>
+          <select
+            aria-label="Filter study methodology"
+            value={method}
+            onChange={(e) => setMethod(e.target.value)}
+          >
+            <option value="all">All methodologies</option>
+            <option value="adamm">Current AdaMM</option>
+            <option value="legacy">Historical MSD</option>
+            <option value="unknown">Unclassified</option>
+          </select>
         </div>
         {q.error ? (
           <ErrorBox error={q.error} retry={() => void q.refetch()} />

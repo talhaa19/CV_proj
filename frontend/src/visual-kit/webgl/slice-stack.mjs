@@ -43,7 +43,7 @@ export async function mountSliceStack(canvas, options = {}) {
       float edge=rim*(.65+max(0.0,point.x+point.y)*.12);
       vec3 rimColor=mix(vec3(.18,.47,.35),vec3(.88,.97,.87),smoothstep(-.4,.8,point.x-point.y));
       color=mix(color,rimColor,edge);a=edge+a*(1.0-edge);
-      vec2 uv=vec2((point.x/.89+1.0)*.5,(1.0-point.y/.89)*.5);
+      vec2 uv=vec2((point.x/1.12+1.0)*.5,(1.0-point.y/1.12)*.5);
       float inside=step(0.0,uv.x)*step(uv.x,1.0)*step(0.0,uv.y)*step(uv.y,1.0);
       vec4 mri=texture2D(tex,clamp(uv,0.0,1.0));
       // Artistic optical-density transfer of genuine intensity samples.
@@ -52,10 +52,10 @@ export async function mountSliceStack(canvas, options = {}) {
       float intensity=dot(source,vec3(.299,.587,.114));
       float chroma=max(source.r,max(source.g,source.b))-min(source.r,min(source.g,source.b));
       float prediction=smoothstep(.012,.055,chroma);
-      vec3 tissue=mix(vec3(.06,.25,.19),vec3(.77,.90,.80),pow(intensity,1.15));
+      vec3 tissue=mix(vec3(.015,.075,.055),vec3(.66,.82,.72),pow(intensity,.82));
       vec3 predictionInk=clamp(source+(source-vec3(intensity))*.65,0.0,1.0);
       vec3 ink=mix(tissue,predictionInk,prediction);
-      float imageAlpha=mri.a*inside*mix(.10+.60*sqrt(intensity),.90,prediction);
+      float imageAlpha=mri.a*inside*mix(.28+.68*sqrt(intensity),.96,prediction);
       color=ink*imageAlpha+color*(1.0-imageAlpha);a=imageAlpha+a*(1.0-imageAlpha);
       gl_FragColor=vec4(color*opacity,a*opacity);}`;
   function shader(type, source) {

@@ -1,4 +1,6 @@
 import asset from "../public/visual-kit/pretreat/provenance.json";
+import { useVisualManifest } from "./visual-assets";
+import { Brand } from "./ui";
 
 import { lazy, Suspense, useState } from "react";
 
@@ -96,11 +98,13 @@ export function ModalityStory() {
       </div>
 
       <figure className="modality-figure">
-        <img
-          src={`/visual-kit/pretreat/modality-${modality}.png`}
+        <div className="mri-preview-window">
+          <img
+            src={`/visual-kit/pretreat/modality-${modality}.png`}
 
-          alt={`${asset.patient_id} ${modality}, native axial slice ${asset.axial_voxel}`}
-        />
+            alt={`${asset.patient_id} ${modality}, native axial slice ${asset.axial_voxel}`}
+          />
+        </div>
 
         <figcaption>
           {modality} <span>Original MRI · no prediction overlay</span>
@@ -111,18 +115,21 @@ export function ModalityStory() {
 }
 
 export function SegmentationStory() {
+  const manifest = useVisualManifest();
+  const prediction = manifest.data?.comparison;
   return (
     <section className="segmentation-story">
       <div className="story-intro">
         <p className="eyebrow">FROM INTENSITY TO LOCALIZATION</p>
 
         <h2>
-          Inspect the <em>annotation.</em>
+          Inspect the <em>{prediction ? "prediction." : "annotation."}</em>
         </h2>
 
         <p>
-          Slide between genuine source MRI and the dataset expert annotation on
-          the same voxel grid. This is ground truth, not an AdaMM prediction.
+          {prediction
+            ? `Inspect source MRI and the AdaMM prediction for ${prediction.case_id}. Model output is research evidence, not a clinical diagnosis.`
+            : "Slide between genuine source MRI and the dataset expert annotation on the same voxel grid. This is ground truth, not an AdaMM prediction."}
         </p>
 
         <p className="annotation-legend">
@@ -136,13 +143,69 @@ export function SegmentationStory() {
         </Link>
       </div>
 
-      <OverlayReveal
-        source="/visual-kit/pretreat/modality-FLAIR.png"
+      <div className="annotation-comparison">
+        <OverlayReveal
+          source={
+            prediction?.source ?? "/visual-kit/pretreat/modality-FLAIR.png"
+          }
 
-        overlay="/visual-kit/pretreat/annotation-overlay.png"
+          overlay={
+            prediction?.overlay ?? "/visual-kit/pretreat/annotation-overlay.png"
+          }
 
-        caption={`${asset.patient_id} - FLAIR - axial voxel ${asset.axial_voxel} - Expert annotation, NOT a model prediction. Source hashes and affine verified during generation.`}
-      />
+          prediction={!!prediction}
+          caption={
+            prediction
+              ? `${prediction.case_id} · AdaMM prediction · checkpoint ${prediction.checkpoint_sha256.slice(0, 12)} · job ${prediction.job_id}`
+              : `${asset.patient_id} - FLAIR - axial voxel ${asset.axial_voxel} - Expert annotation, NOT a model prediction. Source hashes and affine verified during generation.`
+          }
+        />
+        {prediction && (
+          <a className="prediction-provenance" href={prediction.provenance_url}>
+            Prediction asset provenance
+          </a>
+        )}
+      </div>
     </section>
+  );
+}
+
+export function WorkstationPreview() {
+  const manifest = useVisualManifest();
+  const preview = manifest.data?.workstation_preview;
+  return (
+    <div className="preview-frame">
+      <div className="preview-bar">
+        <Brand />
+        <span>IMAGING WORKSTATION</span>
+        <span className="status">
+          {preview
+            ? "AdaMM workstation capture"
+            : "Historical workstation capture"}
+        </span>
+      </div>
+      <img
+        className="workstation-preview-image"
+        src={preview?.image ?? "/visual-kit/real/workstation-preview.png"}
+        alt={
+          preview
+            ? `AdaMM workstation for ${preview.case_id}, checkpoint ${preview.checkpoint_sha256.slice(0, 12)}`
+            : "Historical MSD workstation capture with genuine MRI and legacy segmentation"
+        }
+        loading="lazy"
+      />
+      <div className="preview-bottom">
+        Axial · Coronal · Sagittal{" "}
+        <span>
+          {preview ? (
+            <a href={preview.provenance_url}>
+              AdaMM · {preview.case_id} · asset provenance
+            </a>
+          ) : (
+            "Historical MSD / SegResNet example · not AdaMM"
+          )}
+        </span>
+      </div>
+    </div>
   );
 }

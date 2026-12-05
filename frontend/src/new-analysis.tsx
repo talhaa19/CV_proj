@@ -27,6 +27,10 @@ export default function NewAnalysis() {
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [study, setStudy] = useState<string | undefined>(savedId ?? undefined);
   const [message, setMessage] = useState("");
+  const [validated, setValidated] = useState<{
+    status: string;
+    missing_modalities: string[];
+  }>();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [checking, setChecking] = useState<string[]>([]);
   const tickets = useRef<Record<string, number>>({});
@@ -42,6 +46,7 @@ export default function NewAnalysis() {
   const missing = modalities.filter((m) => !present.includes(m));
   const assign = async (m: string, file?: File) => {
     if (!file) return;
+    setValidated(undefined);
     const ticket = (tickets.current[m] ?? 0) + 1;
     tickets.current[m] = ticket;
     setErrors((e) => ({ ...e, [m]: "" }));
@@ -110,20 +115,21 @@ export default function NewAnalysis() {
         status: string;
         missing_modalities: string[];
       }>(`/studies/${id}/validate`);
+      setValidated(validation);
       void client.invalidateQueries({
         queryKey: ["/studies?limit=20&offset=0"],
       });
       if (!submit) {
         setMessage(
           validation.status === "validated"
-            ? "Study prepared and validated. Submit when the AdaMM checkpoint is available."
-            : `Uploads saved. Backend validation currently rejects missing inputs: ${validation.missing_modalities.join(", ")}. No inference submitted.`,
+            ? `Study prepared and validated.${validation.missing_modalities.length ? ` Accepted missing inputs: ${validation.missing_modalities.join(", ")}.` : " Complete input."} Submit when the AdaMM checkpoint is available.`
+            : `Uploads saved. Backend validation did not accept this study. Missing inputs: ${validation.missing_modalities.join(", ") || "none reported"}. No inference submitted.`,
         );
         return;
       }
       if (validation.status !== "validated")
         throw Error(
-          `The backend cannot validate this combination yet. Missing: ${validation.missing_modalities.join(", ")}. Your uploads are saved; add the remaining modalities or await backend support.`,
+          `Backend validation did not accept this study. Missing: ${validation.missing_modalities.join(", ") || "none reported"}. Your uploads are saved. Check input geometry and the backend validation requirements.`,
         );
       // Recheck live availability before initiating potentially expensive inference.
       const live = await request<RecordData>("/system/capabilities");
@@ -145,7 +151,7 @@ export default function NewAnalysis() {
     },
   });
   return (
-    <>
+    <div className="new-analysis-page">
       <Heading eyebrow="NEW MRI ANALYSIS" title="Start with the scan.">
         AdaMM · brain metastasis research · separate 3D NIfTI modalities
       </Heading>
@@ -259,9 +265,9 @@ export default function NewAnalysis() {
         </section>
         <aside>
           <section className="panel">
-            <p className="eyebrow">MISSING-MODALITY RESEARCH</p>
+            <p className="eyebrow">ANALYSIS CONFIGURATION</p>
             <h2>One student. Fifteen combinations.</h2>
-            <p>
+            <p className="analysis-explanation">
               The architecture routes each nonempty combination to its own
               adapter. Capability is separate from demonstrated performance on
               that combination.
@@ -272,10 +278,12 @@ export default function NewAnalysis() {
                 ? ` (${missing.join(", ")})`
                 : " · complete input"}
             </p>
-            <div className="notice">
-              The current backend requires all four inputs to validate a study.
-              Partial uploads can be saved now. Analysis proceeds only if
-              backend validation accepts the selected combination.
+            <div className="notice" aria-label="Missing-modality guidance">
+              {validated
+                ? validated.status === "validated"
+                  ? `Backend validation accepted ${modalities.filter(m => !validated.missing_modalities.includes(m)).join(", ")}${validated.missing_modalities.length ? ` with ${validated.missing_modalities.join(", ")} missing` : ""}.`
+                  : "Backend validation did not accept this study. Your uploads are saved; review the validation feedback."
+                : "Choose any nonempty input combination. Prepare & validate checks the current backend's acceptance of your inputs before analysis."}
             </div>
             <div className="actions">
               <button
@@ -296,15 +304,17 @@ export default function NewAnalysis() {
                 {run.isPending ? "Working…" : "Run AdaMM analysis"}
               </button>
             </div>
-            <p className="muted">
-              Checkpoint readiness refreshes automatically every 30 seconds. No
-              legacy mode is submitted. Source files remain in browser memory
-              for this session.
-            </p>
+            <details className="upload-details">
+              <summary>Input and model details</summary>
+              <p className="muted">
+                Checkpoint readiness refreshes every 30 seconds. Analysis uses
+                AdaMM. Source files remain in browser memory for this session.
+              </p>
+            </details>
             <Link to="/workspace/studies">Inspect existing studies</Link>
           </section>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

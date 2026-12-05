@@ -1,0 +1,334 @@
+/* Focused final refinement; native medical geometry and source assets are unchanged. */
+.workspace-content {
+  padding: 22px 28px;
+}
+.workspace-content .page-heading {
+  margin-bottom: 18px;
+  gap: 14px;
+}
+.workspace-content .page-heading h1 {
+  margin-bottom: 5px;
+}
+.workspace-content .page-heading .eyebrow {
+  margin-bottom: 8px;
+}
+.workspace-content .panel {
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.workspace-content .panel-heading {
+  margin-bottom: 14px;
+}
+.workspace-content .stats {
+  margin: 18px 0;
+}
+.workspace-content .overview-banner {
+  padding: 22px 26px;
+}
+.workspace-content .overview-banner p:not(.eyebrow) {
+  margin-bottom: 14px;
+}
+.workspace-content .overview-columns {
+  gap: 16px;
+}
+.methodology-status {
+  padding: 10px 14px;
+  margin: 0 0 16px;
+  border: 1px solid #d7e1d6;
+  border-radius: 4px;
+  background: #eef3e9;
+  font-size: 12px;
+}
+.readiness-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.readiness-line strong {
+  font-size: 12px;
+}
+.readiness-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a59b60;
+}
+.readiness-dot.ready {
+  background: #3e9374;
+}
+.readiness-line details {
+  margin-left: auto;
+  max-width: 100%;
+}
+.readiness-line summary {
+  color: #547565;
+  cursor: pointer;
+}
+.readiness-line details[open] {
+  flex-basis: 100%;
+}
+.readiness-line details p {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+.landing .methodology-status {
+  padding: 16px;
+}
+.landing .readiness-line {
+  gap: 8px;
+}
+.adamm-diagram {
+  max-width: 920px;
+  margin: 12px auto;
+}
+.adamm-diagram svg {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+}
+.adamm-diagram figcaption {
+  max-width: none;
+  font-size: 11px;
+  line-height: 1.65;
+  margin-top: 0;
+}
+.landing .pipeline {
+  padding-top: 30px;
+  padding-bottom: 30px;
+}
+.research-method-details > summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.research-method-details > .panel {
+  margin: 14px 0 0;
+  padding: 14px;
+}
+.research-method-details > section:not(.panel) {
+  margin-top: 16px;
+}
+.adamm-evidence .empty {
+  min-height: 100px;
+  padding: 20px 12px;
+}
+.adamm-evidence .empty p {
+  max-width: 65ch;
+  margin-bottom: 0;
+}
+.evidence-support {
+  border-top: 1px solid #e0e7db;
+  padding-top: 10px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.evidence-support > summary {
+  cursor: pointer;
+  color: #567662;
+}
+.study-method {
+  display: inline-block;
+  margin: 5px 0 0;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: #eef1e9;
+  color: #6c786d;
+}
+.study-method.adamm {
+  color: #24654e;
+  background: #dfeddf;
+}
+.study-method.legacy {
+  color: #7f7557;
+  background: #f1eddf;
+}
+.mri-preview-window {
+  position: relative;
+  aspect-ratio: 1.25;
+  overflow: hidden;
+  background: #080e10;
+}
+.modality-figure .mri-preview-window img,
+.segmentation-story .mri-preview-window img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  display: block;
+  object-fit: contain;
+  transform: scale(1.65);
+  transform-origin: 50% 50%;
+}
+.modality-figure .mri-preview-window > img {
+  position: absolute;
+  inset: 0;
+}
+.segmentation-story .reveal-window {
+  max-width: 480px;
+}
+.segmentation-story .reveal-window > img {
+  position: absolute;
+  inset: 0;
+}
+.prediction-provenance {
+  display: block;
+  font-size: 11px;
+  margin-top: 8px;
+  text-decoration: underline;
+}
+.new-analysis-page .analysis-layout {
+  grid-template-columns: minmax(0, 1.7fr) minmax(275px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.new-analysis-page .field {
+  margin: 0 0 12px;
+  gap: 6px;
+}
+.new-analysis-page .file-pills {
+  margin: 0 0 10px;
+  gap: 6px;
+}
+.new-analysis-page .file-pills span {
+  padding: 5px 8px;
+  font-size: 10px;
+}
+.new-analysis-page .uploads {
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.new-analysis-page .uploads .dropzone {
+  min-height: 116px;
+  height: auto;
+  padding: 12px 9px;
+  gap: 6px;
+}
+.new-analysis-page .uploads > div {
+  position: relative;
+}
+.new-analysis-page .upload-scan-preview {
+  height: 44px;
+  width: 70px;
+}
+.new-analysis-page .dropzone span {
+  font-size: 11px;
+  line-height: 1.4;
+}
+.new-analysis-page .dropzone small {
+  font-size: 9px;
+}
+.new-analysis-page .uploads > div > button {
+  padding: 3px 7px;
+  font-size: 10px;
+  margin-top: 4px;
+}
+.new-analysis-page .upload-panel > .muted {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.new-analysis-page .upload-status:empty {
+  display: none;
+}
+.new-analysis-page .upload-status {
+  margin: 10px 0;
+  font-size: 12px;
+}
+.new-analysis-page .analysis-layout aside {
+  display: block;
+}
+.new-analysis-page aside h2 {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+.new-analysis-page aside p {
+  font-size: 12px;
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+.new-analysis-page .notice {
+  margin: 12px 0;
+  padding: 12px;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.new-analysis-page .actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 12px 0;
+}
+.new-analysis-page .actions button {
+  justify-content: center;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.new-analysis-page .upload-details {
+  font-size: 11px;
+  margin: 12px 0;
+}
+.new-analysis-page .upload-details summary {
+  cursor: pointer;
+  color: #587867;
+}
+.new-analysis-page aside a {
+  font-size: 12px;
+}
+@media (min-width: 1100px) and (max-height: 800px) {
+  .new-analysis-page .uploads .dropzone {
+    min-height: 104px;
+    padding: 10px 8px;
+  }
+  .new-analysis-page .page-heading {
+    margin-bottom: 12px;
+  }
+  .new-analysis-page .analysis-explanation {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .workspace-content {
+    padding: 20px;
+  }
+  .new-analysis-page .analysis-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .new-analysis-page .actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .new-analysis-page .actions button {
+    flex: 1;
+  }
+}
+@media (max-width: 600px) {
+  .workspace-content {
+    padding: 18px 16px;
+  }
+  .workspace-content .panel {
+    padding: 15px;
+  }
+  .readiness-line {
+    gap: 8px;
+    font-size: 11px;
+  }
+  .readiness-line details {
+    margin-left: 0;
+  }
+  .new-analysis-page .uploads .dropzone {
+    min-height: 130px;
+  }
+  .new-analysis-page .dropzone strong {
+    font-size: 12px;
+  }
+  .adamm-diagram {
+    overflow-x: auto;
+  }
+  .adamm-diagram svg {
+    min-width: 570px;
+  }
+  .mri-preview-window {
+    aspect-ratio: 1.15;
+  }
+}

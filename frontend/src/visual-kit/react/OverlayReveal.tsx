@@ -4,15 +4,18 @@ export default function OverlayReveal({
   source,
   overlay,
   caption,
+  prediction = false,
 }: {
   source: string;
   overlay: string;
   caption: string;
+  prediction?: boolean;
 }) {
   const [position, setPosition] = useState(50);
   return (
-    <figure style={{ margin: 0 }}>
+    <figure className="overlay-reveal" style={{ margin: 0 }}>
       <div
+        className="mri-preview-window reveal-window"
         style={{
           position: "relative",
           background: "#080e10",
@@ -24,17 +27,29 @@ export default function OverlayReveal({
           alt="Source MRI slice"
           style={{ width: "100%", display: "block" }}
         />
-        <img
-          src={overlay}
-          alt="Aligned expert annotation overlay"
+        <div
+          className="reveal-overlay"
           style={{
             position: "absolute",
             inset: 0,
-            width: "100%",
-            height: "100%",
             clipPath: `inset(0 ${100 - position}% 0 0)`,
           }}
-        />
+        >
+          <img
+            src={overlay}
+            alt={
+              prediction
+                ? "Aligned AdaMM prediction overlay"
+                : "Aligned expert annotation overlay"
+            }
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+            }}
+          />
+        </div>
         <span
           aria-hidden
           style={{
@@ -47,7 +62,7 @@ export default function OverlayReveal({
         />
       </div>
       <label>
-        Reveal expert annotation{" "}
+        {prediction ? "Reveal AdaMM prediction" : "Reveal expert annotation"}{" "}
         <input
           type="range"
           min="0"

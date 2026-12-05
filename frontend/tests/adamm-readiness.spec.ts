@@ -70,6 +70,7 @@ test("isolated corrected experiment renders supplied histories and disjoint regi
   await expect(
     page.getByRole("combobox", { name: "AdaMM experiment" }),
   ).toHaveValue("corrected");
+  await page.getByText("Supplied training histories", { exact: true }).click();
   await expect(
     page.getByText("teacher_history · val_loss", { exact: false }),
   ).toBeVisible();
@@ -77,6 +78,7 @@ test("isolated corrected experiment renders supplied histories and disjoint regi
     page.getByText("corrected_student_history · val_loss", { exact: false }),
   ).toBeVisible();
   await page
+    .locator(".adamm-evidence")
     .getByText("Inspect patient-level measurements", { exact: false })
     .click();
   await expect(

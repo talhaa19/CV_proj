@@ -58,13 +58,16 @@ export default function Research({
       <ModelReadiness />
       {!experiments && (
         <>
-          <ResearchIdentity />
-          <section className="panel">
-            <h2>AdaMM methodology</h2>
-            <MethodologyDiagram />
-          </section>
-          <ModalityCombinations />
           <AdaMMEvidence />
+          <details className="panel research-method-details">
+            <summary>Paper, dataset and methodology</summary>
+            <ResearchIdentity />
+            <section>
+              <h2>AdaMM methodology</h2>
+              <MethodologyDiagram />
+            </section>
+            <ModalityCombinations />
+          </details>
         </>
       )}
       {!experiments && (
@@ -217,8 +220,8 @@ export default function Research({
             }
           >
             <p>
-              Imported GPU results appear here once the backend registers their
-              result artifacts.
+              CPU / AdaMM and historical experiment results appear here when the
+              backend registers their artifacts.
             </p>
           </State>
         )}
