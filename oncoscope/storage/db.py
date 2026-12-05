@@ -108,6 +108,13 @@ class InferenceResultRow(Base):
     tc_voxels = Column(Integer, nullable=True)
     wt_voxels = Column(Integer, nullable=True)
     et_voxels = Column(Integer, nullable=True)
+    # AdaMM (primary methodology, 2026-12-05 research realignment) uses a disjoint NET/ED/ET
+    # region convention, not the legacy overlapping TC/WT/ET -- additive columns, nullable, so
+    # existing legacy rows/queries are unaffected. model_variant disambiguates which convention
+    # a given row's region columns follow.
+    net_voxels = Column(Integer, nullable=True)
+    ed_voxels = Column(Integer, nullable=True)
+    model_variant = Column(String, nullable=True, default="legacy")  # "legacy" | "adamm"
     affine_json = Column(Text, nullable=True)
     comparison_json = Column(Text, nullable=True)  # mode="comparative" only: baseline-vs-improved voxel/Dice summary; null otherwise
 

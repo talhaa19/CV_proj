@@ -27,8 +27,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from oncoscope.evaluation.tumor_analytics import connected_components, is_axis_aligned, physical_dimensions_mm, spacing_from_affine, total_volume_mm3
+from oncoscope.inference.adamm_predict import run_adamm_inference
 from oncoscope.inference.model_registry import improved_checkpoint_metadata_path, is_improved_checkpoint_available, load_improved_model
 from oncoscope.inference.predict import CheckpointRegistry, REQUIRED_MODALITIES, run_inference, save_segmentation_nifti
+from oncoscope.preprocessing.adamm_transforms import PRETREAT_MODALITY_ORDER as ADAMM_REQUIRED_MODALITIES
 from oncoscope.storage import db as dbmod
 from oncoscope.storage.files import (
     MAX_UPLOAD_BYTES,
@@ -85,7 +87,15 @@ CHECKPOINT_PATH = PROJECT_ROOT / "data" / "checkpoints" / "monai_brats_mri_segme
 RESEARCH_DIR = PROJECT_ROOT / "artifacts" / "m2b"
 
 REGIONS = ["TC", "WT", "ET"]
-REGION_CHANNEL = {"TC": 0, "WT": 1, "ET": 2}
+# AdaMM's NET/ED/ET convention shares the same underlying channel indices (0,1,2) as the legacy
+# TC/WT/ET convention -- only the region NAMES differ (ET is literally shared). Extending this one
+# dict lets the existing measurements/slice/mesh endpoints accept either convention's region name
+# without threading per-job "which model produced this mask" awareness through each endpoint body.
+# Known, disclosed limitation (see docs/handoff/ADAMM_FRONTEND_INTEGRATION.md): a caller must still
+# know which convention applies to a given job (via InferenceResultRow.model_variant) to request the
+# semantically-correct name -- this dict only makes both names mechanically valid, it does not
+# resolve the ambiguity of asking for "TC" on a job whose mask is actually NET/ED/ET.
+REGION_CHANNEL = {"TC": 0, "WT": 1, "ET": 2, "NET": 0, "ED": 1}
 
 _OBLIQUE_AFFINE_DETAIL = (
     "this study's affine is oblique (rotated/sheared) -- the axial/sagittal/coronal plane "
@@ -171,7 +181,8 @@ def model_registry() -> dict:
             "approved_date": "2026-12-05",
         },
         "legacy_reference_models": (
-            "Myronenko 2018 (arXiv:1810.11654) SegResNet + M3AE (arXiv:2303.05302) missing-modality distillation -- the "
+            "Myronenko 2018 (arXiv:1810.11654) SegResNet -- VAE regularization NOT reproduced by the acquired "
+            "checkpoint, see docs/research/ -- + M3AE (arXiv:2303.05302) missing-modality distillation -- the "
             "project's own earlier, non-instructor-assigned picks (M1-M2-C), retained as historical evidence only, NOT "
             "AdaMM reproduction. See docs/research/00_registry.md."
         ),
@@ -341,6 +352,17 @@ async def upload_scan(study_id: str, modality: str, file: UploadFile) -> dict:
 
 @app.post("/api/v1/studies/{study_id}/validate")
 def validate_study(study_id: str) -> dict:
+    """Real finding (not assumed): this previously only recognized the
+    legacy MSD modality names (FLAIR/T1w/T1gd/T2w) -- a study uploaded with
+    AdaMM's own names (T1/T1Gd/T2/FLAIR, see
+    oncoscope.preprocessing.adamm_transforms.PRETREAT_MODALITY_ORDER) would
+    be reported as missing every modality, even with all four files
+    present. No `pipeline` field exists on Study to disambiguate up front,
+    so this infers it from which modality-name set the uploaded files
+    actually use (checked in priority order: AdaMM first, since it's the
+    primary methodology) -- if neither set is complete, reports against
+    whichever has fewer missing entries, so the error message stays
+    actionable instead of just picking one convention arbitrarily."""
     session = dbmod.get_session()
     try:
         study = session.get(dbmod.Study, study_id)
@@ -350,7 +372,14 @@ def validate_study(study_id: str) -> dict:
         if "4D" in present:
             missing = []
         else:
-            missing = [m for m in REQUIRED_MODALITIES if m not in present]
+            adamm_missing = [m for m in ADAMM_REQUIRED_MODALITIES if m not in present]
+            legacy_missing = [m for m in REQUIRED_MODALITIES if m not in present]
+            # Strict `<`, not `<=`: some modality names are shared between the two conventions
+            # (e.g. "FLAIR" is valid in both), which can tie the missing-count even though the
+            # upload was only ever meant as a legacy-pipeline study -- ties favor the legacy
+            # convention (the one this behavior was already verified against) rather than
+            # silently reinterpreting an existing, correct upload as AdaMM.
+            missing = adamm_missing if len(adamm_missing) < len(legacy_missing) else legacy_missing
         study.status = "validated" if not missing else "invalid"
         session.commit()
         return {"study_id": study_id, "status": study.status, "missing_modalities": missing}
@@ -361,7 +390,7 @@ def validate_study(study_id: str) -> dict:
 # -------------------------------------------------------------- INFERENCE ----
 
 class SubmitJobRequest(BaseModel):
-    mode: str = "baseline"  # baseline | improved | comparative
+    mode: str = "baseline"  # baseline | improved | comparative | adamm (primary methodology)
 
 
 def _run_job(job_id: str) -> None:
@@ -384,9 +413,28 @@ def _run_job(job_id: str) -> None:
             session.commit()
             return
 
+        if job.mode == "adamm" and not _adamm_student_available():
+            job.status = "failed"
+            job.error_detail = (
+                "no trained AdaMM checkpoint registered yet -- see /api/v1/system/capabilities "
+                "and docs/handoff/ADAMM_EXECUTION_PROGRESS.md for live training status"
+            )
+            session.commit()
+            return
+
         image_kwargs = {"image_path": files_by_modality["4D"]} if "4D" in files_by_modality else {"modality_paths": files_by_modality}
 
-        if job.mode == "baseline":
+        if job.mode == "adamm":
+            # AdaMM never ships as a single 4D file for this dataset -- always separate modality
+            # files, keyed by this pipeline's own T1/T1Gd/T2/FLAIR names (see
+            # oncoscope.preprocessing.adamm_transforms.PRETREAT_MODALITY_ORDER and
+            # docs/handoff/ADAMM_FRONTEND_INTEGRATION.md's upload-labeling guidance for Codex).
+            result = run_adamm_inference(
+                checkpoint_path=ADAMM_STUDENT_PATH,
+                modality_paths=files_by_modality,
+                lesion_checkpoint_path=ADAMM_LESION_HEAD_PATH if ADAMM_LESION_HEAD_PATH.exists() else None,
+            )
+        elif job.mode == "baseline":
             result = run_inference(checkpoint_path=CHECKPOINT_PATH, **image_kwargs)
         elif job.mode == "improved":
             result = run_inference(model=load_improved_model(), **image_kwargs)
@@ -426,26 +474,31 @@ def _run_job(job_id: str) -> None:
             nib.save(nib.Nifti1Image(baseline_result.binary_masks.astype(np.uint8).transpose(1, 2, 3, 0), baseline_result.affine), str(baseline_mask_path))
             baseline_mask_relative_path = str(baseline_mask_path.relative_to(dbmod.storage_root()))
 
-        row = dbmod.InferenceResultRow(
+        is_adamm = job.mode == "adamm"
+        row_kwargs = dict(
             job_id=job.id,
             mask_relative_path=str(mask_path.relative_to(dbmod.storage_root())),
             baseline_mask_relative_path=baseline_mask_relative_path,
             latency_seconds=result.latency_seconds,
-            peak_rss_mb=result.peak_rss_mb,
+            peak_rss_mb=getattr(result, "peak_rss_mb", None),  # AdaMMInferenceResult doesn't track this (yet)
             device=result.device,
             missing_modalities=",".join(result.missing_modalities),
-            tc_voxels=int(result.binary_masks[0].sum()),
-            wt_voxels=int(result.binary_masks[1].sum()),
-            et_voxels=int(result.binary_masks[2].sum()),
+            model_variant="adamm" if is_adamm else "legacy",
             affine_json=json.dumps(result.affine.tolist()),
             comparison_json=json.dumps(comparison) if job.mode == "comparative" else None,
         )
+        if is_adamm:
+            row_kwargs.update(net_voxels=int(result.binary_masks[0].sum()), ed_voxels=int(result.binary_masks[1].sum()), et_voxels=int(result.binary_masks[2].sum()))
+        else:
+            row_kwargs.update(tc_voxels=int(result.binary_masks[0].sum()), wt_voxels=int(result.binary_masks[1].sum()), et_voxels=int(result.binary_masks[2].sum()))
+        row = dbmod.InferenceResultRow(**row_kwargs)
         session.add(row)
 
         if is_axis_aligned(result.affine):
             spacing = spacing_from_affine(result.affine)
             voxel_volume = spacing[0] * spacing[1] * spacing[2]
-            for region, channel in REGION_CHANNEL.items():
+            region_channels = {"NET": 0, "ED": 1, "ET": 2} if is_adamm else {"TC": 0, "WT": 1, "ET": 2}
+            for region, channel in region_channels.items():
                 for lesion in connected_components(result.binary_masks[channel], voxel_volume):
                     session.add(dbmod.Lesion(
                         job_id=job.id, region=region, component_index=lesion.component_index,
@@ -772,7 +825,7 @@ def dashboard() -> dict:
         )
         total_lesions = session.query(dbmod.Lesion).count()
         total_experiments = session.query(dbmod.Experiment).count()
-        available_models = int(_checkpoint_available()) + int(is_improved_checkpoint_available())
+        available_models = int(_checkpoint_available()) + int(is_improved_checkpoint_available()) + int(_adamm_student_available())
         supported_tasks = ["brain_mri_baseline_segmentation"]
         if is_improved_checkpoint_available():
             supported_tasks.append("brain_mri_improved_segmentation")

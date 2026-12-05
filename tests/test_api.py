@@ -18,11 +18,14 @@ def test_model_registry():
     r = client.get("/model-registry")
     assert r.status_code == 200
     body = r.json()
-    # M2-B acquired a pretrained reference checkpoint (see
-    # docs/research/checkpoint_acquisition_m2b.md) -- trained_models is no
-    # longer always empty, but it must never contain a faithful-VAE claim.
-    assert "Myronenko" in body["baseline_reference"]
-    assert "VAE regularization NOT reproduced" in body["baseline_reference"]
+    # Research realignment (2026-12-05): AdaMM is now primary_methodology; the
+    # Myronenko/M3AE picks moved to legacy_reference_models, but the integrity
+    # disclosure (VAE regularization NOT reproduced by the acquired checkpoint)
+    # must survive the restructuring, not be silently dropped.
+    assert "AdaMM" in body["primary_methodology"]["paper"]
+    assert body["primary_methodology"]["instructor_approved"] is True
+    assert "Myronenko" in body["legacy_reference_models"]
+    assert "VAE regularization NOT reproduced" in body["legacy_reference_models"]
     for m in body["trained_models"]:
         assert m["classification"] == "pretrained_reference_model"
 

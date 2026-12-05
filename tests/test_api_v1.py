@@ -504,3 +504,83 @@ def test_baseline_variant_404s_for_a_non_comparative_job(monkeypatch):
 
     r = client.get(f"/api/v1/jobs/{job_id}/measurements?variant=baseline")
     assert r.status_code == 404
+
+
+def test_adamm_job_mode_persists_net_ed_et_voxels_and_correct_variant(monkeypatch):
+    """New AdaMM job mode (primary methodology, 2026-12-05 research
+    realignment): verifies the dispatch actually calls run_adamm_inference
+    (not the legacy run_inference), persists net_voxels/ed_voxels/et_voxels
+    (not tc_voxels/wt_voxels), and tags the row model_variant="adamm"."""
+    import time as _time
+
+    import numpy as np
+    import oncoscope.api.main as main_mod
+    from oncoscope.inference.adamm_predict import AdaMMInferenceResult
+
+    study_id = client.post("/api/v1/studies", json={"name": "adamm job mode test"}).json()["id"]
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    for modality in ("T1", "T1Gd", "T2", "FLAIR"):
+        study.files.append(dbmod.StudyFile(modality=modality, relative_path=f"fake_{modality}.nii.gz"))
+    session.commit()
+    session.close()
+    validate_response = client.post(f"/api/v1/studies/{study_id}/validate").json()
+    assert validate_response["status"] == "validated", validate_response
+
+    mask = np.zeros((3, 8, 8, 8), dtype="uint8")
+    mask[0, 0:2, 0:2, 0:2] = 1  # NET: 8 voxels
+    mask[1, 2:4, 2:4, 2:4] = 1  # ED: 8 voxels
+
+    def fake_run_adamm_inference(**kwargs):
+        assert "checkpoint_path" in kwargs and "modality_paths" in kwargs
+        return AdaMMInferenceResult(
+            probabilities=mask.astype("float32"), binary_masks=mask, presence_probabilities=None,
+            affine=np.eye(4), original_shape=mask.shape[1:], present_modalities=["T1", "T1Gd", "T2", "FLAIR"],
+            missing_modalities=[], latency_seconds=0.01, device="cpu",
+        )
+
+    monkeypatch.setattr(main_mod, "run_adamm_inference", fake_run_adamm_inference)
+    monkeypatch.setattr(main_mod, "_adamm_student_available", lambda: True)
+
+    job_id = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "adamm"}).json()["job_id"]
+    status = None
+    for _ in range(20):
+        status = client.get(f"/api/v1/jobs/{job_id}").json()
+        if status["status"] in ("completed", "failed"):
+            break
+        _time.sleep(0.1)
+    assert status["status"] == "completed", status
+
+    session = dbmod.get_session()
+    row = session.query(dbmod.InferenceResultRow).filter(dbmod.InferenceResultRow.job_id == job_id).one()
+    assert row.model_variant == "adamm"
+    assert row.net_voxels == 8
+    assert row.ed_voxels == 8
+    assert row.et_voxels == 0
+    assert row.tc_voxels is None and row.wt_voxels is None
+    session.close()
+
+
+def test_adamm_job_mode_fails_explicitly_without_a_registered_checkpoint(monkeypatch):
+    import oncoscope.api.main as main_mod
+
+    study_id = client.post("/api/v1/studies", json={"name": "adamm unavailable test"}).json()["id"]
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    for modality in ("T1", "T1Gd", "T2", "FLAIR"):
+        study.files.append(dbmod.StudyFile(modality=modality, relative_path=f"fake_{modality}.nii.gz"))
+    session.commit()
+    session.close()
+    client.post(f"/api/v1/studies/{study_id}/validate")
+    monkeypatch.setattr(main_mod, "_adamm_student_available", lambda: False)
+
+    job_id = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "adamm"}).json()["job_id"]
+    import time as _time
+    status = None
+    for _ in range(20):
+        status = client.get(f"/api/v1/jobs/{job_id}").json()
+        if status["status"] in ("completed", "failed"):
+            break
+        _time.sleep(0.1)
+    assert status["status"] == "failed"
+    assert "AdaMM" in status["error_detail"]

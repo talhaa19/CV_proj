@@ -47,15 +47,30 @@ study/job/viewer workflow, not a parallel API surface. What's different:
   referencing "glioma" or the MSD dataset for AdaMM results needs updating
   to "brain metastasis" / "Pretreat-MetsToBrain-Masks".
 
-## What's NOT yet wired (disclosed, not hidden)
+## Update: job submission for `mode="adamm"` is now wired
 
-- **Job submission for `mode="adamm"`** is not yet implemented in
-  `oncoscope/api/main.py`'s job-processing pipeline as of this document's
-  writing (training was still running; this is the next backend step once
-  it completes and the checkpoint is registered). Do not build frontend UI
-  that assumes this mode is already submittable -- check
-  `GET /api/v1/system/capabilities`'s `adamm_inference` field at runtime
-  rather than hardcoding availability.
+`POST /api/v1/studies/{id}/jobs` with `{"mode": "adamm"}` is implemented
+and tested (2 focused tests, `tests/test_api_v1.py::test_adamm_job_mode_*`).
+It fails explicitly (`status="failed"`, a readable `error_detail`
+mentioning "AdaMM") if no trained checkpoint is registered yet -- check
+`GET /api/v1/system/capabilities`'s `adamm_inference` field at runtime
+before assuming it will succeed, same as any other mode. A completed
+AdaMM job's `InferenceResultRow` has `model_variant="adamm"` and populates
+`net_voxels`/`ed_voxels`/`et_voxels` (not `tc_voxels`/`wt_voxels`) --
+**check `model_variant` before deciding which voxel-count fields to read**.
+
+`POST /api/v1/studies/{id}/validate` now also recognizes AdaMM's own
+modality names (a real bug found and fixed while wiring this: it
+previously only recognized the legacy FLAIR/T1w/T1gd/T2w names, so an
+AdaMM-labeled upload would have been reported as "all modalities
+missing" even with all four files present). It infers which convention a
+study's uploaded files belong to from the names actually used -- there is
+still no explicit `pipeline` field on `Study` to disambiguate up front
+(a study using only "FLAIR", for instance, validates against the legacy
+convention by design, since that name is shared between both and the
+tie-break favors the already-established behavior).
+
+## What's still NOT wired (disclosed, not hidden)
 - **Comparative view combining legacy-baseline vs AdaMM** is not specified
   yet -- the existing `mode="comparative"` job type compares the legacy
   baseline vs the legacy improved model, not AdaMM. A three-way or
