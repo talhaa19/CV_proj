@@ -45,3 +45,11 @@ artifacts/m2c/
 # AdaMM final delivery zip (213MB, rebuildable via scripts/run_adamm_final_delivery.py's
 # step12_compile_final_zip -- exceeds GitHub's 100MB push limit, not a git-tracked one)
 /OncoScope3D_AdaMM_Final_Delivery.zip
+
+# portable offline demo: the staged bundle, wheelhouse and ZIP from
+# scripts/build_portable_demo.py, and the venv/database/storage that
+# SETUP.bat and START_DEMO.bat create when run from a checkout
+/portable_build/
+/wheelhouse/
+/.venv-demo/
+/demo_data/

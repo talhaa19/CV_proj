@@ -1,0 +1,16 @@
+{
+  "description": "Genuine research results the portable demo registers in its own database on every start (scripts/demo/democtl.py, through POST /api/v1/research/experiments; a name already registered is skipped). Each entry points at a committed result file and nothing is computed at registration. An 'artifact' entry takes its name and description from that file; the AdaMM entry's name and description are copied verbatim from the row scripts/run_adamm_final_delivery.py registered on 2026-12-05.",
+  "experiments": [
+    {
+      "name": "AdaMM CPU training (deadline-constrained, 64^3 patches, 137/24/39 split)",
+      "description": "Selected checkpoint: student_best. Checkpoint-selection mean NET/ED/ET Dice (complete-modality, 6-patient cohort, used only to pick student_best vs student_last) = 0.1805. Final full-evaluation mean NET/ED/ET Dice (complete-modality, 8-patient cohort, the reported result) = 0.1602. These are two distinct, independently-computed numbers on different validation cohorts -- do not conflate them. Teacher-vs-student comparison on the identical 8-patient complete-modality cohort included.",
+      "results_json_path": "artifacts/adamm_cpu/final_experiment_artifact.json"
+    },
+    {
+      "artifact": "artifacts/spatial_refinement/experiment_artifact.json"
+    },
+    {
+      "artifact": "artifacts/spatial_refinement/confirmatory_v2/experiment_artifact.json"
+    }
+  ]
+}

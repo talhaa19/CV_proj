@@ -27,10 +27,13 @@ import numpy as np
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from oncoscope.api.frontend import frontend_dist, frontend_response, is_api_path
+from oncoscope.api.limits import InferenceSlots, RequestGuard, pending_job_limit, storage_limit_bytes, storage_usage_bytes
 from oncoscope.evaluation.tumor_analytics import connected_components, is_axis_aligned, physical_dimensions_mm, spacing_from_affine, total_volume_mm3
 from oncoscope.inference.adamm_predict import run_adamm_inference
 from oncoscope.postprocessing.spatial_refinement import SELECTED_CONFIG_PATH as REFINEMENT_SELECTED_CONFIG_PATH
@@ -136,11 +139,15 @@ class _OncoScopeAPI(FastAPI):
     Access-Control-Request-Method, which carry header names, never the key)
     before authentication. Actual requests still pass the key check, and
     the 401/404/500 responses keep their CORS headers, so the frontend can
-    read the error instead of reporting a CORS failure."""
+    read the error instead of reporting a CORS failure.
+
+    RequestGuard (body size and request rates, see oncoscope.api.limits) sits
+    just inside CORS: its 413 and 429 responses keep CORS headers too, and a
+    rejected request never reaches authentication or an endpoint."""
 
     def build_middleware_stack(self):
         return CORSMiddleware(
-            super().build_middleware_stack(),
+            RequestGuard(super().build_middleware_stack()),
             allow_origins=_CORS_ORIGINS,
             allow_credentials=True,
             allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
@@ -186,6 +193,25 @@ async def _structured_500_handler(request, exc: Exception) -> JSONResponse:
         status_code=500,
         content={"detail": f"internal error while serving {request.url.path} -- see server logs for the full traceback"},
     )
+
+
+@app.exception_handler(404)
+async def _not_found_or_frontend(request: Request, exc) -> JSONResponse | FileResponse:
+    """With ONCOSCOPE_FRONTEND_DIST set (the portable demo), a GET or HEAD
+    that matched no route outside /api/ is the browser asking for the
+    frontend: a file from the build, or index.html for a client-side route
+    such as /workspace/studies. Every other 404 keeps FastAPI's JSON body:
+    an unknown /api/ path, and an endpoint's own "study not found" (a matched
+    route leaves "endpoint" in the scope, the router's not-found does not).
+    Done here rather than with a catch-all route, which would also turn a
+    wrong-method call on an API path from 405 into 404."""
+    if "endpoint" not in request.scope and request.method in ("GET", "HEAD") and not is_api_path(request.url.path):
+        dist = frontend_dist()
+        if dist is not None:
+            response = frontend_response(dist, request.url.path)
+            if response is not None:
+                return response
+    return await http_exception_handler(request, exc)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -537,7 +563,7 @@ def dataset_summary() -> dict:
 # --------------------------------------------------------------- STUDIES ----
 
 class CreateStudyRequest(BaseModel):
-    name: str
+    name: str = Field(max_length=200)
     pipeline: str | None = None  # "legacy" | "adamm" | None (unset -- /validate infers it from uploaded modality names)
 
 
@@ -733,6 +759,14 @@ async def upload_scan(study_id: str, modality: str, file: UploadFile) -> dict:
                     "refusing a contradictory assignment"
                 ),
             )
+        storage_limit = storage_limit_bytes()
+        if storage_limit is not None:
+            used = storage_usage_bytes(dbmod.storage_root())
+            if used + (file.size or 0) > storage_limit:
+                raise HTTPException(
+                    status_code=507,
+                    detail=f"server storage is full ({used} of {storage_limit} bytes used); delete a study before uploading more",
+                )
         try:
             content = await _read_upload_bounded(file, MAX_UPLOAD_BYTES)
         except UploadTooLargeError as e:
@@ -859,10 +893,23 @@ class SubmitJobRequest(BaseModel):
     mode: str = "baseline"  # baseline | improved | comparative | adamm (primary methodology)
 
 
+_inference_slots = InferenceSlots()
+
+
 def _run_job(job_id: str) -> None:
+    """Runs on the job's own thread: waits for an inference slot (see
+    oncoscope.api.limits.InferenceSlots), with the job still "queued", then
+    runs it."""
+    with _inference_slots.slot():
+        _run_job_in_slot(job_id)
+
+
+def _run_job_in_slot(job_id: str) -> None:
     session = dbmod.get_session()
     try:
         job = session.get(dbmod.InferenceJob, job_id)
+        if job is None or job.status != "queued":
+            return  # cancelled while it waited for a slot
         job.status = "running"
         job.progress = 0.1
         session.commit()
@@ -1015,6 +1062,15 @@ def submit_job(study_id: str, req: SubmitJobRequest) -> dict:
             )
             if existing is not None:
                 raise HTTPException(status_code=409, detail=f"job {existing.id} already in flight for this study")
+            pending_limit = pending_job_limit()
+            if pending_limit is not None:
+                pending = session.query(dbmod.InferenceJob).filter(dbmod.InferenceJob.status.in_(["queued", "running"])).count()
+                if pending >= pending_limit:
+                    raise HTTPException(
+                        status_code=503,
+                        detail=f"the server is busy: {pending} analyses are queued or running (limit {pending_limit}); try again shortly",
+                        headers={"Retry-After": "30"},
+                    )
 
             job = dbmod.InferenceJob(study_id=study_id, mode=req.mode)
             session.add(job)
@@ -1318,9 +1374,9 @@ def model_provenance() -> dict:
 
 
 class RegisterExperimentRequest(BaseModel):
-    name: str
-    description: str | None = None
-    results_json_path: str | None = None  # path relative to the project root, e.g. "artifacts/m2b/robustness_baseline_results.json"
+    name: str = Field(max_length=300)
+    description: str | None = Field(default=None, max_length=20000)
+    results_json_path: str | None = Field(default=None, max_length=500)  # relative to the project root, e.g. "artifacts/m2b/robustness_baseline_results.json"
 
 
 @app.post("/api/v1/research/experiments")
@@ -1365,10 +1421,15 @@ def get_experiment_results(experiment_id: str) -> dict:
             raise HTTPException(status_code=404, detail=f"experiment {experiment_id} not found")
         if not experiment.results_json_path:
             return {"id": experiment.id, "name": experiment.name, "status": "no results_json_path recorded for this experiment"}
-        results_path = PROJECT_ROOT / experiment.results_json_path
-        if not results_path.exists() or not str(results_path.resolve()).startswith(str(PROJECT_ROOT.resolve())):
-            raise HTTPException(status_code=404, detail="recorded results path does not exist or is outside the project root")
-        return _json_safe({"id": experiment.id, "name": experiment.name, "results": json.loads(results_path.read_text())})
+        # is_relative_to, not a string prefix: "<root>_old/x.json" starts with "<root>" too.
+        results_path = (PROJECT_ROOT / experiment.results_json_path).resolve()
+        if not results_path.is_relative_to(PROJECT_ROOT.resolve()) or results_path.suffix != ".json" or not results_path.is_file():
+            raise HTTPException(status_code=404, detail="recorded results path does not exist, is not a .json file, or is outside the project root")
+        try:
+            results = json.loads(results_path.read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as e:
+            raise HTTPException(status_code=422, detail=f"recorded results file is not valid JSON: {e}")
+        return _json_safe({"id": experiment.id, "name": experiment.name, "results": results})
     finally:
         session.close()
 

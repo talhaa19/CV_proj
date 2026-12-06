@@ -10,6 +10,8 @@ val/test patients is NOT independent generalization evidence.
 """
 from __future__ import annotations
 
+import math
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -72,8 +74,28 @@ class CheckpointRegistry:
         cls._cache.clear()
 
 
+class VolumeTooLargeError(ValueError):
+    pass
+
+
+def _check_volume_size(img, label: str) -> None:
+    """Refuses, from the header alone, a volume larger than
+    ONCOSCOPE_MAX_VOXELS elements, every channel of a 4D file counted
+    (unset or 0 = no limit; the public demo sets one). A small compressed
+    upload can claim any shape, and loading it allocates four bytes per
+    element before a single value is checked."""
+    value = os.environ.get("ONCOSCOPE_MAX_VOXELS", "").strip()
+    limit = int(value) if value else 0
+    if len(img.shape) not in (3, 4):
+        raise ValueError(f"{label} has {len(img.shape)} dimensions, expected a 3D (or 4D) volume")
+    elements = math.prod(int(n) for n in img.shape)
+    if limit > 0 and elements > limit:
+        raise VolumeTooLargeError(f"{label} has shape {tuple(img.shape)} ({elements} voxels), more than this server's limit of {limit}")
+
+
 def _load_single_4d(path: Path) -> tuple[np.ndarray, np.ndarray]:
     img = nib.load(str(path))
+    _check_volume_size(img, str(path.name))
     data = np.asarray(img.dataobj, dtype=np.float32)
     if data.ndim != 4 or data.shape[-1] != 4:
         raise ValueError(f"{path} is not a (H,W,D,4) 4D multimodal volume, got shape {data.shape}")
@@ -100,6 +122,7 @@ def _load_separate_modalities(paths: dict[str, Path]) -> tuple[dict[str, np.ndar
     reference_name: Optional[str] = None
     for name, p in paths.items():
         img = nib.load(str(p))
+        _check_volume_size(img, f"modality {name!r}")
         arr = np.asarray(img.dataobj, dtype=np.float32)
         if arr.ndim == 4:
             arr = arr[..., 0]

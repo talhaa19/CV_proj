@@ -1,0 +1,50 @@
+{
+  "description": "Contents of the portable offline demo. scripts/build_portable_demo.py copies the 'copy' paths into the bundle; scripts/demo/democtl.py checks 'checkpoints' (SHA-256) and 'required_files' before every start. The checkpoint hashes are the AdaMM deployment checkpoints recorded in configs/spatial_refinement_protocol_v2.json (model.student_sha256, model.lesion_head_sha256); the builder refuses to copy anything else.",
+  "checkpoints": {
+    "data/checkpoints/adamm_deployment/student.pt": "2af90debcf4c2287085e47991c3851fca84d5904cd2872f63e92fcc63fe6d7df",
+    "data/checkpoints/adamm_deployment/lesion_head.pt": "d65c74c30744ffd66cbfa817dbafff2ae7df6a80d9c598ee3c1189f329a2cd69"
+  },
+  "required_files": [
+    "frontend/dist/index.html",
+    "configs/demo_research_experiments.json",
+    "configs/spatial_refinement_selected.json",
+    "artifacts/adamm_cpu/training_summary_corrected.json",
+    "artifacts/adamm_cpu/final_experiment_artifact.json",
+    "artifacts/adamm_cpu/dataset_validation_summary.json",
+    "data/manifests/pretreat_metstobrain_masks_splits.json"
+  ],
+  "copy": [
+    "oncoscope/**/*.py",
+    "scripts/demo/*.py",
+    "configs/demo_bundle.json",
+    "configs/demo_research_experiments.json",
+    "configs/spatial_refinement_selected.json",
+    "configs/spatial_refinement_protocol.json",
+    "configs/spatial_refinement_protocol_v2.json",
+    "data/manifests/checkpoint_manifest.json",
+    "data/manifests/msd_task01_summary.json",
+    "data/manifests/pretreat_metstobrain_masks_splits.json",
+    "artifacts/adamm_cpu/*.json",
+    "artifacts/m2b/robustness_baseline_results.json",
+    "artifacts/spatial_refinement/**/*.json",
+    "artifacts/spatial_refinement/**/*.md",
+    "artifacts/spatial_refinement/**/*.csv",
+    "artifacts/spatial_refinement/**/*.png",
+    "frontend/dist/**/*",
+    "README.md",
+    "requirements-runtime.txt",
+    "SETUP.bat",
+    "START_DEMO.bat",
+    "STOP_DEMO.bat"
+  ],
+  "copy_as": {
+    "docs/deployment/PORTABLE_DEMO.md": "INSTALL.md",
+    "docs/deployment/TAILSCALE_FUNNEL.md": "TAILSCALE_FUNNEL.md"
+  },
+  "samples": {
+    "source_dir": "data/raw/pretreat_metstobrain_masks/Pretreat-MetsToBrain-Masks",
+    "split": "val",
+    "patients": ["BraTS-MET-00090-000", "BraTS-MET-00100-000"],
+    "files": ["t1n", "t1c", "t2w", "t2f"]
+  }
+}

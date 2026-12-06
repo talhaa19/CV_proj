@@ -77,6 +77,24 @@ behavior exactly, and every test in `tests/` runs with none of them set).
 | `ONCOSCOPE_MAX_UPLOAD_BYTES` | `524288000` (500MB) | per-file upload cap, enforced during streaming (not after fully buffering) |
 | `ONCOSCOPE_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,http://localhost:3000,http://127.0.0.1:3000,https://cv-proj-flame.vercel.app` | comma-separated exact browser origins allowed to call this API; when set it replaces the defaults; a trailing `/` is dropped and `*` is refused at startup |
 | `ONCOSCOPE_API_KEY` | unset (no auth) | if set, every request except `/health`, `/api/v1/system/health`, `/docs`, `/openapi.json`, `/redoc` must send a matching `X-API-Key` header |
+| `ONCOSCOPE_FRONTEND_DIST` | unset (API only) | a built frontend folder (`frontend/dist`) to serve from the same origin; see "Serving the frontend from the backend" below |
+
+Limits for anonymous public use, added for the portable demo (2026-12-06).
+Unlike the variables above they are read on every request, and all except
+the body size are off unless set, so the existing deployment behaves as
+before. `START_DEMO.bat` sets them (values in
+`docs/deployment/TAILSCALE_FUNNEL.md`); code in `oncoscope/api/limits.py`.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ONCOSCOPE_MAX_REQUEST_BYTES` | `ONCOSCOPE_MAX_UPLOAD_BYTES` + 1 MiB | largest request body: a larger `Content-Length` gets 413 before anything is read; a chunked body is cut off with 413 once it passes the limit |
+| `ONCOSCOPE_RATE_LIMIT_PER_MINUTE` | off | requests per client per minute (token bucket, so a page load's burst is allowed); 429 with `Retry-After` beyond |
+| `ONCOSCOPE_WRITE_RATE_LIMIT_PER_MINUTE` | off | the same, additionally, for POST, PUT, PATCH and DELETE |
+| `ONCOSCOPE_TRUST_LOOPBACK_PROXY` | off | `1`: a request from 127.0.0.1 or ::1 counts against the last `X-Forwarded-For` entry, the one a proxy on the same machine (tailscaled) wrote |
+| `ONCOSCOPE_MAX_CONCURRENT_INFERENCE` | no limit | inference jobs running at once; the others wait with status `queued` |
+| `ONCOSCOPE_MAX_PENDING_JOBS` | no limit | queued plus running jobs; a further submission gets 503 with `Retry-After: 30` |
+| `ONCOSCOPE_MAX_STORAGE_BYTES` | no limit | total size of `ONCOSCOPE_STORAGE_ROOT`; an upload that would pass it gets 507 |
+| `ONCOSCOPE_MAX_VOXELS` | no limit | values per NIfTI file, channels counted, checked from the header before the data is loaded; a larger file makes the study `invalid` at validation |
 
 Example for a non-localhost deployment:
 
@@ -111,10 +129,11 @@ localhost:
   every preflight with a bare 401, which blocked the Vercel frontend.
 - Terminate TLS in front of this process (nginx/Caddy/a cloud load
   balancer) -- it only speaks plain HTTP itself.
-- There is no per-IP rate limiting or request throttling. A reverse proxy
-  or API gateway should add this before public exposure; otherwise a
-  single caller can exhaust CPU (see "Resource constraints" below) or disk
-  (via repeated large uploads).
+- Per-client rate limits, a job queue bound and a storage cap exist but
+  are off by default (the limits table above). Turn them on before public
+  exposure, or put a reverse proxy or API gateway in front that does the
+  same; otherwise a single caller can exhaust CPU (see "Resource
+  constraints" below) or disk (via repeated large uploads).
 
 ### Upload limits
 
@@ -122,11 +141,47 @@ localhost:
 streaming the request body in bounded 1MB chunks (`_read_upload_bounded`
 in `oncoscope/api/main.py`), so an oversized upload is rejected (413)
 before it is ever fully buffered into memory -- not just checked
-afterward. There is currently no cap on the total number of files per
-study, the total storage consumed across all studies, or concurrent
-in-flight uploads; a deployment exposed to untrusted callers should add
-one of those (e.g. a reverse-proxy-level per-client quota, or a periodic
-job pruning old studies) rather than relying on the per-file limit alone.
+afterward. `ONCOSCOPE_MAX_REQUEST_BYTES` refuses an oversized body even
+earlier, before Starlette spools it to a temporary file, and
+`ONCOSCOPE_MAX_STORAGE_BYTES` caps the total stored across all studies
+(both in the limits table above). There is still no cap on the number of
+files per study or on concurrent in-flight uploads beyond the write rate
+limit.
+
+### Serving the frontend from the backend
+
+With `ONCOSCOPE_FRONTEND_DIST` pointing at a built frontend, one process
+serves both, from one origin (`oncoscope/api/frontend.py`):
+
+- A GET or HEAD that matches no API route returns the file under that
+  folder, or `index.html` for a path without a file extension (React
+  Router's client-side routes such as `/workspace/viewer/<id>`). Files in
+  `assets/` (content-hashed names) are cached for a year, everything else
+  is revalidated.
+- Paths under `/api` never fall back: an unknown API path is still a JSON
+  404, and a wrong method on an API route still a 405. A request for a
+  missing file with an extension is a 404, and a path that resolves
+  outside the folder (`..`) is refused.
+- The frontend must be built with `VITE_API_BASE` unset, so it calls
+  `/api/v1` on its own origin. `scripts/demo/democtl.py verify` and
+  `scripts/build_portable_demo.py` refuse a build that calls a remote API.
+
+The Vercel deployment is separate and unchanged: Vercel builds the same
+source with `VITE_API_BASE` set to the public API, and the backend on port
+8000 runs without `ONCOSCOPE_FRONTEND_DIST`.
+
+### Portable offline demo
+
+`SETUP.bat`, `START_DEMO.bat` and `STOP_DEMO.bat` run the whole system on
+one Windows laptop without internet: the backend on `127.0.0.1:8765` with
+its own database (`demo_data\oncoscope_demo.db`, never the main one), the
+frontend above, and the public-use limits on. Installation and use:
+`docs/deployment/PORTABLE_DEMO.md` (shipped as `INSTALL.md` in the ZIP).
+The ZIP is built by `scripts/build_portable_demo.py --build-wheelhouse
+--zip` into `portable_build\` (not in git); it holds the two inference
+checkpoints, two validation patients' MRI, the research artifacts, the
+built frontend and an offline wheelhouse. An optional stable public
+address through Tailscale Funnel: `docs/deployment/TAILSCALE_FUNNEL.md`.
 
 ### Storage persistence
 
@@ -166,9 +221,10 @@ job pruning old studies) rather than relying on the per-file limit alone.
   inference pass (tens of seconds to low minutes per job on this session's
   hardware -- see `artifacts/adamm_cpu/*.json` for measured latencies).
   Under concurrent load this can exhaust CPU/RAM well before any single
-  request fails outright. A production deployment should add a bounded
-  job queue (e.g. a fixed-size worker pool) rather than relying on thread
-  creation being naturally self-limiting.
+  request fails outright. `ONCOSCOPE_MAX_CONCURRENT_INFERENCE` (jobs past
+  the limit wait as `queued`; a job cancelled while it waits never runs)
+  and `ONCOSCOPE_MAX_PENDING_JOBS` (503 beyond) bound this; both are off
+  by default, and the portable demo sets 1 and 4.
 - Mesh generation (`GET /api/v1/jobs/{id}/mesh/{region}`) and measurements
   (`GET /api/v1/jobs/{id}/measurements`) are synchronous, CPU-bound
   (marching cubes / connected-components) and run in FastAPI's default

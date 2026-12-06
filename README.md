@@ -70,20 +70,41 @@ Backend (Python 3.12 virtual environment, see below):
 | `ONCOSCOPE_API_KEY` | when set, every request needs a matching `X-API-Key` header except CORS preflights, the two health endpoints and the API docs (`/docs`, `/openapi.json`, `/redoc`); unset means no authentication (local use only) |
 | `ONCOSCOPE_CORS_ORIGINS` | comma-separated exact origins; default: local Vite dev and preview ports plus `https://cv-proj-flame.vercel.app` |
 | `ONCOSCOPE_DB_PATH`, `ONCOSCOPE_STORAGE_ROOT` | database file and upload/mask storage; default under `data/app_storage/` |
+| `ONCOSCOPE_FRONTEND_DIST` | serve a built frontend (`frontend/dist`, built with `VITE_API_BASE` unset) from the same origin as the API; unset means API only |
+
+Limits for anonymous public use (request rate, body size, inference queue,
+total storage, volume size) are off by default; see
+[`docs/handoff/08_DEPLOYMENT_AND_REPRODUCIBILITY.md`](docs/handoff/08_DEPLOYMENT_AND_REPRODUCIBILITY.md).
 
 The AdaMM checkpoints are expected under `data/checkpoints/adamm_deployment/`
 (not in git; the delivery ZIP carries them under `deployment/`). Frontend: see
 [`frontend/README.md`](frontend/README.md) (`npm ci`, then `.\start.ps1` or
 `npm run dev`, http://127.0.0.1:5173).
 
-Tests:
+### Portable offline demo
+
+For a Windows laptop without internet, Vercel or a tunnel. Build the bundle
+on this machine (the only step that downloads anything):
+
+```powershell
+.venv\Scripts\python.exe scripts\build_portable_demo.py --build-wheelhouse --zip
+```
+
+It writes `portable_build\OncoScope3D_Portable_Demo.zip` (not in git). On
+the laptop: extract it to a short path, run `SETUP.bat` once, then
+`START_DEMO.bat`, which opens http://127.0.0.1:8765/; `STOP_DEMO.bat` stops
+it. Details: [`docs/deployment/PORTABLE_DEMO.md`](docs/deployment/PORTABLE_DEMO.md).
+Optional stable public link through Tailscale Funnel:
+[`docs/deployment/TAILSCALE_FUNNEL.md`](docs/deployment/TAILSCALE_FUNNEL.md).
+
+### Tests
 
 ```powershell
 .venv\Scripts\python.exe -m pytest tests -q
 ```
 
-Last full run (December 6, 2026, CPU): 301 passed, 13 skipped, none
-failed, in 4 min 18 s. Twelve of the skipped tests need the legacy MSD
+Last full run (December 6, 2026, CPU): 349 passed, 13 skipped, none
+failed, in 5 min 11 s. Twelve of the skipped tests need the legacy MSD
 Task01 raw data, which is not on this machine; one needs a CUDA GPU.
 
 ## Reproducing the research

@@ -1,0 +1,53 @@
+# Runtime packages for the portable demo (backend, AdaMM inference, frontend
+# serving): the import closure of oncoscope/ outside oncoscope/training,
+# pinned to the versions the project was developed and evaluated with.
+# requirements.txt stays the full development set (tests, training, tools).
+#
+# SETUP.bat installs these from wheelhouse\ without internet:
+#   pip install --no-index --find-links wheelhouse -r requirements-runtime.txt
+# or, without a wheelhouse:
+#   pip install -r requirements-runtime.txt --extra-index-url https://download.pytorch.org/whl/cpu
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+contourpy==1.4.0
+cycler==0.12.1
+fastapi==0.165.0
+filelock==4.2.4
+fonttools==4.69.1
+fsspec==2026.9.0
+h11==0.16.0
+idna==3.20
+ImageIO==2.38.2
+Jinja2==3.1.6
+kiwisolver==1.5.1
+lazy-loader==0.6
+MarkupSafe==3.0.3
+matplotlib==3.11.2
+monai==1.6.2
+mpmath==1.3.0
+networkx==3.7
+nibabel==5.5.0
+numpy==2.5.5
+opentelemetry-api==1.45.2
+packaging==26.4
+pillow==13.0.0
+psutil==7.2.2
+pydantic==2.14.4
+pydantic_core==2.50.5
+pyparsing==3.3.3
+python-dateutil==2.9.0.post0
+python-multipart==0.0.34
+scikit-image==0.26.0
+scipy==1.18.1
+setuptools==78.1.0
+six==1.17.0
+SQLAlchemy==2.1.9
+starlette==1.10.0
+sympy==1.14.0
+tifffile==2026.11.26
+torch==2.15.0+cpu
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.54.0
