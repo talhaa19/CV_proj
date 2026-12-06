@@ -407,6 +407,27 @@ def test_remote_api_base_in_a_build_is_detected():
     assert ctl.REMOTE_API_BASE.findall('const a="/api/v1".trim();b="https://react.dev/errors/"') == []
 
 
+def test_machine_paths_fail_the_build_except_recorded_research_provenance(tmp_path):
+    spec = importlib.util.spec_from_file_location("build_portable_demo", REPO / "scripts" / "build_portable_demo.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    if builder.ROOT.is_relative_to(Path.home()):
+        pytest.skip("a project inside the home folder fails on the home rule, as it should")
+    project = json.dumps(str(builder.ROOT / "data" / "x.pt"))  # JSON-escaped, as the artifacts store it
+    (tmp_path / "artifacts").mkdir()
+    (tmp_path / "artifacts" / "run.json").write_text('{"checkpoint_path": ' + project + "}")
+    (tmp_path / "artifacts" / "clean.json").write_text('{"dice": 0.16}')
+    assert builder.check_no_machine_paths(tmp_path) == ["artifacts/run.json"]
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "tool.py").write_text(f"ROOT = {str(builder.ROOT).replace(chr(92), '/')!r}\n")
+    with pytest.raises(SystemExit, match="scripts/tool.py: the project folder"):
+        builder.check_no_machine_paths(tmp_path)
+    (tmp_path / "scripts" / "tool.py").unlink()
+    (tmp_path / "artifacts" / "home.json").write_text(json.dumps({"log": str(Path.home() / "run.log")}))
+    with pytest.raises(SystemExit, match="artifacts/home.json: the home folder"):
+        builder.check_no_machine_paths(tmp_path)
+
+
 def test_demo_manifests_point_at_committed_files():
     spec = json.loads((REPO / "configs" / "demo_bundle.json").read_text(encoding="utf-8"))
     protocol = json.loads((REPO / "configs" / "spatial_refinement_protocol_v2.json").read_text(encoding="utf-8"))["model"]

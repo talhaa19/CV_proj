@@ -21,9 +21,13 @@ them to the laptop beforehand). Everything else is in this folder.
 
 ## Install (once per laptop)
 
-1. Extract the ZIP to a short path, for example `C:\OncoScope3D_Demo`. The
-   folder's path must stay under 90 characters (Windows' 260-character
-   path limit applies to the installed packages).
+1. Extract the ZIP (right-click, "Extract All..."). It contains one
+   folder, `OncoScope3D_Demo`; extracting to `C:\` gives
+   `C:\OncoScope3D_Demo`. That folder's full path must stay under 90
+   characters, because of Windows' 260-character limit on the installed
+   packages; the default location in Downloads is usually short enough,
+   and SETUP.bat checks it. Do not run the demo from inside the ZIP
+   without extracting it.
 2. Double-click **SETUP.bat**. It finds Python 3.12, checks the path length
    and the Visual C++ runtime, creates a fresh environment in `.venv-demo`,
    installs the pinned packages from `wheelhouse\` without internet, and
@@ -68,6 +72,12 @@ In **New analysis**, assign `-t1n` to T1, `-t1c` to T1Gd, `-t2w` to T2 and
 
 To start over with an empty database: STOP_DEMO.bat, delete `demo_data`,
 START_DEMO.bat.
+
+A few research records in `artifacts\` name the folders on the development
+computer where the original training and evaluation ran. That is
+provenance, kept unmodified; the demo never opens those paths.
+`bundle_manifest.json` lists the files and the SHA-256 of every file in
+this folder.
 
 ## Online access (optional)
 

@@ -12,7 +12,10 @@
    --build-wheelhouse with `pip download` of requirements-runtime.txt (the
    only step that needs the internet).
 4. Writes bundle_manifest.json (SHA-256 of every file) and refuses to
-   finish if a text file names this machine's project folder or home folder.
+   finish if code, configuration, the frontend or the instructions name
+   this machine's project folder, or any file names the home folder.
+   Research artifacts that record the original runs' folder as provenance
+   are kept unmodified and listed in the manifest.
 5. With --zip, writes <out>/OncoScope3D_Portable_Demo.zip and re-reads it.
 
 Nothing under <out> goes into git (see .gitignore).
@@ -151,27 +154,48 @@ def build_wheelhouse(wheelhouse: Path) -> None:
     ], check=True)
 
 
-def check_no_machine_paths(bundle: Path) -> None:
-    needles = {str(ROOT), str(ROOT).replace("\\", "/"), str(ROOT).replace("\\", "\\\\"), str(Path.home()), str(Path.home()).replace("\\", "/")}
-    needles = {n.lower() for n in needles}
-    hits = []
-    for path in bundle.rglob("*"):
-        if path.is_file() and path.suffix in TEXT_SUFFIXES:
-            text = path.read_text(encoding="utf-8", errors="replace").lower()
-            hits += [f"{path.relative_to(bundle)}: {n}" for n in needles if n in text]
-    if hits:
-        raise SystemExit("machine-specific paths in the bundle:\n  " + "\n  ".join(hits))
+def _spellings(path: Path) -> set[str]:
+    text = str(path)
+    return {s.lower() for s in (text, text.replace("\\", "/"), text.replace("\\", "\\\\"))}
 
 
-def write_manifest(bundle: Path) -> int:
+def check_no_machine_paths(bundle: Path) -> list[str]:
+    """Refuses a bundle in which a file the demo runs or reads as
+    instructions names this machine's project folder, and any file that
+    names the home folder (it carries the user name). Research artifacts
+    are the exception for the project folder: they record where the
+    original training and evaluation runs found their checkpoints. They are
+    bundled unmodified, the demo never opens those paths, and the returned
+    list of them goes into the manifest."""
+    project, home = _spellings(ROOT), _spellings(Path.home())
+    failures, recorded = [], []
+    for path in sorted(bundle.rglob("*")):
+        if not (path.is_file() and path.suffix in TEXT_SUFFIXES):
+            continue
+        relative = path.relative_to(bundle).as_posix()
+        text = path.read_text(encoding="utf-8", errors="replace").lower()
+        if any(n in text for n in home):
+            failures.append(f"{relative}: the home folder")
+        elif any(n in text for n in project):
+            if relative.startswith("artifacts/"):
+                recorded.append(relative)
+            else:
+                failures.append(f"{relative}: the project folder")
+    if failures:
+        raise SystemExit("machine-specific paths in the bundle:\n  " + "\n  ".join(failures))
+    return recorded
+
+
+def write_manifest(bundle: Path, recorded_paths: list[str]) -> int:
     files = sorted(p for p in bundle.rglob("*") if p.is_file())
-    # Tracked files only: untracked ones (local logs, scratch output) are not
-    # part of the source and would make every build look modified.
     manifest = {
         "built_at": datetime.now(timezone.utc).isoformat(),
         "source_commit": git("rev-parse", "HEAD"),
+        # Tracked files only: untracked ones (local logs, scratch output) are
+        # not part of the source and would make every build look modified.
         "tracked_files_modified_since_commit": git("diff", "--name-only", "HEAD").splitlines(),
         "python_used_to_build": sys.version.split()[0],
+        "artifacts_recording_original_run_paths": recorded_paths,
         "sha256": {p.relative_to(bundle).as_posix(): sha256(p) for p in files},
     }
     (bundle / "bundle_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -209,8 +233,10 @@ def main() -> None:
         build_wheelhouse(wheelhouse)
     bundle = args.out / BUNDLE_NAME
     stage(bundle, None if args.no_wheelhouse else wheelhouse)
-    check_no_machine_paths(bundle)
-    count = write_manifest(bundle)
+    recorded = check_no_machine_paths(bundle)
+    if recorded:
+        print(f"{len(recorded)} research artifacts record the original runs' folder (kept unmodified, listed in the manifest)")
+    count = write_manifest(bundle, recorded)
     print(f"bundle_manifest.json: {count} files hashed")
     if args.zip:
         write_zip(bundle, args.out / ZIP_NAME)
