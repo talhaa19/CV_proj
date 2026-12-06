@@ -59,6 +59,24 @@ def test_glb_roundtrip_writes_valid_header(tmp_path):
     assert header == b"glTF"
 
 
+def test_glb_roundtrip_handles_large_mesh_needing_32bit_indices(tmp_path):
+    """Regression test for a real bug (2026-12-05 manual acceptance testing):
+    write_glb used the invalid numpy dtype string "<I4" (numpy has no
+    uppercase-I typecode) for the >65535-vertex branch, raising
+    TypeError and turning into an HTTP 500 on any mesh large enough to
+    need 32-bit indices -- e.g. a sizeable ED lesion region. No existing
+    test exercised this branch since all other fixtures stay under the
+    65535-vertex threshold."""
+    from oncoscope.visualization.mesh import MeshResult
+
+    vertices = np.zeros((4, 3), dtype=np.float32)
+    faces = np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32)
+    mesh = MeshResult(vertices=vertices, faces=faces, vertex_count=70000, face_count=len(faces))
+    out = write_glb(mesh, tmp_path / "large_mesh.glb")
+    assert out.exists()
+    assert out.read_bytes()[:4] == b"glTF"
+
+
 def test_spacing_from_affine_matches_diagonal_for_axis_aligned_case():
     affine = np.diag([1.5, 2.0, 3.0, 1.0]).astype(float)
     assert spacing_from_affine(affine) == pytest.approx((1.5, 2.0, 3.0))

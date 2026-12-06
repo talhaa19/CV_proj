@@ -483,6 +483,37 @@ def build_comprehensive_experiment_artifact(
 
 
 # --------------------------------------------------------------- step 8/10 --
+def build_experiment_description(selection: dict, comprehensive_artifact: dict, n_selection_patients: int | None) -> str:
+    """Manual-acceptance-testing finding (2026-12-05, item 4): the registered
+    description used to report only selection['scores'][...]['mean_dice'] --
+    the mean NET/ED/ET Dice from step4_5_evaluate_and_select's SMALL cohort
+    (6 patients) run purely to pick student_best vs student_last -- with no
+    indication that it differs from, and should not be confused with, the
+    FINAL full evaluation's own complete-modality Dice
+    (step_evaluate_selected_checkpoint_full's 8-patient run, embedded in the
+    comprehensive artifact as student_by_condition["complete"]). Both
+    numbers are genuine and legitimately computed, just on different-sized
+    cohorts for different purposes; this names both so a reader never
+    mistakes one for the other."""
+    final_complete = comprehensive_artifact.get("student_by_condition", {}).get("complete") or {}
+    final_region_dice = [final_complete.get(f"{r}_dice_mean") for r in ("NET", "ED", "ET")]
+    final_region_dice = [v for v in final_region_dice if v is not None]
+    final_mean_dice = sum(final_region_dice) / len(final_region_dice) if final_region_dice else None
+    n_final_patients = comprehensive_artifact.get("validation_cohort", {}).get("n_val_patients")
+    selection_dice_str = f"{selection['scores'][selection['selected']]['mean_dice']:.4f}"
+    final_dice_str = f"{final_mean_dice:.4f}" if final_mean_dice is not None else "unavailable"
+    return (
+        f"Selected checkpoint: {selection['selected']}. "
+        f"Checkpoint-selection mean NET/ED/ET Dice (complete-modality"
+        f"{f', {n_selection_patients}-patient' if n_selection_patients else ''} cohort, used only to "
+        f"pick student_best vs student_last) = {selection_dice_str}. "
+        f"Final full-evaluation mean NET/ED/ET Dice (complete-modality"
+        f"{f', {n_final_patients}-patient' if n_final_patients else ''} cohort, the reported result) = "
+        f"{final_dice_str}. These are two distinct, independently-computed numbers on different "
+        f"validation cohorts -- do not conflate them."
+    )
+
+
 def step8_10_register_results_and_run_http_demo(port: int, selection: dict, val_patient_id: str, comprehensive_artifact_path: Path) -> dict:
     """Step 8 (register genuine research results) runs AFTER the backend is
     up (step 9), since it is a real POST to the backend's own API, not a
@@ -492,9 +523,13 @@ def step8_10_register_results_and_run_http_demo(port: int, selection: dict, val_
 
     base = f"http://127.0.0.1:{port}"
     _log("STEP 8: register genuine research results")
+    comprehensive_artifact = json.loads(comprehensive_artifact_path.read_text())
+    selection_eval_path = ARTIFACT_DIR / f"selection_eval_{selection['selected']}.json"
+    n_selection_patients = json.loads(selection_eval_path.read_text()).get("n_val_patients") if selection_eval_path.exists() else None
+    description = build_experiment_description(selection, comprehensive_artifact, n_selection_patients)
     exp = requests.post(f"{base}/api/v1/research/experiments", json={
         "name": "AdaMM CPU training (deadline-constrained, 64^3 patches, 137/24/39 split)",
-        "description": f"Selected checkpoint: {selection['selected']}, mean NET/ED/ET Dice (complete-modality, val cohort) = {selection['scores'][selection['selected']]['mean_dice']:.4f}",
+        "description": description,
         "results_json_path": str(comprehensive_artifact_path),
     }).json()
     _log(f"  experiment registered: {exp}")

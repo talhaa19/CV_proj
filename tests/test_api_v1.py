@@ -57,6 +57,26 @@ def _register_real_adamm_study_files(study_id: str, modalities=("T1", "T1Gd", "T
     session.close()
 
 
+def test_api_key_disabled_by_default():
+    """Deployment-configuration finding (2026-12-05, item 7): with no
+    ONCOSCOPE_API_KEY set (the default, and every other test in this
+    file's environment), no endpoint should require an API key -- this is
+    the opt-in access control, not an always-on one."""
+    r = client.get("/api/v1/studies")
+    assert r.status_code == 200
+
+
+def test_api_key_enforced_when_configured(monkeypatch):
+    import oncoscope.api.main as main_mod
+
+    monkeypatch.setattr(main_mod, "_API_KEY", "secret-test-key")
+    assert client.get("/api/v1/studies").status_code == 401
+    assert client.get("/api/v1/studies", headers={"x-api-key": "wrong"}).status_code == 401
+    assert client.get("/api/v1/studies", headers={"x-api-key": "secret-test-key"}).status_code == 200
+    # health checks must stay reachable even with an API key configured (load balancers/liveness probes)
+    assert client.get("/health").status_code == 200
+
+
 def test_create_and_get_study():
     r = client.post("/api/v1/studies", json={"name": "test patient"})
     assert r.status_code == 200
@@ -171,6 +191,75 @@ def test_upload_accepts_adamm_modality_names():
         files = {"file": (f"scan_{modality}.nii.gz", b"data", "application/gzip")}
         r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality={modality}", files=files)
         assert r2.status_code == 200, r2.json()
+
+
+def test_upload_rejects_contradictory_brats_filename_modality():
+    """Manual-acceptance-testing finding (2026-12-05): a file recognizably
+    named with the BraTS-MET post-contrast suffix ("t1c" -> T1Gd) but
+    declared as plain "T1" must be rejected -- previously nothing checked
+    the filename against the declared modality at all, so a mislabeled
+    upload would silently corrupt the study's modality assignment."""
+    r = client.post("/api/v1/studies", json={"name": "contradictory filename"})
+    study_id = r.json()["id"]
+    files = {"file": ("BraTS-MET-00090-000-t1c.nii.gz", b"data", "application/gzip")}
+    r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality=T1", files=files)
+    assert r2.status_code == 400
+    assert "T1Gd" in r2.json()["detail"]
+
+
+def test_upload_rejects_contradictory_brats_filename_modality_against_legacy_name():
+    """Same contradiction, but declared with the legacy MSD name (T1w) for
+    the same underlying modality -- the check must normalize both
+    conventions before comparing, not just compare literal strings."""
+    r = client.post("/api/v1/studies", json={"name": "contradictory filename, legacy name"})
+    study_id = r.json()["id"]
+    files = {"file": ("BraTS-MET-00090-000-t1c.nii.gz", b"data", "application/gzip")}
+    r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality=T1w", files=files)
+    assert r2.status_code == 400
+    assert "T1Gd" in r2.json()["detail"]
+
+
+def test_upload_accepts_consistent_brats_filename_modality():
+    r = client.post("/api/v1/studies", json={"name": "consistent filename"})
+    study_id = r.json()["id"]
+    files = {"file": ("BraTS-MET-00090-000-t1c.nii.gz", b"data", "application/gzip")}
+    r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality=T1Gd", files=files)
+    assert r2.status_code == 200, r2.json()
+
+
+def test_upload_accepts_filename_with_no_recognizable_brats_token():
+    r = client.post("/api/v1/studies", json={"name": "no brats token in filename"})
+    study_id = r.json()["id"]
+    files = {"file": ("patient_scan_001.nii.gz", b"data", "application/gzip")}
+    r2 = client.post(f"/api/v1/studies/{study_id}/upload?modality=T1", files=files)
+    assert r2.status_code == 200, r2.json()
+
+
+def test_readiness_true_when_adamm_available_even_without_legacy_checkpoint(monkeypatch):
+    """Manual-acceptance-testing finding (2026-12-05, item 5): overall
+    /api/v1/system/ready must not depend on the legacy MSD checkpoint --
+    AdaMM (the primary methodology) being available is sufficient on its
+    own."""
+    import oncoscope.api.main as main_mod
+
+    monkeypatch.setattr(main_mod, "_checkpoint_available", lambda: False)
+    monkeypatch.setattr(main_mod, "_adamm_model_readiness", lambda: {"state": "evaluated", "detail": "ok"})
+    r = client.get("/api/v1/system/ready")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ready"] is True
+    assert body["checks"]["adamm_model"] is True
+    assert body["checks"]["checkpoint"] is False
+
+
+def test_readiness_false_when_neither_adamm_nor_legacy_available(monkeypatch):
+    import oncoscope.api.main as main_mod
+
+    monkeypatch.setattr(main_mod, "_checkpoint_available", lambda: False)
+    monkeypatch.setattr(main_mod, "_adamm_model_readiness", lambda: {"state": "unavailable", "detail": "no checkpoint"})
+    r = client.get("/api/v1/system/ready")
+    assert r.status_code == 200
+    assert r.json()["ready"] is False
 
 
 def test_create_study_rejects_invalid_pipeline():
@@ -603,6 +692,127 @@ def test_baseline_variant_404s_for_a_non_comparative_job(monkeypatch):
     assert r.status_code == 404
 
 
+def _complete_baseline_job_with_mesh(monkeypatch, name: str):
+    """Shared setup for the mesh caching/concurrency tests below: a
+    completed baseline-mode job with a mask large enough to have a real
+    surface to mesh."""
+    import time as _time
+
+    import numpy as np
+    import oncoscope.api.main as main_mod
+    from oncoscope.inference.predict import InferenceResult
+
+    study_id = client.post("/api/v1/studies", json={"name": name}).json()["id"]
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    study.files.append(dbmod.StudyFile(modality="4D", relative_path="fake.nii.gz"))
+    session.commit()
+    session.close()
+    client.post(f"/api/v1/studies/{study_id}/validate")
+
+    mask = np.zeros((3, 16, 16, 16), dtype="uint8")
+    mask[1, 4:12, 4:12, 4:12] = 1
+
+    def fake_run_inference(**kwargs):
+        return InferenceResult(
+            probabilities=mask.astype("float32"), binary_masks=mask, affine=np.eye(4),
+            original_shape=mask.shape[1:], present_modalities=["FLAIR", "T1w", "T1gd", "T2w"],
+            missing_modalities=[], latency_seconds=0.01, peak_rss_mb=None, device="cpu",
+        )
+
+    monkeypatch.setattr(main_mod, "run_inference", fake_run_inference)
+    monkeypatch.setattr(main_mod, "_checkpoint_available", lambda: True)
+
+    job_id = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "baseline"}).json()["job_id"]
+    status = None
+    for _ in range(20):
+        status = client.get(f"/api/v1/jobs/{job_id}").json()
+        if status["status"] in ("completed", "failed"):
+            break
+        _time.sleep(0.1)
+    assert status["status"] == "completed", status
+    return job_id
+
+
+def test_mesh_repeated_requests_serve_cached_file_without_recomputing(monkeypatch):
+    """Manual-acceptance-testing finding (2026-12-05, item 3/6): reopening
+    a job's mesh used to call extract_mesh/write_glb on every single
+    request. A second request for the same (job, region, variant) must
+    reuse the cached .glb instead of recomputing it."""
+    import oncoscope.api.main as main_mod
+
+    job_id = _complete_baseline_job_with_mesh(monkeypatch, "mesh cache test")
+
+    calls = {"n": 0}
+    real_extract_mesh = main_mod.extract_mesh
+
+    def counting_extract_mesh(*args, **kwargs):
+        calls["n"] += 1
+        return real_extract_mesh(*args, **kwargs)
+
+    monkeypatch.setattr(main_mod, "extract_mesh", counting_extract_mesh)
+
+    r1 = client.get(f"/api/v1/jobs/{job_id}/mesh/WT")
+    r2 = client.get(f"/api/v1/jobs/{job_id}/mesh/WT")
+    assert r1.status_code == 200 and r2.status_code == 200
+    assert r1.content == r2.content
+    assert calls["n"] == 1, "second request should have served the cached .glb, not recomputed it"
+
+
+def test_mesh_concurrent_requests_do_not_corrupt_or_500(monkeypatch):
+    """Manual-acceptance-testing finding (2026-12-05, item 3): before the
+    cache-check + atomic-rename fix, concurrent first-time requests for the
+    same (job, region, variant) raced on the same output path -- one
+    thread's truncating write could be served (or interrupted) mid-write
+    to another thread's response. Fires several genuinely concurrent
+    requests at a freshly-completed job's mesh endpoint and requires every
+    one to come back 200 with byte-identical, valid glb content."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    job_id = _complete_baseline_job_with_mesh(monkeypatch, "mesh concurrency test")
+
+    def fetch():
+        return client.get(f"/api/v1/jobs/{job_id}/mesh/WT")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        responses = list(pool.map(lambda _: fetch(), range(8)))
+
+    for r in responses:
+        assert r.status_code == 200, r.text
+        assert r.content[:4] == b"glTF"
+    assert len({r.content for r in responses}) == 1, "all concurrent responses must be byte-identical"
+
+
+def test_unexpected_exception_returns_structured_json_not_plaintext(monkeypatch):
+    """Manual-acceptance-testing finding (2026-12-05, item 3): an unexpected
+    (non-HTTPException) exception anywhere in an endpoint used to fall
+    through to Starlette's default handler, a bare plain-text 500 body a
+    frontend can't parse as a structured error. The real root cause this
+    directive reported (mesh.py's '<I4' TypeError) is already fixed
+    directly, but this proves the safety net independently of that one bug.
+
+    Uses a dedicated TestClient with raise_server_exceptions=False: the
+    shared module-level `client` re-raises in-process for debuggability
+    (the normal, desired behavior for every OTHER test in this file), so
+    it would never actually observe the handler's response here."""
+    import oncoscope.api.main as main_mod
+
+    job_id = _complete_baseline_job_with_mesh(monkeypatch, "structured 500 test")
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("simulated unexpected failure, not an HTTPException")
+
+    monkeypatch.setattr(main_mod, "extract_mesh", boom)
+
+    from fastapi.testclient import TestClient as _TestClient
+
+    lenient_client = _TestClient(main_mod.app, raise_server_exceptions=False)
+    r = lenient_client.get(f"/api/v1/jobs/{job_id}/mesh/WT")
+    assert r.status_code == 500
+    body = r.json()  # must be valid JSON, not Starlette's default plain-text body
+    assert "detail" in body
+
+
 def test_adamm_job_mode_persists_net_ed_et_voxels_and_correct_variant(monkeypatch):
     """New AdaMM job mode (primary methodology, 2026-12-05 research
     realignment): verifies the dispatch actually calls run_adamm_inference
@@ -651,6 +861,64 @@ def test_adamm_job_mode_persists_net_ed_et_voxels_and_correct_variant(monkeypatc
     assert row.et_voxels == 0
     assert row.tc_voxels is None and row.wt_voxels is None
     session.close()
+
+
+def test_reopening_a_completed_job_never_reruns_inference(monkeypatch):
+    """Manual-acceptance-testing finding (2026-12-05, item 6): reopening a
+    completed study must read the persisted mask/result, never re-invoke
+    the model. After the job completes, run_adamm_inference is replaced
+    with a function that fails the test if called again, then every
+    endpoint a "reopen" would hit (job status, result, measurements,
+    mesh, slice, export/json) is called twice in a row -- proving neither
+    the first nor a repeat view triggers a fresh inference pass, for both
+    the complete-modality and missing-modality case."""
+    import time as _time
+
+    import numpy as np
+    import oncoscope.api.main as main_mod
+    from oncoscope.inference.adamm_predict import AdaMMInferenceResult
+
+    for missing in ([], ["T1Gd"]):
+        study_id = client.post("/api/v1/studies", json={"name": f"reopen test missing={missing}"}).json()["id"]
+        modalities = [m for m in ("T1", "T1Gd", "T2", "FLAIR") if m not in missing]
+        _register_real_adamm_study_files(study_id, modalities=modalities)
+        validate_response = client.post(f"/api/v1/studies/{study_id}/validate").json()
+        assert validate_response["status"] == "validated", validate_response
+
+        mask = np.zeros((3, 16, 16, 16), dtype="uint8")
+        mask[1, 4:12, 4:12, 4:12] = 1  # ED: a real surface to mesh
+
+        def fake_run_adamm_inference(**kwargs):
+            return AdaMMInferenceResult(
+                probabilities=mask.astype("float32"), binary_masks=mask, presence_probabilities=None,
+                affine=np.eye(4), original_shape=mask.shape[1:], present_modalities=modalities,
+                missing_modalities=missing, latency_seconds=0.01, device="cpu",
+            )
+
+        monkeypatch.setattr(main_mod, "run_adamm_inference", fake_run_adamm_inference)
+        monkeypatch.setattr(main_mod, "_adamm_student_available", lambda: True)
+
+        job_id = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "adamm"}).json()["job_id"]
+        status = None
+        for _ in range(20):
+            status = client.get(f"/api/v1/jobs/{job_id}").json()
+            if status["status"] in ("completed", "failed"):
+                break
+            _time.sleep(0.1)
+        assert status["status"] == "completed", status
+
+        def inference_must_not_rerun(**kwargs):
+            raise AssertionError("reopening a completed job must not re-invoke inference")
+
+        monkeypatch.setattr(main_mod, "run_adamm_inference", inference_must_not_rerun)
+
+        for _ in range(2):  # first "open" and one "reopen" -- neither may touch the model
+            assert client.get(f"/api/v1/jobs/{job_id}").json()["status"] == "completed"
+            assert client.get(f"/api/v1/jobs/{job_id}/result").status_code == 200
+            assert client.get(f"/api/v1/jobs/{job_id}/measurements").status_code == 200
+            assert client.get(f"/api/v1/jobs/{job_id}/mesh/ED").status_code == 200
+            assert client.get(f"/api/v1/jobs/{job_id}/slices/axial/8").status_code == 200
+            assert client.get(f"/api/v1/jobs/{job_id}/export/json").status_code == 200
 
 
 def test_adamm_job_export_json_reports_adamm_variant_with_real_region_values(monkeypatch):

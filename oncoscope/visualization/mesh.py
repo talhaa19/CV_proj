@@ -42,7 +42,7 @@ def write_glb(mesh: MeshResult, output_path: Path) -> Path:
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     positions = mesh.vertices.astype("<f4").tobytes()
-    indices = mesh.faces.astype("<I4" if mesh.vertex_count > 65535 else "<u2")
+    indices = mesh.faces.astype("<u4" if mesh.vertex_count > 65535 else "<u2")
     index_component_type = 5125 if mesh.vertex_count > 65535 else 5123
     indices_bytes = indices.tobytes()
 

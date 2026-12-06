@@ -232,3 +232,22 @@ def test_build_teacher_vs_student_comparison_refuses_mismatched_cohorts(tmp_path
 
     with pytest.raises(delivery.DeliveryStepFailed, match="differ"):
         delivery.build_teacher_vs_student_comparison(full_eval_path, teacher_eval_path)
+
+
+def test_build_experiment_description_distinguishes_selection_and_final_dice():
+    """Manual-acceptance-testing finding (2026-12-05, item 4): the registered
+    experiment's description used to report ONLY the small-cohort
+    checkpoint-selection Dice, giving no indication that the final
+    full-evaluation Dice (on a different, larger cohort) is a distinct
+    number. Both values, and both cohort sizes, must appear."""
+    selection = {"selected": "student_best", "scores": {"student_best": {"mean_dice": 0.18051421807871926}}}
+    comprehensive_artifact = {
+        "student_by_condition": {"complete": {"NET_dice_mean": 0.1, "ED_dice_mean": 0.2, "ET_dice_mean": 0.1807}},
+        "validation_cohort": {"n_val_patients": 8},
+    }
+    description = delivery.build_experiment_description(selection, comprehensive_artifact, n_selection_patients=6)
+    assert "0.1805" in description
+    assert "0.1602" in description  # (0.1 + 0.2 + 0.1807) / 3
+    assert "6-patient" in description
+    assert "8-patient" in description
+    assert "student_best" in description

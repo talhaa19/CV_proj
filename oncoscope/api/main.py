@@ -11,7 +11,10 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
 import math
+import os
+import re
 import threading
 import time
 import uuid
@@ -23,7 +26,8 @@ import nibabel as nib
 import numpy as np
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
@@ -39,6 +43,7 @@ from oncoscope.inference.predict import (
     save_segmentation_nifti,
 )
 from oncoscope.preprocessing.adamm_transforms import PRETREAT_MODALITY_ORDER as ADAMM_REQUIRED_MODALITIES
+from oncoscope.preprocessing.adamm_transforms import PRETREAT_MODALITY_SUFFIX
 from oncoscope.storage import db as dbmod
 from oncoscope.storage.files import (
     MAX_UPLOAD_BYTES,
@@ -88,6 +93,60 @@ def _recover_interrupted_jobs() -> None:
 
 
 app = FastAPI(title="OncoScope 3D API", version="0.2.0", lifespan=_lifespan)
+
+_logger = logging.getLogger("oncoscope.api")
+
+# Deployment-configuration finding (2026-12-05, manual acceptance testing, item 7): this app had
+# no CORS policy and no access control of any kind -- fine for same-machine localhost use (the
+# frontend dev server's own proxy, or same-origin), but a real gap "before any public exposure"
+# (the directive's own words). Both are opt-in via env vars so local/dev behavior is UNCHANGED
+# by default (no ONCOSCOPE_API_KEY set == no auth required, matching every test in this repo and
+# every prior session's manual testing); see docs/handoff/DEPLOYMENT.md for the full picture.
+_cors_origins_env = os.environ.get("ONCOSCOPE_CORS_ORIGINS")
+_CORS_ORIGINS = [o.strip() for o in _cors_origins_env.split(",") if o.strip()] if _cors_origins_env else [
+    "http://localhost:5173", "http://127.0.0.1:5173",  # Vite dev server default
+    "http://localhost:3000", "http://127.0.0.1:3000",
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+_API_KEY = os.environ.get("ONCOSCOPE_API_KEY")  # unset (default) => auth disabled, same as before this change
+_PUBLIC_PATHS = {"/health", "/api/v1/system/health", "/docs", "/openapi.json", "/redoc"}
+
+
+@app.middleware("http")
+async def _require_api_key_if_configured(request: Request, call_next):
+    """No-op unless an operator explicitly sets ONCOSCOPE_API_KEY -- see
+    docs/handoff/DEPLOYMENT.md's "Access control" section for when to set
+    it (anything beyond same-machine localhost use)."""
+    if _API_KEY is not None and request.url.path not in _PUBLIC_PATHS:
+        if request.headers.get("x-api-key") != _API_KEY:
+            return JSONResponse(status_code=401, content={"detail": "missing or invalid X-API-Key header"})
+    return await call_next(request)
+
+
+@app.exception_handler(Exception)
+async def _structured_500_handler(request, exc: Exception) -> JSONResponse:
+    """Manual-acceptance-testing finding (2026-12-05, item 3): an unexpected
+    exception inside any endpoint (e.g. the mesh-write TypeError that was
+    the root cause of the recurring 500 on job 287a4316...) previously fell
+    through to Starlette's own default handler, which returns a bare
+    plain-text "Internal Server Error" body -- not something a frontend
+    can parse as a structured error. The real traceback is still logged
+    server-side (nothing is hidden from operators), but the client now
+    always gets a JSON body with a stable shape, same as every other
+    error path in this API (HTTPException's {"detail": ...})."""
+    _logger.exception("Unhandled exception while serving %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"internal error while serving {request.url.path} -- see server logs for the full traceback"},
+    )
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_DIR = PROJECT_ROOT / "data" / "manifests"
@@ -262,17 +321,31 @@ def health() -> dict:
 
 @app.get("/api/v1/system/ready")
 def readiness() -> dict:
+    """Manual-acceptance-testing finding (2026-12-05, item 5): the overall
+    `ready` flag was computed as all(...) over ONLY legacy-MSD checks
+    (database, the legacy SegResNet checkpoint, and the legacy MSD dataset
+    manifest) -- a deployment with AdaMM (the primary, instructor-approved
+    methodology) fully trained and evaluated, but with the legacy MSD
+    checkpoint/manifest never downloaded, was reported globally "not
+    ready" even though its primary functionality works fine. `adamm_model`
+    now reports AdaMM's own readiness directly (see
+    _adamm_model_readiness, which never touches any MSD path); `ready` is
+    true whenever the database works AND at least one real inference
+    pipeline -- primary (AdaMM) or legacy -- is actually available. The
+    legacy checks are still reported for visibility, they just no longer
+    make primary-methodology readiness depend on legacy MSD artifacts."""
     checks = {
         "database": True,
-        "checkpoint": _checkpoint_available(),
-        "dataset_manifest": (MANIFEST_DIR / "msd_task01_summary.json").exists(),
+        "adamm_model": _adamm_model_readiness()["state"] != "unavailable",
+        "checkpoint": _checkpoint_available(),  # legacy MSD/SegResNet -- informational, does not alone gate `ready`
+        "dataset_manifest": (MANIFEST_DIR / "msd_task01_summary.json").exists(),  # legacy -- informational only
     }
     try:
         dbmod.get_session().close()
     except Exception as e:  # noqa: BLE001
         checks["database"] = False
         checks["database_error"] = str(e)
-    ready = all(v is True for k, v in checks.items() if isinstance(v, bool))
+    ready = checks["database"] and (checks["adamm_model"] or checks["checkpoint"])
     return {"ready": ready, "checks": checks}
 
 
@@ -563,6 +636,37 @@ async def _read_upload_bounded(file: UploadFile, max_bytes: int) -> bytes:
     return b"".join(chunks)
 
 
+# Legacy MSD modality names that have a direct AdaMM-naming equivalent (see
+# oncoscope.preprocessing.transforms.MSD_BRAIN_MODALITY_ORDER /
+# oncoscope.preprocessing.adamm_transforms.PRETREAT_MODALITY_ORDER). "FLAIR"
+# is spelled identically in both conventions and is therefore its own alias.
+_LEGACY_TO_ADAMM_MODALITY = {"T1w": "T1", "T1gd": "T1Gd", "T2w": "T2", "FLAIR": "FLAIR"}
+# Reverse of PRETREAT_MODALITY_SUFFIX: a recognizable BraTS-MET filename
+# token -> the AdaMM modality it actually names.
+_BRATS_SUFFIX_TO_MODALITY = {suffix: modality for modality, suffix in PRETREAT_MODALITY_SUFFIX.items()}
+
+
+def _detect_contradictory_brats_filename_modality(filename: str, declared_modality: str) -> str | None:
+    """Manual-acceptance-testing finding (2026-12-05): nothing validated that
+    an uploaded file's own BraTS-MET filename (t1n/t1c/t2w/t2f, see
+    PRETREAT_MODALITY_SUFFIX's docstring) agreed with the `modality` the
+    caller declared for it -- a file named "..._t1c.nii.gz" (post-contrast
+    T1Gd) could be uploaded and silently accepted as plain "T1", corrupting
+    the study's modality assignment without any error. Matches a BraTS
+    suffix only as a whole '.'/'_'/'-'-delimited filename segment (never a
+    bare substring), so an unrelated filename that happens to contain
+    "t2w"-like characters is never misflagged. Returns the real,
+    filename-indicated AdaMM modality if it recognizably contradicts
+    `declared_modality` (after normalizing any legacy MSD name to its AdaMM
+    equivalent), else None (no recognizable suffix, or it agrees)."""
+    tokens = re.split(r"[._-]", filename.lower())
+    detected = next((_BRATS_SUFFIX_TO_MODALITY[t] for t in tokens if t in _BRATS_SUFFIX_TO_MODALITY), None)
+    if detected is None:
+        return None
+    declared_as_adamm = _LEGACY_TO_ADAMM_MODALITY.get(declared_modality, declared_modality)
+    return detected if detected != declared_as_adamm else None
+
+
 @app.post("/api/v1/studies/{study_id}/upload")
 async def upload_scan(study_id: str, modality: str, file: UploadFile) -> dict:
     session = dbmod.get_session()
@@ -578,6 +682,16 @@ async def upload_scan(study_id: str, modality: str, file: UploadFile) -> dict:
         allowed = set(REQUIRED_MODALITIES) | set(ADAMM_REQUIRED_MODALITIES) | {"4D"}
         if modality not in allowed:
             raise HTTPException(status_code=400, detail=f"modality must be one of {sorted(allowed)}")
+        contradiction = _detect_contradictory_brats_filename_modality(file.filename or "", modality)
+        if contradiction is not None:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"filename '{file.filename}' is a recognizable BraTS-MET name for modality "
+                    f"'{contradiction}', which contradicts the declared modality '{modality}' -- "
+                    "refusing a contradictory assignment"
+                ),
+            )
         try:
             content = await _read_upload_bounded(file, MAX_UPLOAD_BYTES)
         except UploadTooLargeError as e:
@@ -1046,30 +1160,60 @@ def get_measurements(job_id: str, variant: str = "improved") -> dict:
 
 # ------------------------------------------------------------------ MESH -----
 
+_mesh_locks: dict[str, threading.Lock] = {}
+_mesh_locks_guard = threading.Lock()
+
+
+def _mesh_lock(key: str) -> threading.Lock:
+    with _mesh_locks_guard:
+        return _mesh_locks.setdefault(key, threading.Lock())
+
+
 @app.get("/api/v1/jobs/{job_id}/mesh/{region}")
 def get_mesh(job_id: str, region: str, format: str = "glb", variant: str = "improved") -> FileResponse:
+    """Manual-acceptance-testing findings (2026-12-05/06, items 3 and 6): this used to re-run
+    marching cubes and overwrite the cached .glb on EVERY request. The endpoint is sync, so
+    FastAPI runs concurrent requests in parallel threads; on Windows, replacing a file that a
+    concurrent FileResponse has open fails (MoveFileEx, no FILE_SHARE_DELETE), and opening it
+    mid-replace can fail too -- reproduced as intermittent 500s under concurrent load. Each
+    (job, region, variant) mesh is now written exactly once, under a per-key lock, via a temp
+    file renamed onto a path that does not exist yet; after that it is only ever read, so no
+    reader can race a writer."""
     if region not in REGION_CHANNEL:
         raise HTTPException(status_code=400, detail=f"region must be one of {list(REGION_CHANNEL)}")
     if format != "glb":
         raise HTTPException(status_code=400, detail="only glb export is implemented")
+    # variant in the filename (audit-correction, M2-C, confirmed finding #11): a comparative
+    # job's baseline and improved meshes for the same region must not collide on one cached path.
+    out_path = dbmod.storage_root() / "meshes" / f"{job_id}_{region}_{variant}.glb"
+    if not out_path.exists():
+        with _mesh_lock(str(out_path)):
+            if not out_path.exists():
+                _write_mesh_once(job_id, region, variant, out_path)
+    return FileResponse(out_path, media_type="model/gltf-binary", filename=out_path.name)
+
+
+def _write_mesh_once(job_id: str, region: str, variant: str, out_path: Path) -> None:
     session = dbmod.get_session()
     try:
         data, affine = _load_job_mask(session, job_id, variant)
-        if not is_axis_aligned(affine):
-            raise HTTPException(status_code=422, detail=_OBLIQUE_AFFINE_DETAIL)
-        spacing = spacing_from_affine(affine)
-        mask = data[..., REGION_CHANNEL[region]]
-        try:
-            mesh = extract_mesh(mask, spacing=spacing)
-        except EmptySegmentationError:
-            raise HTTPException(status_code=404, detail=f"region {region} has no segmented voxels for job {job_id} -- nothing to mesh")
-        # variant in the filename (audit-correction, M2-C, confirmed finding #11): a comparative
-        # job's baseline and improved meshes for the same region must not collide on one cached path.
-        out_path = dbmod.storage_root() / "meshes" / f"{job_id}_{region}_{variant}.glb"
-        write_glb(mesh, out_path)
-        return FileResponse(out_path, media_type="model/gltf-binary", filename=out_path.name)
     finally:
         session.close()
+    if not is_axis_aligned(affine):
+        raise HTTPException(status_code=422, detail=_OBLIQUE_AFFINE_DETAIL)
+    spacing = spacing_from_affine(affine)
+    mask = data[..., REGION_CHANNEL[region]]
+    try:
+        mesh = extract_mesh(mask, spacing=spacing)
+    except EmptySegmentationError:
+        raise HTTPException(status_code=404, detail=f"region {region} has no segmented voxels for job {job_id} -- nothing to mesh")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = out_path.with_name(f".{out_path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        write_glb(mesh, tmp_path)
+        os.replace(tmp_path, out_path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 # --------------------------------------------------------------- RESEARCH ---
