@@ -49,7 +49,6 @@ HTTP status of each web address the report or the deck cites, fetched with the u
 | https://github.com/Quanato607/AdaMM | 200 |
 | https://github.com/niivue/niivue | 200 |
 | https://github.com/mrdoob/three.js | 200 |
-| https://github.com/talhaa19/CV_proj | 200 |
 | https://www.cancerimagingarchive.net/collection/pretreat-metstobrain-masks/ | 200 |
 | https://cv-proj-flame.vercel.app/ | 200 |
 

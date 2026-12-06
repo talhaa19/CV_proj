@@ -15,7 +15,7 @@ submission commit that contains this file. Its hash is in the completion message
 | Duration | 12 min 10 s: 9 min 40 s of speaking time on the main slides plus the 2 min 30 s live demo (`deck_number_audit.md`) |
 | Evidence sources | Committed artifacts read by `evidence/extract_evidence.py` and `evidence/derive_values.py`, mapped claim by claim in `EVIDENCE_LEDGER.md` (90 claims) |
 | Numbers checked | Report 198, deck 117, guide and demo script 280 distinct numbers, each traced to an artifact value; 0 unmatched |
-| Citations | 31 entries; 30 identifier checks against Crossref, DataCite and arXiv with 0 problems; 6 cited web addresses returned HTTP 200 (`CITATION_CHECK.md`) |
+| Citations | 31 entries; 30 identifier checks against Crossref, DataCite and arXiv with 0 problems; 5 cited web addresses returned HTTP 200 (`CITATION_CHECK.md`) |
 | Visual checks | All 14 report pages and all 14 slides rendered and inspected one by one (`previews/`) |
 | Requirements | `REQUIREMENTS_TRACEABILITY.md`: each section of the directive mapped to where it is met |
 
@@ -45,6 +45,7 @@ BibTeX and the reruns itself.
 8. **References and links.** All checked; see the summary.
 9. **Numbers.** `check_report_numbers.py` matched all 198 distinct numbers. `lint_report.py` reports no problems: 31 citations, 10 figures, 11 tables, every label defined.
 10. **Final build.** The final PDF was rendered again and pages 3, 4, 5 and 14 were re-inspected after the last changes.
+11. **Repository link removed.** At the group's request the link was taken out of the title block and the Reproducibility paragraph. That paragraph is now set ragged-right, because `cvpr.sty` lets file paths stretch on justified lines. Pages 1 and 13 were re-inspected; the other twelve pages are pixel-identical to the previous build.
 
 ## Presentation
 
@@ -86,6 +87,7 @@ from the evidence JSON by the builder and are not audited separately.
 14. **Minor figure points, not changed.**
     - In Fig. 4(c) the legend touches the ED curve.
     - Figs. 1 and 4 cite some equation numbers of the AdaMM paper (Eqs. 15, 16, 20), while the report numbers its own equations 1 to 6.
+15. **Repository link.** The directive lists the repository under project identity. The group asked for the link to be removed from the report, which now names commit `d2bd26d` of the project's Git repository without its address.
 
 ## Application features not integrated
 
@@ -119,7 +121,7 @@ The folder has exactly three items:
     - best and last student training checkpoints;
     - best teacher training checkpoint;
     - the earlier MONAI reference model.
-  - The Pretreat-MetsToBrain-Masks dataset: 200 patients, 1,000 NIfTI files, compared file by file with the source.
+  - The part of the Pretreat-MetsToBrain-Masks dataset that the reported evaluation uses: 47 patients (the first 8 validation patients and all 39 test patients), 235 NIfTI files, each checked against the SHA-256 in the dataset manifest. The other 153 patients are used by no reported evaluation and are left out.
   - A `PACKAGE_CONTENTS.md` guide.
 - **`2_OncoScope3D_Research_Report.pdf`**
 - **`3_OncoScope3D_Final_Defense.pptx`**

@@ -22,7 +22,7 @@ Each section of the master directive for the final report and defense, mapped to
 |---|---|---|
 | Research report as PDF with reproducible LaTeX source | Done | Report; `01_Report/` (source, bibliography, figure and table scripts) |
 | Editable defense deck with speaker notes | Done | Deck; notes on all 14 slides (153 to 198 words each) |
-| Project identity: G-18, Prj-02, course, institution, repository, defense date | Done | Report title block; Deck slide 1 |
+| Project identity: G-18, Prj-02, course, institution, repository, defense date | Changed | Report title block; Deck slide 1. The group had the repository link removed from the report |
 | Student names and registration numbers | Done | Talha Zaheer 23i-2609 and Abdullah Tariq 23i-2091, as given by the group |
 | Instructor name | Not done | No project document names the instructor, so it is left out rather than guessed |
 
@@ -69,7 +69,7 @@ Each section of the master directive for the final report and defense, mapped to
 | Requirement | Status | Where |
 |---|---|---|
 | Approved paper, official code, dataset (TCIA and Scientific Data), nnU-Net, MONAI, PyTorch, NiiVue, three.js | Done | `01_Report/references.bib` (31 entries) |
-| Every citation checked: DOI, authors, year, venue | Done | `CITATION_CHECK.md`: 30 identifier checks, 0 problems; 6 cited web addresses returned HTTP 200 |
+| Every citation checked: DOI, authors, year, venue | Done | `CITATION_CHECK.md`: 30 identifier checks, 0 problems; 5 cited web addresses returned HTTP 200 |
 
 ## 7. Repository inspection
 
