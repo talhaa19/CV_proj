@@ -134,6 +134,14 @@ localhost:
   exposure, or put a reverse proxy or API gateway in front that does the
   same; otherwise a single caller can exhaust CPU (see "Resource
   constraints" below) or disk (via repeated large uploads).
+- No request value is used as a path unchecked: stored scans and results
+  are found through IDs the database issued, an upload's file name is
+  sanitised and kept inside its study folder, and a frontend file must
+  resolve inside the build directory. The mesh cache was the exception
+  until December 6, 2026: the mesh endpoint served a cached file by a name
+  made from the request's job ID and `variant` before checking either, so
+  a variant containing `..` could read any `.glb` file the server could
+  open. Both are now checked first (`tests/test_api_v1.py`).
 
 ### Upload limits
 
@@ -194,8 +202,11 @@ address through Tailscale Funnel: `docs/deployment/TAILSCALE_FUNNEL.md`.
   here, is fine -- SQLAlchemy serializes writes within one process). Do
   not run multiple backend processes against the same `ONCOSCOPE_DB_PATH`
   without switching to a server-based DB (e.g. Postgres) first.
-- Deleting a study (`DELETE /api/v1/studies/{id}`) removes its row and its
-  on-disk files; there is no soft-delete/undo.
+- Deleting a study (`DELETE /api/v1/studies/{id}`) removes its row, its
+  folder under `studies/` and its jobs' cached meshes under `meshes/`; a
+  file another request has open at that moment stays behind. There is no
+  soft-delete/undo. Until December 6, 2026 the cached meshes outlived the
+  study, and stayed downloadable.
 - Schema changes are additive and applied at startup
   (`oncoscope/storage/db.py::_add_missing_columns`). The first start of a
   backend that includes spatial refinement (December 6, 2026) adds two

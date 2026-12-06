@@ -868,6 +868,46 @@ def test_mesh_concurrent_requests_do_not_corrupt_or_500(monkeypatch):
     assert len({r.content for r in responses}) == 1, "all concurrent responses must be byte-identical"
 
 
+def test_deleting_a_study_removes_its_cached_meshes(monkeypatch):
+    """Portable demo (2026-12-06): meshes are cached in storage/meshes, outside
+    the study folder that delete_study removes, so they used to outlive their
+    study. With the demo's storage cap that matters: deleting a study has to
+    free its space, and its meshes must not stay downloadable."""
+    job_id = _complete_baseline_job_with_mesh(monkeypatch, "mesh delete test")
+    assert client.get(f"/api/v1/jobs/{job_id}/mesh/WT").status_code == 200
+    cached = dbmod.storage_root() / "meshes" / f"{job_id}_WT_improved.glb"
+    assert cached.is_file()
+
+    session = dbmod.get_session()
+    study_id = session.get(dbmod.InferenceJob, job_id).study_id
+    session.close()
+    assert client.delete(f"/api/v1/studies/{study_id}").status_code == 200
+
+    assert not cached.exists()
+    assert client.get(f"/api/v1/jobs/{job_id}/mesh/WT").status_code == 404
+
+
+def test_mesh_cache_is_read_only_for_known_jobs_and_variants(monkeypatch):
+    """The mesh endpoint used to serve any existing file its cache name led
+    to, before checking job_id or variant: a file for an unknown job, and,
+    through a variant containing "..", a .glb outside storage/meshes."""
+    import uuid as _uuid
+
+    meshes = dbmod.storage_root() / "meshes"
+    meshes.mkdir(parents=True, exist_ok=True)
+    unknown = str(_uuid.uuid4())
+    (meshes / f"{unknown}_WT_improved.glb").write_bytes(b"glTF planted for an unknown job")
+    r = client.get(f"/api/v1/jobs/{unknown}/mesh/WT")
+    assert r.status_code == 404 and b"planted" not in r.content
+
+    job_id = _complete_baseline_job_with_mesh(monkeypatch, "mesh variant test")
+    (dbmod.storage_root() / "outside.glb").write_bytes(b"glTF planted outside the cache")
+    # The directory lets the ".." resolve on POSIX as well as on Windows.
+    (meshes / f"{job_id}_WT_x").mkdir(exist_ok=True)
+    r = client.get(f"/api/v1/jobs/{job_id}/mesh/WT", params={"variant": "x/../../outside"})
+    assert r.status_code == 400 and b"planted" not in r.content
+
+
 def test_unexpected_exception_returns_structured_json_not_plaintext(monkeypatch):
     """Manual-acceptance-testing finding (2026-12-05, item 3): an unexpected
     (non-HTTPException) exception anywhere in an endpoint used to fall

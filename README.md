@@ -103,8 +103,8 @@ Optional stable public link through Tailscale Funnel:
 .venv\Scripts\python.exe -m pytest tests -q
 ```
 
-Last full run (December 6, 2026, CPU): 349 passed, 13 skipped, none
-failed, in 5 min 11 s. Twelve of the skipped tests need the legacy MSD
+Last full run (December 6, 2026, CPU): 352 passed, 13 skipped, none
+failed, in 3 min 34 s. Twelve of the skipped tests need the legacy MSD
 Task01 raw data, which is not on this machine; one needs a CUDA GPU.
 
 ## Reproducing the research

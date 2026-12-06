@@ -669,6 +669,7 @@ def delete_study(study_id: str) -> dict:
         study = session.get(dbmod.Study, study_id)
         if study is None:
             raise HTTPException(status_code=404, detail=f"study {study_id} not found")
+        job_ids = [job.id for job in study.jobs]
         session.delete(study)
         session.commit()
         import shutil
@@ -676,6 +677,17 @@ def delete_study(study_id: str) -> dict:
         d = study_dir(study_id)
         if d.exists():
             shutil.rmtree(d, ignore_errors=True)
+        # The jobs' cached meshes are kept outside the study folder, in
+        # storage/meshes, so they go by name. Like the folder above, a file
+        # another request still has open is left behind rather than failing
+        # a delete the database has already committed.
+        for job_id in job_ids:
+            for region in REGION_CHANNEL:
+                for variant in _MASK_VARIANTS:
+                    try:
+                        _mesh_cache_path(job_id, region, variant).unlink(missing_ok=True)
+                    except OSError:
+                        pass
         return {"deleted": study_id}
     finally:
         session.close()
@@ -1299,19 +1311,38 @@ def get_mesh(job_id: str, region: str, format: str = "glb", variant: str = "impr
     mid-replace can fail too -- reproduced as intermittent 500s under concurrent load. Each
     (job, region, variant) mesh is now written exactly once, under a per-key lock, via a temp
     file renamed onto a path that does not exist yet; after that it is only ever read, so no
-    reader can race a writer."""
+    reader can race a writer.
+
+    The cached file's name is made from job_id and variant, so both are checked before the name
+    is built (2026-12-06, before public demo use): variant against the known variants, and job_id
+    against the database. A cached mesh used to be served on the name alone, so a deleted
+    study's meshes stayed readable, and a variant such as "../../x" pointed outside
+    storage/meshes."""
     if region not in REGION_CHANNEL:
         raise HTTPException(status_code=400, detail=f"region must be one of {list(REGION_CHANNEL)}")
     if format != "glb":
         raise HTTPException(status_code=400, detail="only glb export is implemented")
-    # variant in the filename (audit-correction, M2-C, confirmed finding #11): a comparative
-    # job's baseline and improved meshes for the same region must not collide on one cached path.
-    out_path = dbmod.storage_root() / "meshes" / f"{job_id}_{region}_{variant}.glb"
+    if variant not in _MASK_VARIANTS:
+        raise HTTPException(status_code=400, detail=_VARIANT_DETAIL)
+    session = dbmod.get_session()
+    try:
+        job = session.get(dbmod.InferenceJob, job_id)
+        if job is None or job.result is None:
+            raise HTTPException(status_code=404, detail=f"no completed result for job {job_id}")
+    finally:
+        session.close()
+    out_path = _mesh_cache_path(job_id, region, variant)
     if not out_path.exists():
         with _mesh_lock(str(out_path)):
             if not out_path.exists():
                 _write_mesh_once(job_id, region, variant, out_path)
     return FileResponse(out_path, media_type="model/gltf-binary", filename=out_path.name)
+
+
+def _mesh_cache_path(job_id: str, region: str, variant: str) -> Path:
+    # variant in the filename (audit-correction, M2-C, confirmed finding #11): a comparative
+    # job's baseline and improved meshes for the same region must not collide on one cached path.
+    return dbmod.storage_root() / "meshes" / f"{job_id}_{region}_{variant}.glb"
 
 
 def _write_mesh_once(job_id: str, region: str, variant: str, out_path: Path) -> None:
