@@ -1,0 +1,1690 @@
+{
+ "repo": {
+  "head": "d2bd26d4cc2b7e66778f6679cdd467883b8b3259",
+  "branch": "main"
+ },
+ "commits": {
+  "77a8230": {
+   "sha": "77a8230ee765195a31c4a42fd824bbf662600fb0",
+   "committed": "2026-12-06T12:52:25+05:00",
+   "subject": "fix(api): answer CORS preflights before the API-key check"
+  },
+  "ed64a96": {
+   "sha": "ed64a9680c2d2f41f61cbc602ce3c7604f4c8869",
+   "committed": "2026-12-06T13:00:58+05:00",
+   "subject": "feat(research): spatial refinement module and pre-registered protocol"
+  },
+  "f952026": {
+   "sha": "f952026b350f95b46a455d1e59aee9cbe30fa02c",
+   "committed": "2026-12-06T13:15:29+05:00",
+   "subject": "feat(api): optional refined variant for AdaMM results"
+  },
+  "61b6c78": {
+   "sha": "61b6c78fd5c57d5a0da79c74cc1e2793a240f1ab",
+   "committed": "2026-12-06T14:24:19+05:00",
+   "subject": "fix(api): write the refined mask through a short temporary name"
+  },
+  "bef000a": {
+   "sha": "bef000a294b84d20cee5bc8e7c5b005121bb3eb5",
+   "committed": "2026-12-06T14:24:29+05:00",
+   "subject": "feat(research): spatial refinement results, verdict not supported"
+  },
+  "8066ac0": {
+   "sha": "8066ac0f04db877226095122d3da9fe9ee7bacf0",
+   "committed": "2026-12-06T14:24:35+05:00",
+   "subject": "docs: final README and handoff updates for the refinement verdict"
+  },
+  "698efbe": {
+   "sha": "698efbe78a61d1613b072faa4674a8f09bedb2ec",
+   "committed": "2026-12-06T14:49:31+05:00",
+   "subject": "feat(research): pre-register protocol v2, foreground masking on 26 untouched patients"
+  },
+  "2cdfa10": {
+   "sha": "2cdfa104d53f265fb9c0b0591f2e77b6beee6d55",
+   "committed": "2026-12-06T15:38:15+05:00",
+   "subject": "feat(research): protocol v2 result, foreground masking supported (small effect)"
+  },
+  "2ec0a1c": {
+   "sha": "2ec0a1c63d716a855866d22c7c7e023e48e929fd",
+   "committed": "2026-12-06T15:52:20+05:00",
+   "subject": "feat(demo): portable offline demo, same-origin frontend, public-use limits"
+  },
+  "ef08e09": {
+   "sha": "ef08e093fb8d23d1a1f04695c8d3f9bbf27456ac",
+   "committed": "2026-12-06T15:57:11+05:00",
+   "subject": "fix(demo): keep recorded provenance paths in research artifacts, refuse them elsewhere"
+  },
+  "91fa27f": {
+   "sha": "91fa27f5793028ebed1d23710f710563d5b8c62c",
+   "committed": "2026-12-06T16:07:09+05:00",
+   "subject": "fix(demo): smoke test reads response headers case-insensitively; install guide sizes"
+  },
+  "d2bd26d": {
+   "sha": "d2bd26d4cc2b7e66778f6679cdd467883b8b3259",
+   "committed": "2026-12-06T16:27:56+05:00",
+   "subject": "fix(api): delete a study's cached meshes; check mesh requests first"
+  }
+ },
+ "dataset": {
+  "n_patients": 200,
+  "checks": [
+   2002,
+   0
+  ],
+  "labels_observed": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "split_counts": [
+   137,
+   24,
+   39
+  ],
+  "split_hash": "42d73885a9984c93ff0afc11ab02b1b6ee58f6928ae98b0a8f95afb9383aa8c8",
+  "split_method": "deterministic stratified (tumor-volume tertile), seed=42 (test split) + seed=43 (train/val within dev cohort) -- no official split published by TCIA or found in the read sections of the paper; disclosed as this project's own split, per directive section 6",
+  "manifest_sha256": "a22cc0afd3ddd74e54f439adfa9e14ad66c4f81dd06cca283bf89f91626ee459",
+  "v1_test_patients": [
+   "BraTS-MET-00096-000",
+   "BraTS-MET-00111-000",
+   "BraTS-MET-00124-000",
+   "BraTS-MET-00139-000",
+   "BraTS-MET-00141-000",
+   "BraTS-MET-00193-000",
+   "BraTS-MET-00201-000",
+   "BraTS-MET-00206-000",
+   "BraTS-MET-00210-000",
+   "BraTS-MET-00214-000",
+   "BraTS-MET-00289-000",
+   "BraTS-MET-00293-000",
+   "BraTS-MET-00310-000"
+  ],
+  "v2_test_patients": [
+   "BraTS-MET-00104-000",
+   "BraTS-MET-00106-000",
+   "BraTS-MET-00107-000",
+   "BraTS-MET-00114-000",
+   "BraTS-MET-00115-000",
+   "BraTS-MET-00118-000",
+   "BraTS-MET-00123-000",
+   "BraTS-MET-00126-000",
+   "BraTS-MET-00128-000",
+   "BraTS-MET-00137-000",
+   "BraTS-MET-00138-000",
+   "BraTS-MET-00191-000",
+   "BraTS-MET-00198-000",
+   "BraTS-MET-00200-000",
+   "BraTS-MET-00202-000",
+   "BraTS-MET-00207-000",
+   "BraTS-MET-00212-000",
+   "BraTS-MET-00226-000",
+   "BraTS-MET-00229-000",
+   "BraTS-MET-00234-000",
+   "BraTS-MET-00241-000",
+   "BraTS-MET-00242-000",
+   "BraTS-MET-00254-000",
+   "BraTS-MET-00276-000",
+   "BraTS-MET-00307-000",
+   "BraTS-MET-00309-000"
+  ]
+ },
+ "training": {
+  "teacher_probe_row": {
+   "seconds_per_epoch": 632.2580580711365,
+   "train_loss": 1.5252160051443282,
+   "val_loss": 1.4950968275467555
+  },
+  "teacher": {
+   "epochs": 11,
+   "train_loss_first_last": [
+    1.5516017492670213,
+    1.1545557914859188
+   ],
+   "val_loss_first_last": [
+    1.5516579349835713,
+    1.1650586873292923
+   ],
+   "best_val_loss": 1.1650586873292923,
+   "sec_per_epoch_min_max": [
+    539.560882806778,
+    680.5749831199646
+   ],
+   "updates_per_epoch": 137
+  },
+  "student": {
+   "epochs": 16,
+   "train_loss_first_last": [
+    1240.0888482532362,
+    283.4443611646221
+   ],
+   "val_dice_first": 0.07656786823336464,
+   "best_val_dice": 0.18819359257290302,
+   "best_epoch_index": 13,
+   "best_epoch_per_class": {
+    "NET": 0.19740119483321905,
+    "ED": 0.2730172320323832,
+    "ET": 0.0941623508531068
+   },
+   "sec_per_epoch_min_max": [
+    620.4650630950928,
+    1155.3018181324005
+   ]
+  },
+  "summary_corrected": {
+   "run_id": "student_corrected",
+   "seed": 20261206,
+   "patch_size": 64,
+   "base_channels": 16,
+   "total_hours_authorized": 3.0,
+   "total_epochs_planned": 16,
+   "epochs_completed": 16,
+   "best_val_dice": 0.18819359257290302,
+   "stopped_early_for_patience": false,
+   "gate_result": {
+    "mean_step_seconds": 2.78878968556722,
+    "n_pilot_steps": 15,
+    "usage_counts": {
+     "1": 1,
+     "2": 1,
+     "3": 1,
+     "4": 1,
+     "5": 1,
+     "6": 1,
+     "7": 1,
+     "8": 1,
+     "9": 1,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 1
+    }
+   },
+   "teacher_checkpoint": "D:\\Projects\\TZ_CV_Proj\\data\\manifests\\checkpoints\\adamm\\teacher_main_best.pt"
+  },
+  "adapter_usage": {
+   "min": 146,
+   "max": 147,
+   "total": 2192
+  }
+ },
+ "baseline": {
+  "student_by_condition": {
+   "complete": {
+    "n_present": 4,
+    "latency_s": 30.306375,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.268651167396456,
+    "ED_n_defined": 8,
+    "ET": 0.21207608794793487,
+    "ET_n_defined": 8
+   },
+   "missing_FLAIR": {
+    "n_present": 3,
+    "latency_s": 30.070375,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.18892172936466523,
+    "ED_n_defined": 8,
+    "ET": 0.18810761719942093,
+    "ET_n_defined": 8
+   },
+   "missing_T1": {
+    "n_present": 3,
+    "latency_s": 30.0065,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.2833752457063383,
+    "ED_n_defined": 8,
+    "ET": 0.20738936122506857,
+    "ET_n_defined": 8
+   },
+   "missing_T1Gd": {
+    "n_present": 3,
+    "latency_s": 29.652875,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.2614027557428926,
+    "ED_n_defined": 8,
+    "ET": 3.1822812161408365e-05,
+    "ET_n_defined": 8
+   },
+   "missing_T1Gd_FLAIR": {
+    "n_present": 2,
+    "latency_s": 30.122875,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.18181955517502502,
+    "ED_n_defined": 8,
+    "ET": 0.0,
+    "ET_n_defined": 8
+   },
+   "missing_T1Gd_T2": {
+    "n_present": 2,
+    "latency_s": 30.332125,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.29117499190033413,
+    "ED_n_defined": 8,
+    "ET": 0.0,
+    "ET_n_defined": 8
+   },
+   "missing_T1Gd_T2_FLAIR": {
+    "n_present": 1,
+    "latency_s": 27.52225,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.030305315405712463,
+    "ED_n_defined": 8,
+    "ET": 0.0,
+    "ET_n_defined": 8
+   },
+   "missing_T1_FLAIR": {
+    "n_present": 2,
+    "latency_s": 29.87625,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.17428039340302348,
+    "ED_n_defined": 8,
+    "ET": 0.14926687302067876,
+    "ET_n_defined": 8
+   },
+   "missing_T1_T1Gd": {
+    "n_present": 2,
+    "latency_s": 30.855999999999998,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.2645282940939069,
+    "ED_n_defined": 8,
+    "ET": 0.0,
+    "ET_n_defined": 8
+   },
+   "missing_T1_T1Gd_FLAIR": {
+    "n_present": 1,
+    "latency_s": 29.533125,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.16280462237773463,
+    "ED_n_defined": 8,
+    "ET": 2.788933488773182e-05,
+    "ET_n_defined": 8
+   },
+   "missing_T1_T1Gd_T2": {
+    "n_present": 1,
+    "latency_s": 29.293125,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.26487393451679964,
+    "ED_n_defined": 8,
+    "ET": 0.0,
+    "ET_n_defined": 8
+   },
+   "missing_T1_T2": {
+    "n_present": 2,
+    "latency_s": 29.042875,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.26271094302865095,
+    "ED_n_defined": 8,
+    "ET": 0.21528420690447092,
+    "ET_n_defined": 8
+   },
+   "missing_T1_T2_FLAIR": {
+    "n_present": 1,
+    "latency_s": 27.704875,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.07000305685869534,
+    "ED_n_defined": 8,
+    "ET": 0.1174147988203913,
+    "ET_n_defined": 8
+   },
+   "missing_T2": {
+    "n_present": 3,
+    "latency_s": 28.640875,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.2505338756891433,
+    "ED_n_defined": 8,
+    "ET": 0.22002145741134882,
+    "ET_n_defined": 8
+   },
+   "missing_T2_FLAIR": {
+    "n_present": 2,
+    "latency_s": 28.13125,
+    "NET": 0.0,
+    "NET_n_defined": 4,
+    "ED": 0.10501553287031129,
+    "ED_n_defined": 8,
+    "ET": 0.11768559383926913,
+    "ET_n_defined": 8
+   }
+  },
+  "teacher_complete": {
+   "NET": 0.007568093336885795,
+   "NET_n_defined": 4,
+   "ED": 0.3640705009456724,
+   "ED_n_defined": 8,
+   "ET": 0.23202958051115274,
+   "ET_n_defined": 8,
+   "latency_s": 24.34475
+  },
+  "student_complete_macro": 0.16024241844813028,
+  "teacher_complete_macro": 0.20122272493123697,
+  "student_net_fp_volume_total_mm3": 0,
+  "patients_with_net_gt_complete": [
+   [
+    "BraTS-MET-00112-000",
+    2977.0
+   ],
+   [
+    "BraTS-MET-00122-000",
+    46.0
+   ],
+   [
+    "BraTS-MET-00140-000",
+    9857.0
+   ],
+   [
+    "BraTS-MET-00164-000",
+    3552.0
+   ]
+  ],
+  "student_latency_condition_means_min_max": [
+   27.52225,
+   30.855999999999998
+  ],
+  "checkpoint_sha256": "735e807c3339084d5a8b4cbf4b53efe1cc0c4c03b127093fba61782bd0d7cb5d",
+  "demo_sample_00090_complete": {
+   "patient": "BraTS-MET-00090-000",
+   "ED_dice": "0.0",
+   "ED_fp_volume_mm3": "28335.0",
+   "ED_fn_volume_mm3": "142.0",
+   "ET_dice": "0.0",
+   "ET_fn_volume_mm3": "61.0",
+   "NET_dice": "nan"
+  }
+ },
+ "selection": {
+  "n_patients": 6,
+  "best": {
+   "NET": 0.0,
+   "ED": 0.3124935459345579,
+   "ET": 0.22904910830159983
+  },
+  "best_macro": 0.18051421807871926,
+  "last": {
+   "NET": 0.0,
+   "ED": 0.3088111647715171,
+   "ET": 0.1563505878051122
+  },
+  "last_macro": 0.1550539175255431,
+  "best_net_undefined": 3
+ },
+ "v1": {
+  "protocol_sha256": "cbef0bcd7727fa5ac3f812aa03c9ab454600d4eb4283ff49defeb3f9c24a08e5",
+  "selected": "C_core50_edema250",
+  "frozen_selection_file": {
+   "selected": {
+    "config": {
+     "name": "C_core50_edema250",
+     "foreground_mask": true,
+     "core_min_volume_mm3": 50.0,
+     "edema_min_volume_mm3": 250.0
+    }
+   },
+   "frozen_at": "2026-12-06T08:19:58.332221+00:00",
+   "test_verdict": {
+    "verdict": "not supported",
+    "test_summary_canonical_sha256": "c2fc233e637eabaf701496a031646a94c300402f9f74f161bc56ca9fde543ec4",
+    "evaluated_at": "2026-12-06T08:53:41.127785+00:00"
+   }
+  },
+  "validation": {
+   "n_patients": 8,
+   "n_cases": 16,
+   "configs": {
+    "A": {
+     "class_mean_dice": 0.1358436324298964,
+     "WT_dice": 0.2854526307346532,
+     "WT_fp_volume_mm3": 35832.1875,
+     "WT_fn_volume_mm3": 17286.3125,
+     "WT_hd95_mm": 78.53493070602417,
+     "WT_lesion_recall": 0.6145833333333333,
+     "matched_lesions": 16,
+     "gt_lesions": 40
+    },
+    "B": {
+     "class_mean_dice": 0.136446469228152,
+     "WT_dice": 0.28704307540829177,
+     "WT_fp_volume_mm3": 35074.9375,
+     "WT_fn_volume_mm3": 17286.3125,
+     "WT_hd95_mm": 76.99809169769287,
+     "WT_lesion_recall": 0.6145833333333333,
+     "matched_lesions": 16,
+     "gt_lesions": 40
+    },
+    "C_core0_edema50": {
+     "class_mean_dice": 0.1367683148685804,
+     "WT_dice": 0.2877649076290254,
+     "WT_fp_volume_mm3": 34750.4375,
+     "WT_fn_volume_mm3": 17293.25,
+     "WT_hd95_mm": 76.74967503547668,
+     "WT_lesion_recall": 0.6145833333333333,
+     "matched_lesions": 16,
+     "gt_lesions": 40
+    },
+    "C_core0_edema250": {
+     "class_mean_dice": 0.13777404961244127,
+     "WT_dice": 0.29041196304024197,
+     "WT_fp_volume_mm3": 33594.625,
+     "WT_fn_volume_mm3": 17293.25,
+     "WT_hd95_mm": 76.32755208015442,
+     "WT_lesion_recall": 0.6145833333333333,
+     "matched_lesions": 16,
+     "gt_lesions": 40
+    },
+    "C_core0_edema1000": {
+     "class_mean_dice": 0.1408229079073256,
+     "WT_dice": 0.29636894560826477,
+     "WT_fp_volume_mm3": 30493.4375,
+     "WT_fn_volume_mm3": 17380.125,
+     "WT_hd95_mm": 74.76734042167664,
+     "WT_lesion_recall": 0.5520833333333333,
+     "matched_lesions": 15,
+     "gt_lesions": 40
+    },
+    "C_core10_edema50": {
+     "class_mean_dice": 0.13678285591837874,
+     "WT_dice": 0.28776611648572725,
+     "WT_fp_volume_mm3": 34750.1875,
+     "WT_fn_volume_mm3": 17293.25,
+     "WT_hd95_mm": 76.7487142086029,
+     "WT_lesion_recall": 0.6145833333333333,
+     "matched_lesions": 16,
+     "gt_lesions": 40
+    },
+    "C_core10_edema250": {
+     "class_mean_dice": 0.13778859066223959,
+     "WT_dice": 0.2904132231196854,
+     "WT_fp_volume_mm3": 33594.375,
+     "WT_fn_volume_mm3": 17293.25,
+     "WT_hd95_mm": 76.32757472991943,
+     "WT_lesion_recall": 0.6145833333333333,
+     "matched_lesions": 16,
+     "gt_lesions": 40
+    },
+    "C_core10_edema1000": {
+     "class_mean_dice": 0.14083744895712394,
+     "WT_dice": 0.29637056797218975,
+     "WT_fp_volume_mm3": 30493.1875,
+     "WT_fn_volume_mm3": 17380.125,
+     "WT_hd95_mm": 74.76599287986755,
+     "WT_lesion_recall": 0.5520833333333333,
+     "matched_lesions": 15,
+     "gt_lesions": 40
+    },
+    "C_core50_edema50": {
+     "class_mean_dice": 0.1367909584247779,
+     "WT_dice": 0.28777170069588465,
+     "WT_fp_volume_mm3": 34748.0,
+     "WT_fn_volume_mm3": 17293.25,
+     "WT_hd95_mm": 76.74896693229675,
+     "WT_lesion_recall": 0.6145833333333333,
+     "matched_lesions": 16,
+     "gt_lesions": 40
+    },
+    "C_core50_edema250": {
+     "class_mean_dice": 0.13779669316863874,
+     "WT_dice": 0.2904189116379712,
+     "WT_fp_volume_mm3": 33592.1875,
+     "WT_fn_volume_mm3": 17293.25,
+     "WT_hd95_mm": 76.32880592346191,
+     "WT_lesion_recall": 0.6145833333333333,
+     "matched_lesions": 16,
+     "gt_lesions": 40
+    },
+    "C_core50_edema1000": {
+     "class_mean_dice": 0.1408455514635231,
+     "WT_dice": 0.2963765675522154,
+     "WT_fp_volume_mm3": 30491.0,
+     "WT_fn_volume_mm3": 17380.125,
+     "WT_hd95_mm": 74.7685296535492,
+     "WT_lesion_recall": 0.5520833333333333,
+     "matched_lesions": 15,
+     "gt_lesions": 40
+    }
+   },
+   "selection_trace": [
+    {
+     "config": "B",
+     "order": 0,
+     "matched_gt_lesions": 16,
+     "reference_matched_gt_lesions": 16,
+     "feasible": true,
+     "mean_class_dice": 0.136446469228152,
+     "mean_wt_fp_volume_mm3": 35074.9375,
+     "selected": false
+    },
+    {
+     "config": "C_core0_edema50",
+     "order": 1,
+     "matched_gt_lesions": 16,
+     "reference_matched_gt_lesions": 16,
+     "feasible": true,
+     "mean_class_dice": 0.1367683148685804,
+     "mean_wt_fp_volume_mm3": 34750.4375,
+     "selected": false
+    },
+    {
+     "config": "C_core0_edema250",
+     "order": 2,
+     "matched_gt_lesions": 16,
+     "reference_matched_gt_lesions": 16,
+     "feasible": true,
+     "mean_class_dice": 0.13777404961244127,
+     "mean_wt_fp_volume_mm3": 33594.625,
+     "selected": false
+    },
+    {
+     "config": "C_core0_edema1000",
+     "order": 3,
+     "matched_gt_lesions": 15,
+     "reference_matched_gt_lesions": 16,
+     "feasible": false,
+     "mean_class_dice": 0.1408229079073256,
+     "mean_wt_fp_volume_mm3": 30493.4375,
+     "selected": false
+    },
+    {
+     "config": "C_core10_edema50",
+     "order": 4,
+     "matched_gt_lesions": 16,
+     "reference_matched_gt_lesions": 16,
+     "feasible": true,
+     "mean_class_dice": 0.13678285591837874,
+     "mean_wt_fp_volume_mm3": 34750.1875,
+     "selected": false
+    },
+    {
+     "config": "C_core10_edema250",
+     "order": 5,
+     "matched_gt_lesions": 16,
+     "reference_matched_gt_lesions": 16,
+     "feasible": true,
+     "mean_class_dice": 0.13778859066223959,
+     "mean_wt_fp_volume_mm3": 33594.375,
+     "selected": false
+    },
+    {
+     "config": "C_core10_edema1000",
+     "order": 6,
+     "matched_gt_lesions": 15,
+     "reference_matched_gt_lesions": 16,
+     "feasible": false,
+     "mean_class_dice": 0.14083744895712394,
+     "mean_wt_fp_volume_mm3": 30493.1875,
+     "selected": false
+    },
+    {
+     "config": "C_core50_edema50",
+     "order": 7,
+     "matched_gt_lesions": 16,
+     "reference_matched_gt_lesions": 16,
+     "feasible": true,
+     "mean_class_dice": 0.1367909584247779,
+     "mean_wt_fp_volume_mm3": 34748.0,
+     "selected": false
+    },
+    {
+     "config": "C_core50_edema250",
+     "order": 8,
+     "matched_gt_lesions": 16,
+     "reference_matched_gt_lesions": 16,
+     "feasible": true,
+     "mean_class_dice": 0.13779669316863874,
+     "mean_wt_fp_volume_mm3": 33592.1875,
+     "selected": true
+    },
+    {
+     "config": "C_core50_edema1000",
+     "order": 9,
+     "matched_gt_lesions": 15,
+     "reference_matched_gt_lesions": 16,
+     "feasible": false,
+     "mean_class_dice": 0.1408455514635231,
+     "mean_wt_fp_volume_mm3": 30491.0,
+     "selected": false
+    }
+   ]
+  },
+  "test": {
+   "n_cases": 26,
+   "configs": {
+    "A": {
+     "class_mean_dice": 0.12843358293843593,
+     "WT_dice": 0.32031645575681555,
+     "WT_fp_volume_mm3": 26924.26923076923,
+     "WT_fn_volume_mm3": 10358.653846153846,
+     "WT_hd95_mm": 72.53019068791316,
+     "WT_lesion_recall": 0.5518543956043955,
+     "matched_lesions": 56,
+     "gt_lesions": 178
+    },
+    "B": {
+     "class_mean_dice": 0.12920821149973796,
+     "WT_dice": 0.32256848116118747,
+     "WT_fp_volume_mm3": 26254.76923076923,
+     "WT_fn_volume_mm3": 10358.653846153846,
+     "WT_hd95_mm": 68.66224435659555,
+     "WT_lesion_recall": 0.5518543956043955,
+     "matched_lesions": 56,
+     "gt_lesions": 178
+    },
+    "C_core50_edema250": {
+     "class_mean_dice": 0.13045311985964264,
+     "WT_dice": 0.3260952417129794,
+     "WT_fp_volume_mm3": 24976.076923076922,
+     "WT_fn_volume_mm3": 10372.538461538461,
+     "WT_hd95_mm": 65.84969623272235,
+     "WT_lesion_recall": 0.48855311355311354,
+     "matched_lesions": 45,
+     "gt_lesions": 178
+    }
+   },
+   "C_vs_A": {
+    "n_pairs": 26,
+    "class_mean_dice": {
+     "mean_diff": 0.002019536921206731,
+     "ci_low": 0.001038092957661812,
+     "ci_high": 0.00313626227270549,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 21,
+     "n_lower": 2
+    },
+    "WT_dice": {
+     "mean_diff": 0.005778785956163819,
+     "ci_low": 0.0026861641994820767,
+     "ci_high": 0.00912973860798117,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 23,
+     "n_lower": 2
+    },
+    "ED_dice": {
+     "mean_diff": 0.005625617637633695,
+     "ci_low": 0.003015606138281631,
+     "ci_high": 0.008660285135768692,
+     "n_pairs": 24,
+     "n_excluded_undefined": 2,
+     "n_higher": 21,
+     "n_lower": 2
+    },
+    "ET_dice": {
+     "mean_diff": 2.8488154594714826e-05,
+     "ci_low": -1.7974239129286547e-05,
+     "ci_high": 8.903157252531785e-05,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 2,
+     "n_lower": 1
+    },
+    "WT_fp_volume_mm3": {
+     "mean_diff": -1948.1923076923076,
+     "ci_low": -2392.414423076923,
+     "ci_high": -1601.7576923076924,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 0,
+     "n_lower": 26
+    },
+    "WT_fn_volume_mm3": {
+     "mean_diff": 13.884615384615385,
+     "ci_low": 0.9221153846153856,
+     "ci_high": 30.081730769230763,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 9,
+     "n_lower": 0
+    },
+    "WT_hd95_mm": {
+     "mean_diff": -6.680494455190805,
+     "ci_low": -11.027258905997641,
+     "ci_high": -3.0351936670450064,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 4,
+     "n_lower": 20
+    },
+    "WT_precision": {
+     "mean_diff": 0.009608374200144472,
+     "ci_low": 0.004669768577006339,
+     "ci_high": 0.015988747705048798,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 23,
+     "n_lower": 2
+    },
+    "WT_recall": {
+     "mean_diff": -0.007293557237730633,
+     "ci_low": -0.018402325823162112,
+     "ci_high": -7.222166502559724e-05,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 0,
+     "n_lower": 9
+    },
+    "WT_n_pred_lesions": {
+     "mean_diff": -83.53846153846153,
+     "ci_low": -96.12403846153845,
+     "ci_high": -73.26634615384616,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 0,
+     "n_lower": 26
+    },
+    "WT_lesion_tp": {
+     "mean_diff": -0.4230769230769231,
+     "ci_low": -0.8846153846153846,
+     "ci_high": -0.07692307692307693,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 0,
+     "n_lower": 5
+    },
+    "lost_lesions": [
+     {
+      "patient": "BraTS-MET-00096-000",
+      "condition": "missing_T1Gd",
+      "baseline_matched": 1,
+      "candidate_matched": 0
+     },
+     {
+      "patient": "BraTS-MET-00124-000",
+      "condition": "complete",
+      "baseline_matched": 7,
+      "candidate_matched": 5
+     },
+     {
+      "patient": "BraTS-MET-00124-000",
+      "condition": "missing_T1Gd",
+      "baseline_matched": 10,
+      "candidate_matched": 5
+     },
+     {
+      "patient": "BraTS-MET-00139-000",
+      "condition": "complete",
+      "baseline_matched": 3,
+      "candidate_matched": 2
+     },
+     {
+      "patient": "BraTS-MET-00206-000",
+      "condition": "missing_T1Gd",
+      "baseline_matched": 3,
+      "candidate_matched": 1
+     }
+    ]
+   },
+   "B_vs_A": {
+    "n_pairs": 26,
+    "class_mean_dice": {
+     "mean_diff": 0.0007746285613020273,
+     "ci_low": 0.0002650720731719798,
+     "ci_high": 0.001352237961225163,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 22,
+     "n_lower": 0
+    },
+    "WT_dice": {
+     "mean_diff": 0.0022520254043718944,
+     "ci_low": 0.0008506082795345439,
+     "ci_high": 0.0038008233156198484,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 24,
+     "n_lower": 0
+    },
+    "ED_dice": {
+     "mean_diff": 0.002090211514466015,
+     "ci_low": 0.000871891508798702,
+     "ci_high": 0.0035733177563846154,
+     "n_pairs": 24,
+     "n_excluded_undefined": 2,
+     "n_higher": 22,
+     "n_lower": 0
+    },
+    "ET_dice": {
+     "mean_diff": 1.705609835111178e-06,
+     "ci_low": 0.0,
+     "ci_high": 5.116829505333533e-06,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 1,
+     "n_lower": 0
+    },
+    "WT_fp_volume_mm3": {
+     "mean_diff": -669.5,
+     "ci_low": -1009.7576923076922,
+     "ci_high": -370.1884615384615,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 0,
+     "n_lower": 25
+    },
+    "WT_fn_volume_mm3": {
+     "mean_diff": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 0,
+     "n_lower": 0
+    },
+    "WT_hd95_mm": {
+     "mean_diff": -3.8679463313176083,
+     "ci_low": -7.3362650577838595,
+     "ci_high": -1.0460234165191655,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 7,
+     "n_lower": 17
+    },
+    "WT_precision": {
+     "mean_diff": 0.0033823890386461336,
+     "ci_low": 0.0012909257852346348,
+     "ci_high": 0.0058395530172371405,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 24,
+     "n_lower": 0
+    },
+    "WT_recall": {
+     "mean_diff": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 0,
+     "n_lower": 0
+    },
+    "WT_n_pred_lesions": {
+     "mean_diff": -13.653846153846153,
+     "ci_low": -18.272115384615383,
+     "ci_high": -9.497115384615388,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 0,
+     "n_lower": 25
+    },
+    "WT_lesion_tp": {
+     "mean_diff": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_pairs": 26,
+     "n_excluded_undefined": 0,
+     "n_higher": 0,
+     "n_lower": 0
+    },
+    "lost_lesions": []
+   },
+   "verdict": "not supported"
+  },
+  "lost_lesions_file": {
+   "selected": "C_core50_edema250",
+   "cases": [
+    {
+     "patient": "BraTS-MET-00139-000",
+     "condition": "complete",
+     "matched_lesions_A": 3,
+     "matched_lesions_selected": 2,
+     "lesions_overlapped_by_A_but_not_by_selected": [
+      {
+       "gt_volume_mm3": 128.0,
+       "gt_voxels_by_class": {
+        "NET": 0,
+        "ED": 0,
+        "ET": 128
+       },
+       "overlap_outside_foreground_only": false,
+       "covering_components": [
+        {
+         "kind": "edema_only",
+         "volume_mm3": 4.0,
+         "threshold_mm3": 250.0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "patient": "BraTS-MET-00124-000",
+     "condition": "complete",
+     "matched_lesions_A": 7,
+     "matched_lesions_selected": 5,
+     "lesions_overlapped_by_A_but_not_by_selected": [
+      {
+       "gt_volume_mm3": 773.0,
+       "gt_voxels_by_class": {
+        "NET": 0,
+        "ED": 352,
+        "ET": 421
+       },
+       "overlap_outside_foreground_only": false,
+       "covering_components": [
+        {
+         "kind": "edema_only",
+         "volume_mm3": 31.0,
+         "threshold_mm3": 250.0
+        }
+       ]
+      },
+      {
+       "gt_volume_mm3": 1624.0,
+       "gt_voxels_by_class": {
+        "NET": 0,
+        "ED": 1076,
+        "ET": 548
+       },
+       "overlap_outside_foreground_only": false,
+       "covering_components": [
+        {
+         "kind": "edema_only",
+         "volume_mm3": 8.0,
+         "threshold_mm3": 250.0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "patient": "BraTS-MET-00206-000",
+     "condition": "missing_T1Gd",
+     "matched_lesions_A": 3,
+     "matched_lesions_selected": 1,
+     "lesions_overlapped_by_A_but_not_by_selected": [
+      {
+       "gt_volume_mm3": 639.0,
+       "gt_voxels_by_class": {
+        "NET": 0,
+        "ED": 104,
+        "ET": 535
+       },
+       "overlap_outside_foreground_only": false,
+       "covering_components": [
+        {
+         "kind": "edema_only",
+         "volume_mm3": 155.0,
+         "threshold_mm3": 250.0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "patient": "BraTS-MET-00096-000",
+     "condition": "missing_T1Gd",
+     "matched_lesions_A": 1,
+     "matched_lesions_selected": 0,
+     "lesions_overlapped_by_A_but_not_by_selected": [
+      {
+       "gt_volume_mm3": 401.0,
+       "gt_voxels_by_class": {
+        "NET": 45,
+        "ED": 114,
+        "ET": 242
+       },
+       "overlap_outside_foreground_only": false,
+       "covering_components": [
+        {
+         "kind": "edema_only",
+         "volume_mm3": 65.0,
+         "threshold_mm3": 250.0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "patient": "BraTS-MET-00124-000",
+     "condition": "missing_T1Gd",
+     "matched_lesions_A": 10,
+     "matched_lesions_selected": 5,
+     "lesions_overlapped_by_A_but_not_by_selected": [
+      {
+       "gt_volume_mm3": 436.0,
+       "gt_voxels_by_class": {
+        "NET": 0,
+        "ED": 436,
+        "ET": 0
+       },
+       "overlap_outside_foreground_only": false,
+       "covering_components": [
+        {
+         "kind": "edema_only",
+         "volume_mm3": 34.0,
+         "threshold_mm3": 250.0
+        }
+       ]
+      },
+      {
+       "gt_volume_mm3": 773.0,
+       "gt_voxels_by_class": {
+        "NET": 0,
+        "ED": 352,
+        "ET": 421
+       },
+       "overlap_outside_foreground_only": false,
+       "covering_components": [
+        {
+         "kind": "edema_only",
+         "volume_mm3": 201.0,
+         "threshold_mm3": 250.0
+        }
+       ]
+      },
+      {
+       "gt_volume_mm3": 1002.0,
+       "gt_voxels_by_class": {
+        "NET": 0,
+        "ED": 557,
+        "ET": 445
+       },
+       "overlap_outside_foreground_only": false,
+       "covering_components": [
+        {
+         "kind": "edema_only",
+         "volume_mm3": 2.0,
+         "threshold_mm3": 250.0
+        },
+        {
+         "kind": "edema_only",
+         "volume_mm3": 17.0,
+         "threshold_mm3": 250.0
+        }
+       ]
+      },
+      {
+       "gt_volume_mm3": 570.0,
+       "gt_voxels_by_class": {
+        "NET": 0,
+        "ED": 253,
+        "ET": 317
+       },
+       "overlap_outside_foreground_only": false,
+       "covering_components": [
+        {
+         "kind": "edema_only",
+         "volume_mm3": 19.0,
+         "threshold_mm3": 250.0
+        }
+       ]
+      },
+      {
+       "gt_volume_mm3": 1624.0,
+       "gt_voxels_by_class": {
+        "NET": 0,
+        "ED": 1076,
+        "ET": 548
+       },
+       "overlap_outside_foreground_only": false,
+       "covering_components": [
+        {
+         "kind": "edema_only",
+         "volume_mm3": 15.0,
+         "threshold_mm3": 250.0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "v2": {
+  "protocol_sha256": "9f60afc227ed28b1e8f687403aa51bf307feec1307aec63c6ffad2cfdb8bf75a",
+  "preregistration": {
+   "protocol_commit": "698efbe78a61d1613b072faa4674a8f09bedb2ec",
+   "protocol_committed_at": "2026-12-06T14:49:31+05:00",
+   "code_commit": "698efbe78a61d1613b072faa4674a8f09bedb2ec"
+  },
+  "run": [
+   "2026-12-06T09:49:55.975432+00:00",
+   "2026-12-06T10:30:04.100860+00:00"
+  ],
+  "n_cases": 52,
+  "configs": {
+   "A": {
+    "class_mean_dice": 0.1639546450594655,
+    "WT_dice": 0.4160373362535141,
+    "WT_fp_volume_mm3": 33840.46153846154,
+    "WT_fn_volume_mm3": 20658.46153846154,
+    "WT_hd95_mm": 73.15985261476956,
+    "WT_lesion_recall": 0.521630452880453,
+    "matched_lesions": 100,
+    "gt_lesions": 326
+   },
+   "B": {
+    "class_mean_dice": 0.16467224560731736,
+    "WT_dice": 0.4185529351405141,
+    "WT_fp_volume_mm3": 33091.653846153844,
+    "WT_fn_volume_mm3": 20658.46153846154,
+    "WT_hd95_mm": 71.79425059832059,
+    "WT_lesion_recall": 0.521630452880453,
+    "matched_lesions": 100,
+    "gt_lesions": 326
+   }
+  },
+  "primary": {
+   "class_mean_dice": {
+    "mean_diff": 0.0007176005478518517,
+    "ci_low": 0.0004381070598565889,
+    "ci_high": 0.0010478388791969513,
+    "n_patients": 26,
+    "n_cases": 52,
+    "n_boot": 10000,
+    "seed": 42
+   },
+   "WT_fp_volume_mm3": {
+    "mean_diff": -748.8076923076923,
+    "ci_low": -1075.9807692307693,
+    "ci_high": -507.69134615384615,
+    "n_patients": 26,
+    "n_cases": 52,
+    "n_boot": 10000,
+    "seed": 42
+   },
+   "WT_fn_volume_mm3": {
+    "mean_diff": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "n_patients": 26,
+    "n_cases": 52,
+    "n_boot": 10000,
+    "seed": 42
+   },
+   "WT_dice": {
+    "mean_diff": 0.0025155988870000537,
+    "ci_low": 0.0013483069149795202,
+    "ci_high": 0.003951415170782778,
+    "n_patients": 26,
+    "n_cases": 52,
+    "n_boot": 10000,
+    "seed": 42
+   },
+   "WT_hd95_mm": {
+    "mean_diff": -1.3656020164489746,
+    "ci_low": -2.739264130592346,
+    "ci_high": -0.4527217984199524,
+    "n_patients": 26,
+    "n_cases": 52,
+    "n_boot": 10000,
+    "seed": 42
+   },
+   "WT_precision": {
+    "mean_diff": 0.0033396396815366125,
+    "ci_low": 0.002055199855967568,
+    "ci_high": 0.004882844317618313,
+    "n_patients": 26,
+    "n_cases": 52,
+    "n_boot": 10000,
+    "seed": 42
+   },
+   "WT_recall": {
+    "mean_diff": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "n_patients": 26,
+    "n_cases": 52,
+    "n_boot": 10000,
+    "seed": 42
+   },
+   "WT_n_pred_lesions": {
+    "mean_diff": -18.634615384615383,
+    "ci_low": -24.78894230769231,
+    "ci_high": -13.211538461538462,
+    "n_patients": 26,
+    "n_cases": 52,
+    "n_boot": 10000,
+    "seed": 42
+   },
+   "WT_lesion_tp": {
+    "mean_diff": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "n_patients": 26,
+    "n_cases": 52,
+    "n_boot": 10000,
+    "seed": 42
+   }
+  },
+  "by_condition": {
+   "complete": {
+    "class_mean_dice": {
+     "mean_diff": 0.0012011481747508806,
+     "ci_low": 0.0007812041129606443,
+     "ci_high": 0.0016649104654788993,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_fp_volume_mm3": {
+     "mean_diff": -1234.076923076923,
+     "ci_low": -1552.4634615384616,
+     "ci_high": -932.8961538461542,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_fn_volume_mm3": {
+     "mean_diff": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_dice": {
+     "mean_diff": 0.004255855885835795,
+     "ci_low": 0.0023797343270136762,
+     "ci_high": 0.006727169883938936,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_hd95_mm": {
+     "mean_diff": -2.6170919858492336,
+     "ci_low": -5.3423199231808,
+     "ci_high": -0.8672618389129642,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_precision": {
+     "mean_diff": 0.005484059332733216,
+     "ci_low": 0.0035648646571026276,
+     "ci_high": 0.0075510769290779295,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_recall": {
+     "mean_diff": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_n_pred_lesions": {
+     "mean_diff": -26.923076923076923,
+     "ci_low": -33.92403846153846,
+     "ci_high": -20.460576923076935,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_lesion_tp": {
+     "mean_diff": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    }
+   },
+   "missing_T1Gd": {
+    "class_mean_dice": {
+     "mean_diff": 0.00023405292095282263,
+     "ci_low": 3.105287129680492e-05,
+     "ci_high": 0.0006054695576238341,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_fp_volume_mm3": {
+     "mean_diff": -263.53846153846155,
+     "ci_low": -688.2826923076923,
+     "ci_high": -34.69134615384617,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_fn_volume_mm3": {
+     "mean_diff": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_dice": {
+     "mean_diff": 0.0007753418881643134,
+     "ci_low": 8.949350107846281e-05,
+     "ci_high": 0.0020442328804515103,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_hd95_mm": {
+     "mean_diff": -0.11411204704871544,
+     "ci_low": -0.2597380601442777,
+     "ci_high": 0.004531902533311102,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_precision": {
+     "mean_diff": 0.0011952200303400077,
+     "ci_low": 0.0001639064198469629,
+     "ci_high": 0.003045928838731584,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_recall": {
+     "mean_diff": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_n_pred_lesions": {
+     "mean_diff": -10.346153846153847,
+     "ci_low": -16.924038461538462,
+     "ci_high": -5.269230769230769,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    },
+    "WT_lesion_tp": {
+     "mean_diff": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_patients": 26,
+     "n_cases": 26,
+     "n_boot": 10000,
+     "seed": 42
+    }
+   }
+  },
+  "secondary_case_level": {
+   "n_pairs": 52,
+   "class_mean_dice": {
+    "mean_diff": 0.0007176005478518517,
+    "ci_low": 0.00043928032354392,
+    "ci_high": 0.0010446866859311784,
+    "n_pairs": 52,
+    "n_excluded_undefined": 0,
+    "n_higher": 40,
+    "n_lower": 0
+   },
+   "WT_dice": {
+    "mean_diff": 0.0025155988870000537,
+    "ci_low": 0.0013489936728756922,
+    "ci_high": 0.003985192692758014,
+    "n_pairs": 52,
+    "n_excluded_undefined": 0,
+    "n_higher": 43,
+    "n_lower": 0
+   },
+   "ED_dice": {
+    "mean_diff": 0.002161316480487585,
+    "ci_low": 0.0012869206434115775,
+    "ci_high": 0.0031880125361494717,
+    "n_pairs": 50,
+    "n_excluded_undefined": 2,
+    "n_higher": 40,
+    "n_lower": 0
+   },
+   "ET_dice": {
+    "mean_diff": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "n_pairs": 52,
+    "n_excluded_undefined": 0,
+    "n_higher": 0,
+    "n_lower": 0
+   },
+   "WT_fp_volume_mm3": {
+    "mean_diff": -748.8076923076923,
+    "ci_low": -1039.5009615384615,
+    "ci_high": -498.53269230769234,
+    "n_pairs": 52,
+    "n_excluded_undefined": 0,
+    "n_higher": 0,
+    "n_lower": 50
+   },
+   "WT_fn_volume_mm3": {
+    "mean_diff": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "n_pairs": 52,
+    "n_excluded_undefined": 0,
+    "n_higher": 0,
+    "n_lower": 0
+   },
+   "WT_hd95_mm": {
+    "mean_diff": -1.3656020164489746,
+    "ci_low": -2.9891736846703747,
+    "ci_high": -0.4473476950938885,
+    "n_pairs": 52,
+    "n_excluded_undefined": 0,
+    "n_higher": 19,
+    "n_lower": 26
+   },
+   "WT_precision": {
+    "mean_diff": 0.0033396396815366125,
+    "ci_low": 0.0020273198128278064,
+    "ci_high": 0.004900334606007078,
+    "n_pairs": 52,
+    "n_excluded_undefined": 0,
+    "n_higher": 43,
+    "n_lower": 0
+   },
+   "WT_recall": {
+    "mean_diff": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "n_pairs": 52,
+    "n_excluded_undefined": 0,
+    "n_higher": 0,
+    "n_lower": 0
+   },
+   "WT_n_pred_lesions": {
+    "mean_diff": -18.634615384615383,
+    "ci_low": -23.63605769230769,
+    "ci_high": -13.902884615384616,
+    "n_pairs": 52,
+    "n_excluded_undefined": 0,
+    "n_higher": 0,
+    "n_lower": 50
+   },
+   "WT_lesion_tp": {
+    "mean_diff": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "n_pairs": 52,
+    "n_excluded_undefined": 0,
+    "n_higher": 0,
+    "n_lower": 0
+   }
+  },
+  "lesion_constraint": {
+   "holds": true,
+   "cases_losing_lesions": [],
+   "details": []
+  },
+  "cases_where_B_removed_nothing": [
+   {
+    "patient": "BraTS-MET-00138-000",
+    "condition": "missing_T1Gd"
+   },
+   {
+    "patient": "BraTS-MET-00226-000",
+    "condition": "missing_T1Gd"
+   }
+  ],
+  "verdict": "supported",
+  "A_mean_WT_fp_mm3_from_csv": 33840.46153846154,
+  "B_mean_removed_outside_foreground_voxels": 748.8076923076923,
+  "fp_share_removed": 0.02212758509385669
+ },
+ "compute": {
+  "feasibility_probe": {
+   "results": [
+    {
+     "shape": [
+      32,
+      32,
+      32
+     ],
+     "base_channels": 16,
+     "rss_before_mb": 268.6976,
+     "rss_after_forward_mb": 322.486272,
+     "rss_after_backward_mb": 346.99264,
+     "peak_rss_delta_mb": 78.29504,
+     "forward_teacher_s": 0.07431259999975737,
+     "forward_student_s": 0.08518249999997352,
+     "backward_s": 0.39095279999946797,
+     "total_s": 0.550618399999621,
+     "loss_value": 3.505034923553467
+    },
+    {
+     "shape": [
+      64,
+      64,
+      64
+     ],
+     "base_channels": 16,
+     "rss_before_mb": 349.0816,
+     "rss_after_forward_mb": 582.475776,
+     "rss_after_backward_mb": 432.16896,
+     "peak_rss_delta_mb": 83.08736,
+     "forward_teacher_s": 0.4324914999997418,
+     "forward_student_s": 0.5063021000005392,
+     "backward_s": 4.379381000000649,
+     "total_s": 5.3183397000002515,
+     "loss_value": 37.02366256713867
+    },
+    {
+     "shape": [
+      96,
+      96,
+      96
+     ],
+     "base_channels": 16,
+     "rss_before_mb": 439.58272,
+     "rss_after_forward_mb": 1197.142016,
+     "rss_after_backward_mb": 577.634304,
+     "peak_rss_delta_mb": 138.051584,
+     "forward_teacher_s": 0.8759047999992617,
+     "forward_student_s": 1.2801461999997628,
+     "backward_s": 5.888877899999898,
+     "total_s": 8.04509969999981,
+     "loss_value": 212.18763732910156
+    },
+    {
+     "shape": [
+      128,
+      128,
+      128
+     ],
+     "base_channels": 16,
+     "rss_before_mb": 507.86304,
+     "rss_after_forward_mb": 2551.668736,
+     "rss_after_backward_mb": 1043.27168,
+     "peak_rss_delta_mb": 535.40864,
+     "forward_teacher_s": 2.5058140000001004,
+     "forward_student_s": 2.5029545999996117,
+     "backward_s": 15.44888600000013,
+     "total_s": 20.457818199999565,
+     "loss_value": 596.035400390625
+    },
+    {
+     "shape": [
+      160,
+      192,
+      168
+     ],
+     "base_channels": 16,
+     "rss_before_mb": 619.241472,
+     "rss_after_forward_mb": 5185.581056,
+     "rss_after_backward_mb": 1985.9456,
+     "peak_rss_delta_mb": 1366.704128,
+     "forward_teacher_s": 5.183096700000533,
+     "forward_student_s": 6.131916799999999,
+     "backward_s": 41.8055746,
+     "total_s": 53.12078490000022,
+     "loss_value": 3440.136962890625
+    }
+   ],
+   "aborted_reason": null,
+   "complete": true
+  },
+  "patch_benchmark": [
+   {
+    "patch_size": 64,
+    "mean_step_seconds": 3.1030349333329164,
+    "rss_after_mb": 1102.17216
+   },
+   {
+    "patch_size": 96,
+    "mean_step_seconds": 8.552783966668358,
+    "rss_after_mb": 1245.151232
+   },
+   {
+    "patch_size": 128,
+    "mean_step_seconds": 21.88754603333412,
+    "rss_after_mb": 1504.89088
+   }
+  ],
+  "v1_refinement_latency_s_mean": 2.071044838461498,
+  "v2_refinement_latency_s_mean": 1.2948056384616744,
+  "v2_inference_latency_s_mean": 37.16730096538462,
+  "http_verification": {
+   "complete": {
+    "study_id": "edbcbc5a-6737-4022-8553-38236201c6ce",
+    "job_id": "5305efe3-f6a5-48e0-a01d-f82b36726021",
+    "model_variant": "adamm",
+    "voxel_counts": {
+     "NET": 0,
+     "ED": 28335,
+     "ET": 0
+    }
+   },
+   "missing_T1Gd": {
+    "study_id": "156644e9-161d-49b6-85e6-cc2fdc745d0f",
+    "job_id": "554a9039-a416-4d99-ae23-1a95f007b25b",
+    "model_variant": "adamm",
+    "voxel_counts": {
+     "NET": 0,
+     "ED": 32381,
+     "ET": 0
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,12 @@
+saved app_08_upload_missing_t1gd.png (http://127.0.0.1:8765/workspace/new)
+submitted job 5de84aab-b0e1-4028-93f7-d905329c8d84
+job 5de84aab-b0e1-4028-93f7-d905329c8d84: completed after 35.3 s
+saved app_09_viewer_missing_t1gd.png (http://127.0.0.1:8765/workspace/viewer/5de84aab-b0e1-4028-93f7-d905329c8d84)
+saved app_10_research.png (http://127.0.0.1:8765/workspace/research)
+saved app_10_research_full.png (http://127.0.0.1:8765/workspace/research)
+saved app_11_experiments.png (http://127.0.0.1:8765/workspace/experiments)
+saved app_11_experiments_full.png (http://127.0.0.1:8765/workspace/experiments)
+saved app_12_system.png (http://127.0.0.1:8765/workspace/system)
+saved app_12_system_full.png (http://127.0.0.1:8765/workspace/system)
+saved app_13_studies.png (http://127.0.0.1:8765/workspace/studies)
+saved app_13_studies_full.png (http://127.0.0.1:8765/workspace/studies)

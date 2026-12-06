@@ -1,0 +1,43 @@
+{
+ "fig6": [
+  {
+   "patient": "BraTS-MET-00164-000",
+   "reason": "largest WT false-positive volume",
+   "axial": 76,
+   "WT_dice": 0.3687802851200104,
+   "WT_fp_mL": 57.947,
+   "NET_gt_mm3": 3552.0,
+   "NET_pred_vox": 0
+  },
+  {
+   "patient": "BraTS-MET-00140-000",
+   "reason": "largest NET volume",
+   "axial": 79,
+   "WT_dice": 0.7479660511016846,
+   "WT_fp_mL": 33.379,
+   "NET_gt_mm3": 9857.0,
+   "NET_pred_vox": 0
+  }
+ ],
+ "fig7": {
+  "patient": "BraTS-MET-00124-000",
+  "condition": "complete",
+  "axial": 90,
+  "removed_tp_vox_slice": 3,
+  "removed_tp_vox_total": 10,
+  "A_WT_dice": 0.7357842922210693,
+  "C_WT_dice": 0.7450124621391296,
+  "A_lesion_tp": "7",
+  "C_lesion_tp": "5"
+ },
+ "fig8": {
+  "patient": "BraTS-MET-00106-000",
+  "condition": "complete",
+  "axial": 5,
+  "removed_vox_total": 3162,
+  "csv_removed_outside_fg": "3162",
+  "A_fp_mL": 10.13,
+  "B_fp_mL": 6.968,
+  "removed_tp_vox": 0
+ }
+}

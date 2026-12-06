@@ -1,0 +1,24 @@
+Screenshot tour, 2026-12-06, by capture_app.js (Playwright, headless Chromium,
+1440 x 900 viewport, device scale 1.25) against the isolated portable demo at
+http://127.0.0.1:8765 (bundle built from commit d2bd26d, own demo database).
+The deployed backend (:8000), the Cloudflare tunnel and Vercel were not used.
+
+Input: bundled demo sample BraTS-MET-00090-000 (validation patient).
+
+Part 1 (the run stopped after app_06 at an optional expand-MRI click; the
+step was removed and part 2 resumed from the second upload):
+  job 8e2509c5-8e72-46fd-9937-07dcca5f32db  complete input
+    status completed, latency 29.11 s (CPU), voxel counts NET 0 / ED 28335 / ET 0
+    = data/processed/spatial_refinement_cache/BraTS-MET-00090-000__complete.nii.gz
+    = artifacts/adamm_cpu/http_inference_verification_result.json (complete case)
+
+Part 2 (capture_log_part2.txt):
+  job 5de84aab-b0e1-4028-93f7-d905329c8d84  T1Gd missing (T1, T2, FLAIR uploaded)
+    status completed, latency 27.67 s (CPU), voxel counts NET 0 / ED 36250 / ET 0
+    = data/processed/spatial_refinement_cache/BraTS-MET-00090-000__missing_T1Gd.nii.gz
+    (the HTTP verification artifact's missing-T1Gd case is patient 00100, ED 32381)
+
+Accuracy note: for this patient the complete-input ED prediction has Dice 0
+against the ground truth (artifacts/adamm_cpu/student_val_results.csv: ED FP
+28335 mm3, ED FN 142 mm3). The screenshots document the software workflow,
+not segmentation quality.

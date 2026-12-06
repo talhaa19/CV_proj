@@ -1,0 +1,144 @@
+{
+ "images": {
+  "seq_T1": {
+   "px": [
+    576,
+    736
+   ],
+   "in_at_300dpi": [
+    1.92,
+    2.453
+   ]
+  },
+  "seq_T1Gd": {
+   "px": [
+    576,
+    736
+   ],
+   "in_at_300dpi": [
+    1.92,
+    2.453
+   ]
+  },
+  "seq_T2": {
+   "px": [
+    576,
+    736
+   ],
+   "in_at_300dpi": [
+    1.92,
+    2.453
+   ]
+  },
+  "seq_FLAIR": {
+   "px": [
+    576,
+    736
+   ],
+   "in_at_300dpi": [
+    1.92,
+    2.453
+   ]
+  },
+  "eq_garm_assign": {
+   "px": [
+    1035,
+    272
+   ],
+   "in_at_300dpi": [
+    3.45,
+    0.907
+   ]
+  },
+  "eq_bbdm_gsme": {
+   "px": [
+    1102,
+    214
+   ],
+   "in_at_300dpi": [
+    3.673,
+    0.713
+   ]
+  },
+  "eq_bbdm_total": {
+   "px": [
+    1503,
+    94
+   ],
+   "in_at_300dpi": [
+    5.01,
+    0.313
+   ]
+  },
+  "eq_lgrm_gate": {
+   "px": [
+    1583,
+    126
+   ],
+   "in_at_300dpi": [
+    5.277,
+    0.42
+   ]
+  },
+  "eq_joint_ours": {
+   "px": [
+    1512,
+    102
+   ],
+   "in_at_300dpi": [
+    5.04,
+    0.34
+   ]
+  },
+  "eq_dice_iou": {
+   "px": [
+    1131,
+    151
+   ],
+   "in_at_300dpi": [
+    3.77,
+    0.503
+   ]
+  },
+  "eq_prec_sens": {
+   "px": [
+    1596,
+    119
+   ],
+   "in_at_300dpi": [
+    5.32,
+    0.397
+   ]
+  },
+  "eq_hd95": {
+   "px": [
+    1732,
+    102
+   ],
+   "in_at_300dpi": [
+    5.773,
+    0.34
+   ]
+  }
+ },
+ "checks": {
+  "sequence_panels": {
+   "patient": "BraTS-MET-00140-000",
+   "axial": 79,
+   "sequences": [
+    "T1",
+    "T1Gd",
+    "T2",
+    "FLAIR"
+   ]
+  },
+  "fig6_case1_slice": {
+   "patient": "BraTS-MET-00164-000",
+   "axial": 76,
+   "gt_voxels_on_slice": 0,
+   "pred_voxels_on_slice": 1577,
+   "pred_components_on_slice": 17
+  }
+ },
+ "equation_fontsize_pt": 20
+}

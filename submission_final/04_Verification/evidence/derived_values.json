@@ -1,0 +1,86 @@
+{
+ "gate_presence": {
+  "n_cases": 94,
+  "NET": {
+   "min": 0.37212488055229187,
+   "max": 0.4400351345539093,
+   "n_open": 0
+  },
+  "ED": {
+   "min": 0.5220149159431458,
+   "max": 0.5653696060180664,
+   "n_open": 94
+  },
+  "ET": {
+   "min": 0.5718225836753845,
+   "max": 0.614525556564331,
+   "n_open": 94
+  }
+ },
+ "parameters": {
+  "student_total": 14143252,
+  "teacher_total": 728595,
+  "student_children": {
+   "encoder": 292752,
+   "adapter_bank": 13282560,
+   "garm": 132097,
+   "decoder": 435843
+  },
+  "per_adapter": 885504.0,
+  "student_total_M": 14.143252,
+  "adapter_bank_M": 13.28256,
+  "per_adapter_M": 0.885504,
+  "teacher_M": 0.728595,
+  "active_per_forward_M": 1.746196
+ },
+ "training_hours": {
+  "teacher": 1.7317996145619285,
+  "student": 3.2744472185108395,
+  "total": 5.006246833072768
+ },
+ "adapter_share_of_updates": 0.0666058394160584,
+ "combinations": {
+  "mean_of_class_means": 0.09972682493434047,
+  "ED_min_with_FLAIR": 0.2505338756891433,
+  "ED_max_without_FLAIR": 0.18892172936466523,
+  "ET_max_without_T1Gd": 3.1822812161408365e-05,
+  "n_without_T1Gd": 7
+ },
+ "paper_size_probe": {
+  "step_s": 53.12078490000022,
+  "rss_after_forward_gb": 5.185581056,
+  "epoch_hours_137": 2.021540980916675,
+  "days_for_1000_epochs": 84.23087420486145
+ },
+ "v2": {
+  "fp_share_removed_pct": 2.2127585093856776,
+  "fp_share_inside_foreground_pct": 97.78724149061432,
+  "dice_diff_percentage_points": 0.07176005478518517,
+  "dice_diff_relative_pct": 0.43768235269673617,
+  "pooled_lesion_detection_pct": 30.67484662576687,
+  "gt_lesions_per_case": 6.269230769230769,
+  "lesion_fp_components_per_case_A": 97.1923076923077,
+  "lesion_recall_per_case_mean_A": 0.521630452880453
+ },
+ "v1_lost": {
+  "cases": 5,
+  "lesions_listed": 10,
+  "matched_drop": 11,
+  "gt_volume_min": 128.0,
+  "gt_volume_max": 1624.0,
+  "component_min": 2.0,
+  "component_max": 201.0,
+  "all_edema_only": true,
+  "any_outside_foreground_only": false
+ },
+ "app_tour": {
+  "complete_latency_s": 29.11,
+  "missing_T1Gd_latency_s": 27.67,
+  "complete_ED_voxels": 28335,
+  "missing_T1Gd_ED_voxels": 36250
+ },
+ "tests": {
+  "passed": 352,
+  "skipped": 13
+ }
+}

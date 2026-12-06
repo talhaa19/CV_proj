@@ -1,0 +1,19 @@
+\begin{tabular}{@{}l llllllr@{}}
+\toprule
+Configuration & Class Dice & WT Dice & WT FP (mL) & WT FN (mL) & HD95 (mm) & Comp./case & Matched \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Validation: 8 patients $\times$ 2 conditions = 16 cases (selection cohort)}} \\
+A (AdaMM) & 0.1358 & 0.2855 & 35.83 & 17.29 & 78.5 & 127.8 & 16/40 \\
+B (foreground) & 0.1364 & 0.2870 & 35.07 & 17.29 & 77.0 & 109.3 & 16/40 \\
+C$^\ast$ (selected) & 0.1378 & 0.2904 & 33.59 & 17.29 & 76.3 & 37.1 & 16/40 \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Held-out test: 13 patients $\times$ 2 conditions = 26 cases}} \\
+A (AdaMM) & 0.1284 & 0.3203 & 26.92 & 10.36 & 72.5 & 111.1 & 56/178 \\
+B (foreground) & 0.1292 & 0.3226 & 26.25 & 10.36 & 68.7 & 97.5 & 56/178 \\
+C$^\ast$ (selected) & 0.1305 & 0.3261 & 24.98 & 10.37 & 65.8 & 27.6 & 45/178 \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Paired test differences, mean [95\% case-level bootstrap CI, 1{,}000 resamples]}} \\
+C$^\ast\!-\!$A (pre-registered) & $+$0.0020 [0.0010, 0.0031] & $+$0.0058 & $-$1.95 [$-$2.39, $-$1.60] & $+$0.014 & $-$6.7 & $-$83.5 & 56$\to$45 \\
+B$-$A (exploratory) & $+$0.0008 [0.0003, 0.0014] & $+$0.0023 & $-$0.67 [$-$1.01, $-$0.37] & $+$0.000 & $-$3.9 & $-$13.7 & 56$\to$56 \\
+\bottomrule
+\end{tabular}
