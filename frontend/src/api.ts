@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiBase, apiFetch, accessHeaders, accessStore } from "./api-access";
-export { apiFetch } from "./api-access";
+import { apiBase, apiFetch } from "./api-transport";
+export { apiFetch } from "./api-transport";
 export type RecordData = { [key: string]: unknown };
 export interface Study {
   id: string;
@@ -228,7 +228,6 @@ export function upload(
       "POST",
       `${base}/studies/${study}/upload?modality=${encodeURIComponent(modality)}`,
     );
-    accessHeaders().forEach((value, name) => xhr.setRequestHeader(name, value));
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable)
         onProgress(Math.round((e.loaded / e.total) * 100));
@@ -236,7 +235,6 @@ export function upload(
     xhr.onerror = () =>
       reject(new Error("Upload connection lost. Retry the same study."));
     xhr.onload = () => {
-      if (xhr.status === 401) accessStore.clear();
       if (xhr.status >= 200 && xhr.status < 300) resolve();
       else {
         try {

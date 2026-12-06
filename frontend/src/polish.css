@@ -368,8 +368,3 @@
   cursor: pointer;
   font-weight: 600;
 }
-
-.demo-access { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-.demo-access > section { width: min(100%, 480px); }
-.demo-access h1 { font-size: 28px; }
-.demo-lock { position: fixed; bottom: 12px; right: 12px; z-index: 30; font-size: 11px; }

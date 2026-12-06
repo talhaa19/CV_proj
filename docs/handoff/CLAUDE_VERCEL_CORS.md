@@ -1,5 +1,9 @@
 # For Claude: Vercel browser access and preflight requirements
 
+**Historical report, superseded by [ANONYMOUS_RESEARCH_DEMO.md](ANONYMOUS_RESEARCH_DEMO.md).**
+The current frontend has no access screen or credential injection; the key-related
+instructions below describe the prior deployment, not the current setup.
+
 ## Resolution (backend, December 6, 2026)
 
 The production origin is `https://cv-proj-flame.vercel.app`. The backend

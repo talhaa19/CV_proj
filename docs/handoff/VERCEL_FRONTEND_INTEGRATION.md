@@ -1,5 +1,8 @@
 # Vercel frontend authentication integration
 
+**Historical report, superseded by [ANONYMOUS_RESEARCH_DEMO.md](ANONYMOUS_RESEARCH_DEMO.md).**
+The authentication screen and key-handling code described below have been removed.
+
 December 6, 2026. Backend base: commit `85a0636`; existing model/research unchanged.
 
 - `VITE_API_BASE` accepts the full HTTPS `/api/v1` endpoint, retaining `/api/v1`

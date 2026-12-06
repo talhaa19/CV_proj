@@ -159,6 +159,10 @@ export default function NewAnalysis() {
         AdaMM · brain metastasis research · separate 3D NIfTI modalities
       </Heading>
       <ModelReadiness />
+      <p className="notice">
+        Public research demo: upload only authorized, de-identified research
+        MRI. Do not upload private patient studies.
+      </p>
       {saved.error && <ErrorBox error={saved.error} />}
       {savedId && (
         <p className="notice">

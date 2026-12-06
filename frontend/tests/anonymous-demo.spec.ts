@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-// Isolated authentication fixture. No deployment credential is used or stored.
-const fixtureKey = "isolated-transport-test-credential";
+// Anonymous transport fixture with genuine authorized research bytes.
+// Upload/job-submission responses are isolated contracts, not new inference.
 const root = process.env.ONCOSCOPE_ASSET_ROOT || path.resolve("..");
 const sample = JSON.parse(
   readFileSync(
@@ -28,10 +28,10 @@ const manifest = JSON.parse(
 const patient = manifest.find(
   (p: { patient_id: string }) => p.patient_id === proof.case_id,
 );
-const folder = "artifacts/deployment-integration";
+const folder = "artifacts/anonymous-demo";
 mkdirSync(folder, { recursive: true });
 
-test("in-memory access authenticates NiiVue, Three.js and downloads using genuine saved bytes", async ({
+test("anonymous upload/submission contract and genuine research visualization/downloads", async ({
   page,
 }) => {
   test.setTimeout(180000);
@@ -55,11 +55,11 @@ test("in-memory access authenticates NiiVue, Three.js and downloads using genuin
         headers: {
           ...headers,
           "access-control-allow-methods": "GET,POST,DELETE,OPTIONS",
-          "access-control-allow-headers": "x-api-key,content-type",
+          "access-control-allow-headers": "content-type",
         },
       });
-    if (req.headers()["x-api-key"] !== fixtureKey)
-      return json({ detail: "isolated fixture requires a key" }, 401);
+    expect(req.headers()["x-api-key"]).toBeUndefined();
+    expect(req.headers()["authorization"]).toBeUndefined();
     seen.add(`${req.method()} ${endpoint}`);
     if (endpoint === "/system/capabilities")
       return json({
@@ -97,7 +97,22 @@ test("in-memory access authenticates NiiVue, Three.js and downloads using genuin
         sha256: proof.source_sha256[m],
       })),
     };
-    if (endpoint === "/studies") return json({ total: 1, items: [study] });
+    if (endpoint === "/studies")
+      return req.method() === "POST"
+        ? json(study)
+        : json({ total: 1, items: [study] });
+    if (endpoint.endsWith("/upload")) {
+      expect(req.headers()["content-type"]).toContain("multipart/form-data;");
+      expect(req.postDataBuffer()!.toString()).toContain("filename=");
+      return json({ status: "uploaded" });
+    }
+    if (endpoint.endsWith("/validate"))
+      return json({
+        status: "validated",
+        missing_modalities: ["T1Gd", "T2", "FLAIR"],
+      });
+    if (endpoint.endsWith("/jobs"))
+      return json({ job_id: sample.job.job_id, status: "queued" });
     if (endpoint === `/studies/${proof.study_id}`) return json(study);
     if (endpoint.includes("/files/")) {
       const modality = endpoint.split("/").at(-2)!;
@@ -141,19 +156,24 @@ test("in-memory access authenticates NiiVue, Three.js and downloads using genuin
     return json({ detail: "unhandled isolated route" }, 404);
   });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`/workspace/viewer/${sample.job.job_id}`);
+  await page.goto("/");
+  await expect(page.locator("h1")).toContainText("See beyond");
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await page.goto("/workspace/new");
+  await page
+    .getByLabel("Study name", { exact: true })
+    .fill("Authorized de-identified research transport test");
+  await page
+    .getByLabel("Upload T1", { exact: true })
+    .setInputFiles(path.join(root, patient.modality_paths.T1));
   await expect(
-    page.getByRole("heading", { name: "Research demo access" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Run AdaMM analysis", exact: true }),
+  ).toBeEnabled({ timeout: 60000 });
   await page
-    .getByLabel("Research demo access key", { exact: true })
-    .fill("incorrect-fixture-value");
-  await page.getByRole("button", { name: "Unlock research demo" }).click();
-  await expect(page.getByRole("alert")).toContainText("not accepted");
-  await page
-    .getByLabel("Research demo access key", { exact: true })
-    .fill(fixtureKey);
-  await page.getByRole("button", { name: "Unlock research demo" }).click();
+    .getByRole("button", { name: "Run AdaMM analysis", exact: true })
+    .click();
+  await expect(page).toHaveURL(`/workspace/viewer/${sample.job.job_id}`);
+  await page.goto(`/workspace/viewer/${sample.job.job_id}`);
   await expect(
     page.getByText("Geometry verified:", { exact: false }),
   ).toBeVisible({ timeout: 60000 });
@@ -180,16 +200,47 @@ test("in-memory access authenticates NiiVue, Three.js and downloads using genuin
     await page.evaluate(() => [localStorage.length, sessionStorage.length]),
   ).toEqual([0, 0]);
   await page.screenshot({
-    path: `${folder}/authenticated-genuine-assets.png`,
+    path: `${folder}/anonymous-genuine-assets.png`,
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Lock demo", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Research demo access" }),
-  ).toBeVisible();
+  expect(
+    [...seen].some((s) => s.startsWith("POST ") && s.endsWith("/upload")),
+  ).toBe(true);
+  expect(
+    [...seen].some((s) => s.startsWith("POST ") && s.endsWith("/jobs")),
+  ).toBe(true);
   await page.reload();
   await expect(
-    page.getByLabel("Research demo access key", { exact: true }),
-  ).toHaveValue("");
+    page.getByRole("heading", { name: "Region measurements" }),
+  ).toBeVisible();
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("backend 401 responses never reinstate an access screen", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/**", (route) =>
+    route.fulfill({
+      status: 401,
+      json: { detail: "Demo API is not configured for anonymous access" },
+    }),
+  );
+  for (const url of [
+    "/",
+    "/workspace",
+    "/workspace/new",
+    "/workspace/studies",
+  ]) {
+    await page.goto(url);
+    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Research demo access" }),
+    ).toHaveCount(0);
+  }
+  await expect(page.getByRole("alert").first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Retry", exact: true }).first(),
+  ).toBeVisible();
 });

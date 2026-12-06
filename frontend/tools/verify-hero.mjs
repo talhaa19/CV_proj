@@ -98,10 +98,6 @@ try {
     await page.goto(base + "/");
     const canvas = page.locator(".brain-canvas");
     await canvas.waitFor({ state: "attached", timeout: 60000 });
-    if (await page.getByText("Research demo access").count())
-      throw new Error(
-        "The backend asked for an access key. Start Vite with ONCOSCOPE_API_KEY set (see README).",
-      );
     await page
       .locator(".brain-canvas[data-rendered=true]")
       .waitFor({ timeout: 60000 });
