@@ -24,7 +24,24 @@ cd D:\Projects\TZ_CV_Proj\frontend
 npm run dev
 ```
 
-The default API base `/api/v1` uses Vite's proxy to `127.0.0.1:8000`. Copy `.env.example` to `.env.local` for another API integration. Production hosting needs an SPA fallback and a same-origin `/api` reverse proxy. Keep the unauthenticated backend private.
+The default API base `/api/v1` uses Vite's proxy to `127.0.0.1:8000`. Copy `.env.example` to `.env.local` for another API integration. Production can use a direct HTTPS API origin with backend CORS, or a same-origin reverse proxy. Keep the backend protected when publicly exposed.
+
+## Vercel research demo
+
+Set project **Root Directory = frontend**. `vercel.json` selects Vite,
+`npm run build`, `dist` and SPA deep-link routing. Set the public build-time
+variable `VITE_API_BASE=https://motel-hughes-grad-nascar.trycloudflare.com/api/v1`.
+Rebuild when the temporary tunnel changes. MRI uploads and all API/assets go
+directly to this HTTPS origin; no Vercel serverless upload proxy is used.
+
+Enter the research team's key in the app's password prompt. It is held only in
+tab memory, sent as `X-API-Key`, and cleared on reload/Lock demo/401. Never add a
+key to VITE variables, source code, browser storage or a URL. Unprotected local
+development keeps working; a protected localhost backend prompts after 401.
+The backend must allow the exact localhost and eventual Vercel origins and
+unauthenticated OPTIONS preflights. See
+[Claude's exact CORS handoff](../docs/handoff/CLAUDE_VERCEL_CORS.md) and
+[verification boundaries](../docs/handoff/VERCEL_FRONTEND_INTEGRATION.md).
 
 `VITE_API_BASE` is embedded at build time. The default relative `/api/v1`
 works in production only when the hosting server reverse-proxies `/api`

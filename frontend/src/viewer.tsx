@@ -16,7 +16,7 @@ import {
 import Mesh from "./mesh";
 import {
   ApiError,
-  base,
+  apiFetch,
   download,
   post,
   request,
@@ -113,8 +113,8 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
     gcTime: 60000,
     retry: false,
     queryFn: async ({ signal }) => {
-      const response = await fetch(
-        `${base}/studies/${locatedStudy!.id}/files/${sourceMeta!.id}/source`,
+      const response = await apiFetch(
+        `/studies/${locatedStudy!.id}/files/${sourceMeta!.id}/source`,
         { signal },
       );
       if (!response.ok)
@@ -164,7 +164,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
     staleTime: Infinity,
     gcTime: 60000,
     queryFn: async ({ signal }) => {
-      const response = await fetch(`${base}/jobs/${id}/export/nifti`, {
+      const response = await apiFetch(`/jobs/${id}/export/nifti`, {
         signal,
       });
       if (!response.ok)

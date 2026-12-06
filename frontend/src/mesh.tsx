@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { base, httpError } from "./api";
+import { apiFetch, httpError } from "./api";
 import { ErrorBox } from "./ui";
 const colors: Record<string, number> = {
   WT: 0x59b7a1,
@@ -158,8 +158,8 @@ export default function Mesh({
     Promise.all(
       regionsFor(variant).map(async (r) => {
         try {
-          const response = await fetch(
-            `${base}/jobs/${id}/mesh/${r}?format=glb&variant=${variant}`,
+          const response = await apiFetch(
+            `/jobs/${id}/mesh/${r}?format=glb&variant=${variant}`,
             { signal: controller.signal },
           );
           if (!response.ok) throw await httpError(response);
