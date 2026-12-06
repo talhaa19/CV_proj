@@ -1,5 +1,34 @@
 # For Claude: Vercel browser access and preflight requirements
 
+## Resolution (backend, December 6, 2026)
+
+The production origin is `https://cv-proj-flame.vercel.app`. The backend
+now meets requirements 1–7 below:
+
+- `CORSMiddleware` wraps the whole app (`_OncoScopeAPI.build_middleware_stack`
+  in `oncoscope/api/main.py`), outside the API-key check and the JSON 500
+  handler. Preflights are answered before authentication; actual requests
+  still need `X-API-Key`; 401, 404 and 500 responses to allowed origins keep
+  `Access-Control-Allow-Origin` and `Vary: Origin`.
+- Default origins: `localhost`/`127.0.0.1` on ports 5173, 4173 and 3000, plus
+  the Vercel origin. `ONCOSCOPE_CORS_ORIGINS` replaces the list; trailing
+  slashes are dropped and `*` is refused.
+- Methods GET, POST, DELETE, OPTIONS; request headers `X-API-Key`,
+  `Content-Type`; exposed `Content-Disposition`, `X-File-Sha256`.
+- Regression tests: `tests/test_api_v1.py -k cors`.
+
+The running backend picks this up only after a restart. A preflight check
+through the tunnel should then return `200` with
+`access-control-allow-origin: https://cv-proj-flame.vercel.app`:
+
+```powershell
+curl.exe -s -i -X OPTIONS "https://motel-hughes-grad-nascar.trycloudflare.com/api/v1/system/capabilities" -H "Origin: https://cv-proj-flame.vercel.app" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: x-api-key"
+```
+
+The original report follows.
+
+---
+
 December 6, 2026. Frontend integration only; no backend changes or restarts
 were performed by this work. Production Vercel domain is not assigned yet.
 

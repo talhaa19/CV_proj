@@ -92,28 +92,63 @@ def _recover_interrupted_jobs() -> None:
         session.close()
 
 
-app = FastAPI(title="OncoScope 3D API", version="0.2.0", lifespan=_lifespan)
-
-_logger = logging.getLogger("oncoscope.api")
-
 # Deployment-configuration finding (2026-12-05, manual acceptance testing, item 7): this app had
 # no CORS policy and no access control of any kind -- fine for same-machine localhost use (the
 # frontend dev server's own proxy, or same-origin), but a real gap "before any public exposure"
 # (the directive's own words). Both are opt-in via env vars so local/dev behavior is UNCHANGED
 # by default (no ONCOSCOPE_API_KEY set == no auth required, matching every test in this repo and
-# every prior session's manual testing); see docs/handoff/DEPLOYMENT.md for the full picture.
-_cors_origins_env = os.environ.get("ONCOSCOPE_CORS_ORIGINS")
-_CORS_ORIGINS = [o.strip() for o in _cors_origins_env.split(",") if o.strip()] if _cors_origins_env else [
-    "http://localhost:5173", "http://127.0.0.1:5173",  # Vite dev server default
+# every prior session's manual testing); see docs/handoff/08_DEPLOYMENT_AND_REPRODUCIBILITY.md.
+_DEFAULT_CORS_ORIGINS = (
+    "http://localhost:5173", "http://127.0.0.1:5173",  # Vite dev server
+    "http://localhost:4173", "http://127.0.0.1:4173",  # Vite production preview
     "http://localhost:3000", "http://127.0.0.1:3000",
-]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    "https://cv-proj-flame.vercel.app",  # deployed Vercel frontend
 )
+
+
+def _parse_cors_origins(value: str | None) -> list[str]:
+    """ONCOSCOPE_CORS_ORIGINS (comma-separated) replaces the defaults. Exact
+    origins only: a trailing slash is dropped because browsers never send one
+    in the Origin header, so such an entry could never match, and "*" is
+    refused so the policy stays an allowlist."""
+    if not value:
+        return list(_DEFAULT_CORS_ORIGINS)
+    origins = [o.strip().rstrip("/") for o in value.split(",") if o.strip()]
+    if "*" in origins:
+        raise ValueError("ONCOSCOPE_CORS_ORIGINS must list exact origins; '*' is not accepted")
+    return origins
+
+
+_CORS_ORIGINS = _parse_cors_origins(os.environ.get("ONCOSCOPE_CORS_ORIGINS"))
+
+
+class _OncoScopeAPI(FastAPI):
+    """Puts CORS outside every other layer, including the API-key check and
+    the JSON 500 handler.
+
+    Live blocker (2026-12-06): CORSMiddleware used to be added before the
+    @app.middleware("http") key check, and the middleware registered last
+    runs first, so browser preflights got a bare 401 with no CORS headers.
+    Now CORSMiddleware answers preflights (OPTIONS with
+    Access-Control-Request-Method, which carry header names, never the key)
+    before authentication. Actual requests still pass the key check, and
+    the 401/404/500 responses keep their CORS headers, so the frontend can
+    read the error instead of reporting a CORS failure."""
+
+    def build_middleware_stack(self):
+        return CORSMiddleware(
+            super().build_middleware_stack(),
+            allow_origins=_CORS_ORIGINS,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+            allow_headers=["X-API-Key", "Content-Type"],
+            expose_headers=["Content-Disposition", "X-File-Sha256"],
+        )
+
+
+app = _OncoScopeAPI(title="OncoScope 3D API", version="0.2.0", lifespan=_lifespan)
+
+_logger = logging.getLogger("oncoscope.api")
 
 _API_KEY = os.environ.get("ONCOSCOPE_API_KEY")  # unset (default) => auth disabled, same as before this change
 _PUBLIC_PATHS = {"/health", "/api/v1/system/health", "/docs", "/openapi.json", "/redoc"}
@@ -122,8 +157,10 @@ _PUBLIC_PATHS = {"/health", "/api/v1/system/health", "/docs", "/openapi.json", "
 @app.middleware("http")
 async def _require_api_key_if_configured(request: Request, call_next):
     """No-op unless an operator explicitly sets ONCOSCOPE_API_KEY -- see
-    docs/handoff/DEPLOYMENT.md's "Access control" section for when to set
-    it (anything beyond same-machine localhost use)."""
+    docs/handoff/08_DEPLOYMENT_AND_REPRODUCIBILITY.md's "Access controls"
+    section for when to set it (anything beyond same-machine localhost use).
+    Browser preflights never reach this check (see _OncoScopeAPI); an
+    OPTIONS request without CORS preflight headers is checked like any other."""
     if _API_KEY is not None and request.url.path not in _PUBLIC_PATHS:
         if request.headers.get("x-api-key") != _API_KEY:
             return JSONResponse(status_code=401, content={"detail": "missing or invalid X-API-Key header"})

@@ -75,7 +75,7 @@ behavior exactly, and every test in `tests/` runs with none of them set).
 | `ONCOSCOPE_DB_PATH` | `data/app_storage/oncoscope.db` (see `oncoscope/storage/db.py`) | SQLite DB location |
 | `ONCOSCOPE_STORAGE_ROOT` | `data/app_storage/` | uploaded files, masks, meshes |
 | `ONCOSCOPE_MAX_UPLOAD_BYTES` | `524288000` (500MB) | per-file upload cap, enforced during streaming (not after fully buffering) |
-| `ONCOSCOPE_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000` | comma-separated list of browser origins allowed to call this API |
+| `ONCOSCOPE_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,http://localhost:3000,http://127.0.0.1:3000,https://cv-proj-flame.vercel.app` | comma-separated exact browser origins allowed to call this API; when set it replaces the defaults; a trailing `/` is dropped and `*` is refused at startup |
 | `ONCOSCOPE_API_KEY` | unset (no auth) | if set, every request except `/health`, `/api/v1/system/health`, `/docs`, `/openapi.json`, `/redoc` must send a matching `X-API-Key` header |
 
 Example for a non-localhost deployment:
@@ -100,6 +100,15 @@ localhost:
 - Set `ONCOSCOPE_CORS_ORIGINS` to the exact frontend origin(s); never `*`
   once `allow_credentials=True` is in effect (browsers already refuse this
   combination, but don't rely on the browser catching a misconfiguration).
+- CORS wraps the whole application, outside the API-key check and the JSON
+  500 handler (`_OncoScopeAPI` in `oncoscope/api/main.py`). Browser
+  preflights (OPTIONS with `Access-Control-Request-Method`) are answered
+  without a key; every actual request still needs `X-API-Key`, and allowed
+  origins receive CORS headers on 401, 404 and 500 responses too. Allowed
+  methods: GET, POST, DELETE, OPTIONS. Allowed request headers: `X-API-Key`,
+  `Content-Type`. Exposed response headers: `Content-Disposition`,
+  `X-File-Sha256`. Until 2026-12-06 the key check ran first and answered
+  every preflight with a bare 401, which blocked the Vercel frontend.
 - Terminate TLS in front of this process (nginx/Caddy/a cloud load
   balancer) -- it only speaks plain HTTP itself.
 - There is no per-IP rate limiting or request throttling. A reverse proxy

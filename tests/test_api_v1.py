@@ -77,6 +77,91 @@ def test_api_key_enforced_when_configured(monkeypatch):
     assert client.get("/health").status_code == 200
 
 
+VERCEL_ORIGIN = "https://cv-proj-flame.vercel.app"
+
+
+def _preflight(path, method, origin=VERCEL_ORIGIN, requested_headers="content-type,x-api-key"):
+    return client.options(
+        path,
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": method,
+            "Access-Control-Request-Headers": requested_headers,
+        },
+    )
+
+
+def test_cors_preflight_is_answered_before_the_api_key_check(monkeypatch):
+    """Live blocker (2026-12-06): the key check ran outside CORSMiddleware, so
+    every browser preflight from the Vercel frontend got a bare 401 with no
+    CORS headers. Preflights carry header names, never the key itself."""
+    import oncoscope.api.main as main_mod
+
+    monkeypatch.setattr(main_mod, "_API_KEY", "secret-test-key")
+    for path, method in [
+        ("/api/v1/system/capabilities", "GET"),
+        ("/api/v1/studies", "POST"),
+        ("/api/v1/studies/any-study/upload?modality=T1Gd", "POST"),
+        ("/api/v1/studies/any-study", "DELETE"),
+    ]:
+        r = _preflight(path, method)
+        assert r.status_code == 200, (path, method, r.text)
+        assert r.headers["access-control-allow-origin"] == VERCEL_ORIGIN
+        assert method in r.headers["access-control-allow-methods"]
+        allowed = {h.strip().lower() for h in r.headers["access-control-allow-headers"].split(",")}
+        assert {"x-api-key", "content-type"} <= allowed
+        assert "Origin" in r.headers["vary"]
+
+
+def test_cors_keeps_protected_requests_behind_the_key_and_401s_readable(monkeypatch):
+    import oncoscope.api.main as main_mod
+
+    monkeypatch.setattr(main_mod, "_API_KEY", "secret-test-key")
+    origin = {"Origin": VERCEL_ORIGIN}
+    missing = client.get("/api/v1/studies", headers=origin)
+    assert missing.status_code == 401
+    # The 401 carries CORS headers, so the browser lets the frontend read it.
+    assert missing.headers["access-control-allow-origin"] == VERCEL_ORIGIN
+    assert missing.json()["detail"] == "missing or invalid X-API-Key header"
+    assert client.get("/api/v1/studies", headers={**origin, "X-API-Key": "wrong"}).status_code == 401
+    ok = client.get("/api/v1/studies", headers={**origin, "X-API-Key": "secret-test-key"})
+    assert ok.status_code == 200
+    assert ok.headers["access-control-allow-origin"] == VERCEL_ORIGIN
+    assert "X-File-Sha256" in ok.headers["access-control-expose-headers"]
+    # An OPTIONS request without preflight headers is an ordinary request.
+    assert client.options("/api/v1/studies").status_code == 401
+    assert client.options("/api/v1/studies", headers=origin).status_code == 401
+
+
+def test_cors_rejects_origins_methods_and_headers_outside_the_allowlist(monkeypatch):
+    import oncoscope.api.main as main_mod
+
+    monkeypatch.setattr(main_mod, "_API_KEY", "secret-test-key")
+    lookalike = _preflight("/api/v1/studies", "POST", origin="https://cv-proj-flame-copy.vercel.app")
+    assert lookalike.status_code == 400
+    assert "access-control-allow-origin" not in lookalike.headers
+    assert _preflight("/api/v1/studies", "PUT").status_code == 400
+    assert _preflight("/api/v1/studies", "GET", requested_headers="x-api-key,x-other").status_code == 400
+    foreign = client.get("/api/v1/studies", headers={"Origin": "https://example.org", "X-API-Key": "secret-test-key"})
+    assert "access-control-allow-origin" not in foreign.headers
+
+
+def test_cors_origin_configuration():
+    from oncoscope.api.main import _parse_cors_origins
+
+    defaults = set(_parse_cors_origins(None))
+    assert {
+        "http://localhost:5173", "http://127.0.0.1:5173",
+        "http://localhost:4173", "http://127.0.0.1:4173",
+        VERCEL_ORIGIN,
+    } <= defaults
+    assert not any(o.endswith("/") or "*" in o for o in defaults)
+    # The environment variable replaces the defaults; trailing slashes would never match.
+    assert _parse_cors_origins(f" {VERCEL_ORIGIN}/ , http://localhost:5173 ") == [VERCEL_ORIGIN, "http://localhost:5173"]
+    with pytest.raises(ValueError):
+        _parse_cors_origins("http://localhost:5173,*")
+
+
 def test_create_and_get_study():
     r = client.post("/api/v1/studies", json={"name": "test patient"})
     assert r.status_code == 200
@@ -807,10 +892,12 @@ def test_unexpected_exception_returns_structured_json_not_plaintext(monkeypatch)
     from fastapi.testclient import TestClient as _TestClient
 
     lenient_client = _TestClient(main_mod.app, raise_server_exceptions=False)
-    r = lenient_client.get(f"/api/v1/jobs/{job_id}/mesh/WT")
+    r = lenient_client.get(f"/api/v1/jobs/{job_id}/mesh/WT", headers={"Origin": VERCEL_ORIGIN})
     assert r.status_code == 500
     body = r.json()  # must be valid JSON, not Starlette's default plain-text body
     assert "detail" in body
+    # CORS wraps the 500 handler too, so a cross-origin frontend can read this error.
+    assert r.headers["access-control-allow-origin"] == VERCEL_ORIGIN
 
 
 def test_adamm_job_mode_persists_net_ed_et_voxels_and_correct_variant(monkeypatch):
