@@ -9,8 +9,10 @@ files written by `scripts/run_spatial_refinement_evaluation.py`; the full
 tables are in [`artifacts/spatial_refinement/RESULTS.md`](../../artifacts/spatial_refinement/RESULTS.md)
 and the per-case rows in `artifacts/spatial_refinement/{validation,test}_per_case.csv`.
 
-**Result: not supported.** The configuration selected on validation
-removes predictions outside the brain, core components under 50 mm³ and
+Two pre-registered tests on held-out patients, with opposite verdicts.
+
+**Protocol v1, the configuration selected on validation: not supported.**
+It removes predictions outside the brain, core components under 50 mm³ and
 edema-only components under 250 mm³. On 13 held-out test patients, with and
 without T1Gd (26 paired cases):
 
@@ -24,8 +26,19 @@ without T1Gd (26 paired cases):
 The rule fixed before testing counts any lost lesion as a failure, so this
 is not an improvement. Foreground masking alone lost no lesion on
 validation or test and reduced false positives a little (−0.67 mL per
-case). It was not the selected configuration, though, so that result is an
-observation that would need its own confirmation.
+case), but it was not the selected configuration, so v1 could only report
+it as an observation.
+
+**Protocol v2, foreground masking alone: supported, with a small effect.**
+Pre-registered after v1 and run once on the 26 test patients v1 had not
+used (52 paired cases): class-mean Dice +0.0007 (95% CI, patients
+resampled, 0.0004 to 0.0010), whole-tumor false-positive volume −0.75 mL
+per case (−1.08 to −0.51), and no lesion lost (100 of 326 matched with and
+without it). Removing predictions outside the anatomical foreground is
+safe for lesion detection and lowers false positives on unseen patients,
+but the gain is small: Dice changes in the fourth decimal and
+false-positive volume falls by about 2% (33.8 → 33.1 mL per case), because
+most of AdaMM's false-positive volume lies inside the brain (section 5).
 
 ## 1. Problem: AdaMM's errors are dominated by scattered false positives
 
@@ -267,6 +280,56 @@ instead of the 26 cases gives a class-mean Dice difference of 0.0008 to
 false-positive findings hold when the two cases of a patient are kept
 together.
 
+### Protocol v2: confirmatory test of foreground masking
+
+Claiming B needed patients no step had used, a configuration fixed in
+advance and a rule fixed before any result. Protocol v2
+(`configs/spatial_refinement_protocol_v2.json`) was committed and pushed in
+`698efbe` before any of its patients was read:
+
+- Patients: the 26 test patients v1 did not use (the sorted test split minus
+  v1's 13). Before writing, a search of the repository found their IDs only
+  in the dataset manifest, the split file and two MD5 logs.
+- Comparison: B against A, with and without T1Gd, 52 paired cases. Model,
+  metrics, lesion matching and verdict categories are v1's; nothing is
+  selected.
+- Primary interval: patients resampled (10,000 resamples), because a
+  patient's two conditions are not independent. v1's case-level bootstrap is
+  reported as a secondary result.
+- Safeguards: the `confirm` phase refuses to run unless the protocol and the
+  analysis code are committed unchanged and on `origin/main`, checks the
+  patient list against the split, and runs once. Before the run, the same
+  code reproduced v1's validation metrics for A and B on the 8 validation
+  patients with no differences.
+
+**Result** ([`artifacts/spatial_refinement/confirmatory_v2/RESULTS.md`](../../artifacts/spatial_refinement/confirmatory_v2/RESULTS.md)):
+run once on 2026-12-06 with protocol and analysis code at `698efbe`; all 52
+cases completed. Pre-registered verdict: **supported**.
+
+| B minus A, patients resampled | Mean | 95% CI |
+|---|---|---|
+| Class-mean Dice | +0.0007 | 0.0004 to 0.0010 |
+| Whole-tumor false-positive volume | −0.75 mL | −1.08 to −0.51 |
+| Whole-tumor Dice | +0.0025 | 0.0013 to 0.0040 |
+| Whole-tumor HD95 | −1.4 mm | −2.7 to −0.5 |
+| Predicted whole-tumor components per case | −18.6 | −24.8 to −13.2 |
+| Missed whole-tumor volume | 0 | 0 to 0 |
+
+The 100 of 326 lesions AdaMM matched stayed matched in every case.
+False-positive volume fell in 50 of 52 cases; in the other two B removed
+nothing. The effect is larger with all four sequences (Dice +0.0012,
+false positives −1.23 mL) than without T1Gd (+0.0002, −0.26 mL). The
+case-level bootstrap v1 used gives practically the same intervals.
+
+What this supports: removing predictions outside the anatomical foreground
+does not cost detections and lowers false positives on patients no step had
+seen. What it does not support: any visible improvement in overlap. Dice
+moves in the fourth decimal, and the false-positive volume inside the brain,
+nearly all of it, is untouched. The application's refined variant still
+applies v1's selected configuration (section 7); serving B instead is a
+change to `configs/spatial_refinement_selected.json` that the group has to
+decide.
+
 ## 6. Qualitative results
 
 Four overlays from held-out test cases, chosen by a rule in the script
@@ -290,6 +353,12 @@ removed voxels outlined in magenta.
   sliver; the refinement deletes that sliver, and the lesion is no longer
   detected.
 
+Protocol v2 adds one figure per condition, chosen by the same rule (B never
+increased missed volume, so there is no missed-volume figure):
+[`complete_largest_fp_reduction_BraTS-MET-00106-000.png`](../../artifacts/spatial_refinement/confirmatory_v2/figures/complete_largest_fp_reduction_BraTS-MET-00106-000.png)
+and
+[`missing_T1Gd_largest_fp_reduction_BraTS-MET-00126-000.png`](../../artifacts/spatial_refinement/confirmatory_v2/figures/missing_T1Gd_largest_fp_reduction_BraTS-MET-00126-000.png).
+
 ## 7. Integration in the application
 
 The refined output is an optional variant, never a replacement:
@@ -309,6 +378,12 @@ The refined output is an optional variant, never a replacement:
 - The foreground uses only the sequences that job's inference used.
 - `scripts/verify_http_refinement.py` exercises the whole path over HTTP on
   real data (section 9).
+- The frozen configuration is still v1's selection, whose test verdict was
+  "not supported", and each refined result records that verdict. Protocol
+  v2 supports foreground masking alone (B); pointing the application at B
+  means writing a new `configs/spatial_refinement_selected.json` with v2's
+  provenance, a decision for the group rather than a consequence of the
+  test.
 
 Frontend guidance for Codex: [`docs/handoff/CODEX_SPATIAL_REFINEMENT_API.md`](../handoff/CODEX_SPATIAL_REFINEMENT_API.md).
 
@@ -419,11 +494,19 @@ metastases:
   lesions, of which AdaMM matched 16. The lesion constraint passed on
   validation and failed on test.
 - **Small cohorts, correlated pairs.** 16 validation cases and 26 test
-  cases. Each test patient contributes two cases (with and without T1Gd),
-  but the pre-registered bootstrap resamples the 26 pairs as if
+  cases in v1. Each test patient contributes two cases (with and without
+  T1Gd), but v1's pre-registered bootstrap resamples the 26 pairs as if
   independent, which makes the intervals somewhat too narrow. A post-hoc
   patient-level bootstrap gives wider intervals that still exclude 0 for
-  Dice and false-positive volume (section 5).
+  Dice and false-positive volume (section 5). Protocol v2 resamples
+  patients as its primary analysis.
+- **v2's effect is small.** Foreground masking removes only what lies
+  outside the anatomical foreground; it cannot touch false positives inside
+  the brain, which hold almost all of AdaMM's false-positive volume. A
+  supported verdict here means "safe and slightly better", not "visibly
+  better".
+- **The test split is now used up.** v1 and v2 together used all 39 test
+  patients. Any further variant needs new data for an independent test.
 - **Assumes skull-stripped input.** The foreground is the nonzero support
   of the input. On a scan that is not skull-stripped it becomes a head
   mask: still safe, since it only removes voxels outside the head, but
@@ -441,8 +524,12 @@ metastases:
 .venv\Scripts\python.exe scripts\run_spatial_refinement_evaluation.py test
 .venv\Scripts\python.exe scripts\run_spatial_refinement_evaluation.py figures
 .venv\Scripts\python.exe scripts\run_spatial_refinement_evaluation.py report
-.venv\Scripts\python.exe -m pytest tests\test_spatial_refinement.py tests\test_api_v1.py -q
+.venv\Scripts\python.exe scripts\run_spatial_refinement_evaluation.py confirm
+.venv\Scripts\python.exe -m pytest tests\test_spatial_refinement.py tests\test_spatial_refinement_protocol_v2.py tests\test_api_v1.py -q
 ```
+
+`confirm` (protocol v2) has run and refuses to run again while
+`artifacts/spatial_refinement/confirmatory_v2/summary.json` exists.
 
 The HTTP check of section 9 is
 `scripts\verify_http_refinement.py --base-url <url>`. Point it at a scratch
@@ -460,7 +547,8 @@ cached masks make later phases fast.
 
 The direction (a training-free false-positive reduction for AdaMM,
 evaluated as A/B/C with validation-only calibration) was set by the group's
-directive. The implementation, protocol text, evaluation script, backend
+directive, and the group asked for protocol v2 after v1's result. The
+implementation, protocol texts, evaluation script, backend
 integration and this write-up were produced with Claude Code (Anthropic)
 acting on that directive, and were checked by tests and by the measured
 results reported here. The group should review the design choices and the

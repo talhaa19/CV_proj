@@ -27,6 +27,16 @@ fell from 56 to 45 (of 178); ten lesions AdaMM had found were deleted. The prove
 never as the default or as an improvement, and state that it can hide real
 lesions.
 
+A second pre-registered test (protocol v2, 52 further held-out cases)
+found that foreground masking alone, without the component filter, loses
+no lesion and lowers false-positive volume slightly (−0.75 mL per case);
+verdict supported, effect small
+(`artifacts/spatial_refinement/confirmatory_v2/RESULTS.md`). The API does
+not serve that configuration: the `refined` variant above is unchanged
+until the group decides to switch, which means a new
+`configs/spatial_refinement_selected.json` and nothing in the frontend
+contract.
+
 ## Endpoints
 
 All calls keep the `X-API-Key` header as today.

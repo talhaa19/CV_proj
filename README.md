@@ -20,7 +20,7 @@ validated.
 | AdaMM architecture (GARM, BBDM, LGRM) | re-implemented from the paper, unit-tested | [`docs/research/adamm_traceability.md`](docs/research/adamm_traceability.md), `tests/test_adamm_*.py` |
 | Training | reduced CPU protocol (64³ patches; teacher 11 epochs, student 16 epochs), not the paper's GPU schedule | [`docs/handoff/ADAMM_TRAINING_AUDIT.md`](docs/handoff/ADAMM_TRAINING_AUDIT.md) |
 | Evaluation | 8 validation patients × 15 modality combinations = 120 observations | [`artifacts/adamm_cpu/final_experiment_artifact.json`](artifacts/adamm_cpu/final_experiment_artifact.json), [`docs/handoff/FINAL_SUBMISSION_VERIFICATION.md`](docs/handoff/FINAL_SUBMISSION_VERIFICATION.md) |
-| Spatial refinement (own contribution) | pre-registered A/B/C evaluation on a held-out test subset; improvement not supported (detected lesions lost) | [`docs/research/spatial_refinement_contribution.md`](docs/research/spatial_refinement_contribution.md) |
+| Spatial refinement (own contribution) | two pre-registered tests on held-out test patients: the selected filter not supported (detected lesions lost); foreground masking alone supported, with a small effect | [`docs/research/spatial_refinement_contribution.md`](docs/research/spatial_refinement_contribution.md) |
 | Backend | FastAPI, SQLite, optional API key, CORS allowlist | [`docs/handoff/02_API_CONTRACT.md`](docs/handoff/02_API_CONTRACT.md), [`docs/handoff/openapi.json`](docs/handoff/openapi.json) |
 | Frontend | React, Vite, NiiVue, Three.js (built by Codex; the last two frontend commits by Claude Code); Vercel demo | [`frontend/README.md`](frontend/README.md) |
 | Whole-body PET/CT | not done: no data or checkpoint was acquired | [`docs/research/whole_body_pet_ct_status_m2c.md`](docs/research/whole_body_pet_ct_status_m2c.md) |
@@ -43,11 +43,18 @@ false-positive volume fell in every case (−1.95 mL per case, 95% CI −2.39
 to −1.60) and class-mean Dice rose by 0.002, but the number of detected
 lesions fell from 56 to 45 of 178. The verdict rule, fixed before testing,
 treats any lost lesion as a failure, so the improvement is **not
-supported**. Foreground masking alone lost no lesion and lowered false
-positives by 0.67 mL per case; it was not the selected configuration, so
-that is an observation that would need its own confirmation. The API
-offers the refined output as an optional `refined` variant next to the
-unchanged AdaMM output. Method, tables and figures:
+supported**.
+
+A second protocol, committed before it ran, then tested foreground masking
+alone on the 26 test patients not yet used (52 paired cases). No lesion was
+lost (100 of 326 matched with and without it), false-positive volume fell
+by 0.75 mL per case (95% CI 0.51 to 1.08) and class-mean Dice rose by
+0.0007 (0.0004 to 0.0010): **supported**, but small, about 2% of the
+false-positive volume, because most false positives lie inside the brain.
+The API offers the refined output as an optional `refined` variant next to
+the unchanged AdaMM output. That variant still applies the first
+protocol's configuration; switching it to foreground masking alone is a
+decision for the group. Method, tables and figures:
 [`docs/research/spatial_refinement_contribution.md`](docs/research/spatial_refinement_contribution.md).
 
 ## Running locally
@@ -89,8 +96,12 @@ Task01 raw data, which is not on this machine; one needs a CUDA GPU.
    [`docs/handoff/ADAMM_EXECUTION_PROGRESS.md`](docs/handoff/ADAMM_EXECUTION_PROGRESS.md);
    evaluation is `scripts/run_adamm_evaluation.py`.
 3. Spatial refinement: `scripts/run_spatial_refinement_evaluation.py` with
-   the phases `validate`, `test`, `figures`, `report`, in that order. The
-   protocol is [`configs/spatial_refinement_protocol.json`](configs/spatial_refinement_protocol.json).
+   the phases `validate`, `test`, `figures`, `report`, in that order, under
+   [`configs/spatial_refinement_protocol.json`](configs/spatial_refinement_protocol.json);
+   then `confirm` under
+   [`configs/spatial_refinement_protocol_v2.json`](configs/spatial_refinement_protocol_v2.json).
+   Both have run. `validate` will not overwrite the frozen selection
+   without `--force`, and `confirm` refuses to run a second time.
 
 Environment: CPU only (no local GPU). `py -3.12 -m venv .venv`, then
 `.venv\Scripts\python.exe -m pip install -r requirements.txt`.

@@ -68,9 +68,16 @@
    for AdaMM, and an active filter was built and evaluated under a
    pre-registered protocol (`docs/research/spatial_refinement_contribution.md`).
    Held-out verdict: not supported, because under the selected
-   configuration the number of detected lesions fell from 56 to 45 of 178. Still open, if the group
-   wants a validated refinement: a confirmatory protocol for foreground
-   masking alone on the 26 test patients not yet used.
+   configuration the number of detected lesions fell from 56 to 45 of 178.
+   **Update, 2026-12-06 (protocol v2):** the confirmatory test of
+   foreground masking alone has run on the 26 test patients v1 had not
+   used, under a protocol committed beforehand (`698efbe`): no lesion lost,
+   false-positive volume −0.75 mL per case (95% CI −1.08 to −0.51), class-mean
+   Dice +0.0007 (0.0004 to 0.0010); verdict supported, effect small. The
+   test split is now used up. Still open: whether the application's
+   `refined` variant should switch from v1's configuration to foreground
+   masking alone (a group decision; it needs a new
+   `configs/spatial_refinement_selected.json`).
 9. No real training run for the distillation scaffold. The M2-C cycle added
    the full training loop, FLAIR-weighted modality dropout + noise
    augmentation (both tied to specific M2-B measured findings), and the
