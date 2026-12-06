@@ -180,6 +180,41 @@ def paired_bootstrap_ci(values_a: list[float], values_b: list[float], n_boot: in
     }
 
 
+def lesion_matching_metrics(pred_mask: np.ndarray, gt_mask: np.ndarray) -> dict:
+    """One region's lesion-level metrics with the same definition as
+    per_region_lesion_metrics: scipy's default (6-)connectivity, one-to-one
+    matching with >= 1 shared voxel, predicted lesions visited in label order
+    and each matched to the first still-unmatched overlapping ground-truth
+    lesion. Built from a table of overlapping label pairs instead of one
+    voxel set per lesion, so it stays fast on fragmented predictions with
+    hundreds of components (tests/test_spatial_refinement.py checks both
+    give identical results)."""
+    from scipy import ndimage
+
+    pred_labels, n_pred = ndimage.label(np.asarray(pred_mask) > 0)
+    gt_labels, n_gt = ndimage.label(np.asarray(gt_mask) > 0)
+    both = (pred_labels > 0) & (gt_labels > 0)
+    pairs = np.unique(np.stack([pred_labels[both], gt_labels[both]]), axis=1) if both.any() else np.empty((2, 0), dtype=int)
+    candidates: dict[int, list[int]] = {}
+    for p, g in pairs.T:  # sorted by predicted label, then ground-truth label
+        candidates.setdefault(int(p), []).append(int(g))
+    matched_gt: set[int] = set()
+    for p in range(1, n_pred + 1):
+        for g in candidates.get(p, ()):
+            if g not in matched_gt:
+                matched_gt.add(g)
+                break
+    tp = len(matched_gt)
+    fp = n_pred - tp
+    fn = n_gt - tp
+    return {
+        "lesion_tp": tp, "lesion_fp": fp, "lesion_fn": fn,
+        "lesion_precision": tp / (tp + fp) if (tp + fp) > 0 else float("nan"),
+        "lesion_recall": tp / (tp + fn) if (tp + fn) > 0 else float("nan"),
+        "n_pred_lesions": n_pred, "n_gt_lesions": n_gt,
+    }
+
+
 def lesion_level_precision_recall(pred_lesions: list, gt_lesions: list, min_overlap_voxels: int = 1) -> dict:
     """Lesion-level (not voxel-level) precision/recall: a predicted lesion is
     a true positive if its voxel set overlaps >= min_overlap_voxels with some

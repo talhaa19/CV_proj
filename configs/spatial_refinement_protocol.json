@@ -1,0 +1,109 @@
+{
+  "experiment": "Validation-calibrated spatial refinement for false-positive reduction in AdaMM",
+  "protocol_version": 1,
+  "written": "2026-12-06, before any refinement result was computed",
+  "model": {
+    "inference": "oncoscope.inference.adamm_predict.run_adamm_inference with the backend's own defaults (roi 64^3, overlap 0.25, gaussian blending, LGRM presence gating at 0.5)",
+    "student": "data/checkpoints/adamm_deployment/student.pt",
+    "student_sha256": "2af90debcf4c2287085e47991c3851fca84d5904cd2872f63e92fcc63fe6d7df",
+    "lesion_head": "data/checkpoints/adamm_deployment/lesion_head.pt",
+    "lesion_head_sha256": "d65c74c30744ffd66cbfa817dbafff2ae7df6a80d9c598ee3c1189f329a2cd69",
+    "weights_changed": false
+  },
+  "split": {
+    "path": "data/manifests/pretreat_metstobrain_masks_splits.json",
+    "hash": "42d73885a9984c93ff0afc11ab02b1b6ee58f6928ae98b0a8f95afb9383aa8c8"
+  },
+  "conditions": {
+    "complete": [
+      "T1",
+      "T1Gd",
+      "T2",
+      "FLAIR"
+    ],
+    "missing_T1Gd": [
+      "T1",
+      "T2",
+      "FLAIR"
+    ]
+  },
+  "validation": {
+    "selection": "split.val[:8], the same 8 patients as the earlier 120-case AdaMM evaluation",
+    "patients": [
+      "BraTS-MET-00090-000",
+      "BraTS-MET-00100-000",
+      "BraTS-MET-00112-000",
+      "BraTS-MET-00122-000",
+      "BraTS-MET-00136-000",
+      "BraTS-MET-00140-000",
+      "BraTS-MET-00164-000",
+      "BraTS-MET-00169-000"
+    ]
+  },
+  "test": {
+    "selection": "random.Random(20261206).sample(sorted(split.test), 13); fixed here before any refinement result",
+    "seed": 20261206,
+    "size": 13,
+    "patients": [
+      "BraTS-MET-00310-000",
+      "BraTS-MET-00111-000",
+      "BraTS-MET-00193-000",
+      "BraTS-MET-00201-000",
+      "BraTS-MET-00289-000",
+      "BraTS-MET-00206-000",
+      "BraTS-MET-00210-000",
+      "BraTS-MET-00141-000",
+      "BraTS-MET-00096-000",
+      "BraTS-MET-00139-000",
+      "BraTS-MET-00293-000",
+      "BraTS-MET-00214-000",
+      "BraTS-MET-00124-000"
+    ],
+    "n_available": 39
+  },
+  "configurations": {
+    "A": {
+      "name": "A",
+      "foreground_mask": false,
+      "core_min_volume_mm3": 0.0,
+      "edema_min_volume_mm3": 0.0
+    },
+    "B": {
+      "name": "B",
+      "foreground_mask": true,
+      "core_min_volume_mm3": 0.0,
+      "edema_min_volume_mm3": 0.0
+    },
+    "C_grid": {
+      "core_min_volume_mm3": [
+        0.0,
+        10.0,
+        50.0
+      ],
+      "edema_min_volume_mm3": [
+        50.0,
+        250.0,
+        1000.0
+      ],
+      "foreground_mask": true
+    }
+  },
+  "connectivity": {
+    "refinement": "26-connected whole-tumor components",
+    "lesion_metrics": "scipy default 6-connectivity, one-to-one matching with >= 1 shared voxel (same definition as the earlier evaluation)"
+  },
+  "selection_rule": [
+    "Candidates: B and every C grid point. A is the reference.",
+    "1. Feasible only if the total number of matched ground-truth whole-tumor lesions over the 16 validation cases is >= A's total.",
+    "2. Among feasible candidates, maximise the mean over cases of the per-case mean class Dice (NET, ED, ET; undefined values excluded).",
+    "3. Ties within 0.001 Dice: lower mean whole-tumor false-positive volume.",
+    "4. Remaining ties: the less aggressive candidate (B before C, then smaller core threshold, then smaller edema threshold)."
+  ],
+  "test_reporting": "A, B and the selected configuration on identical test patients and conditions. Thresholds are not revisited after test results.",
+  "improvement_verdict": [
+    "Computed on the test subset only, selected configuration minus A, paired by patient and condition (26 pairs), 95% paired bootstrap CIs (1000 resamples, seed 42; oncoscope.evaluation.metrics.paired_bootstrap_ci).",
+    "supported: the class-mean Dice CI lies above 0, the whole-tumor false-positive volume CI lies below 0, and the total of matched ground-truth whole-tumor lesions is not lower than A's.",
+    "descriptive only: mean class Dice higher and mean whole-tumor false-positive volume lower, lesions not lost, but a CI includes 0.",
+    "not supported: anything else, including any lost lesion."
+  ]
+}
