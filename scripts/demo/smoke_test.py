@@ -54,11 +54,13 @@ class Api:
                     f"Content-Type: application/gzip\r\n\r\n").encode() + content + f"\r\n--{boundary}--\r\n".encode()
             headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
         request = urllib.request.Request(url, data=data, headers=headers, method=method)
+        # Header names in lower case: dict() of the response headers keeps the
+        # server's spelling, and uvicorn sends them in lower case.
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
-                return response.status, response.read(), dict(response.headers)
+                return response.status, response.read(), {k.lower(): v for k, v in response.headers.items()}
         except urllib.error.HTTPError as e:
-            return e.code, e.read(), dict(e.headers)
+            return e.code, e.read(), {k.lower(): v for k, v in e.headers.items()}
 
     def json(self, method: str, path: str, **kwargs) -> tuple[int, dict]:
         status, content, _ = self.call(method, path, **kwargs)
@@ -161,7 +163,7 @@ def main() -> int:
     args = parser.parse_args()
     api = Api(args.base_url)
     status, page, headers = api.call("GET", "/")
-    results = {"base_url": args.base_url, "frontend": {"status": status, "content_type": headers.get("Content-Type")}, "cases": []}
+    results = {"base_url": args.base_url, "frontend": {"status": status, "content_type": headers.get("content-type")}, "cases": []}
     for label, pid, modalities in CASES:
         print(f"{label}: {pid} {modalities}", flush=True)
         case = run_case(api, label, pid, modalities, args.save_masks)
@@ -172,8 +174,8 @@ def main() -> int:
             if case.get("study_id"):
                 api.call("DELETE", f"/api/v1/studies/{case['study_id']}")
     failures = [f"{c['label']}: {f}" for c in results["cases"] for f in c["failures"]]
-    if status != 200 or not str(headers.get("Content-Type", "")).startswith("text/html"):
-        failures.append(f"frontend not served at /: {status} {headers.get('Content-Type')}")
+    if status != 200 or not str(headers.get("content-type", "")).startswith("text/html"):
+        failures.append(f"frontend not served at /: {status} {headers.get('content-type')}")
     results["all_passed"] = not failures
     if args.out:
         args.out.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")

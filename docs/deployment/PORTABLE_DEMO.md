@@ -7,7 +7,9 @@ device.
 
 ## What the laptop needs
 
-- Windows 10 or 11, 64-bit, 8 GB RAM, about 3 GB of free disk space.
+- Windows 10 or 11, 64-bit, 8 GB RAM. Disk: the ZIP is 315 MB and the
+  installed folder about 1.3 GB (1 GB of it the Python packages); keep
+  2 GB more free for uploaded studies, which the demo caps at 2 GB.
 - **Python 3.12, 64-bit**: the "Windows installer (64-bit)" of any 3.12.x
   release from <https://www.python.org/downloads/windows/>. During
   installation tick "Add python.exe to PATH", or keep the "py launcher"
@@ -32,7 +34,8 @@ them to the laptop beforehand). Everything else is in this folder.
    and the Visual C++ runtime, creates a fresh environment in `.venv-demo`,
    installs the pinned packages from `wheelhouse\` without internet, and
    checks the AdaMM checkpoints and every bundled file against their
-   SHA-256. It ends with "Setup finished".
+   SHA-256. It takes a few minutes (4 on the development PC) and ends
+   with "Setup finished".
 
 ## Run
 
