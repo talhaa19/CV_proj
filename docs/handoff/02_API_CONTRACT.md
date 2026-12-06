@@ -1,7 +1,7 @@
 # API Contract (M2-B)
 
 Real OpenAPI JSON exported from the running app: [`openapi.json`](openapi.json)
-(26 endpoint paths, generated via `app.openapi()` -- never hand-written, so it
+(30 endpoint paths, generated via `app.openapi()` -- never hand-written, so it
 cannot drift from the actual route definitions).
 
 Base URL (local): `http://127.0.0.1:8000`
@@ -46,9 +46,13 @@ Base URL (local): `http://127.0.0.1:8000`
 | | `GET /api/v1/research/experiments?limit=&offset=` | paginated list |
 | | `GET /api/v1/research/experiments/{id}/results` | reads and returns the registered `results_json_path`'s contents; 404 if the path is missing or escapes the project root |
 | Dashboard | `GET /api/v1/dashboard` | real DB-derived counts, no hardcoded numbers; now includes `research_experiment_count`, `total_lesions_detected` |
-| Exports | `GET /api/v1/jobs/{id}/export/nifti` | binary file response |
-| | `GET /api/v1/jobs/{id}/export/json` | combined result + measurements |
+| Exports | `GET /api/v1/jobs/{id}/export/nifti?variant=` | binary file response; `variant` optional (default: the job's primary mask) |
+| | `GET /api/v1/jobs/{id}/export/json?variant=` | combined result + measurements for the requested variant; top-level `variant` names it |
+| Refinement | `POST /api/v1/jobs/{id}/refinement` | AdaMM jobs only: creates the validation-calibrated `refined` variant next to the unchanged `adamm` mask; idempotent; 400 legacy job, 404 not completed, 409 no stored inputs, 422 invalid inputs, 503 not calibrated. See `CODEX_SPATIAL_REFINEMENT_API.md` |
+| | `GET /api/v1/jobs/{id}/refinement` | provenance of the refined variant; 404 if none |
 | Whole-body | `POST /api/v1/whole-body/jobs` | always 503 this session -- see Task 7 |
+
+Every result endpoint (slices, measurements, mesh, exports) takes `variant` in `{improved, adamm, baseline, refined}`; `GET /jobs/{id}/result` lists the job's `available_variants` and its `refinement` provenance.
 
 ## Medical coordinate conventions
 

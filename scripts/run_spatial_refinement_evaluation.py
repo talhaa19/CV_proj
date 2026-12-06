@@ -5,8 +5,9 @@ Run the phases in order:
     python scripts/run_spatial_refinement_evaluation.py validate
     python scripts/run_spatial_refinement_evaluation.py test
     python scripts/run_spatial_refinement_evaluation.py figures
+    python scripts/run_spatial_refinement_evaluation.py report
 
-validate  Baseline AdaMM masks for the protocol's 8 validation patients
+validateBaseline AdaMM masks for the protocol's 8 validation patients
           (complete and missing-T1Gd) are inferred once and cached. A, B and
           every C grid point are evaluated on them, and the pre-registered
           rule in configs/spatial_refinement_protocol.json picks one
@@ -17,6 +18,9 @@ test      Refuses to run without that frozen file, or if the protocol changed
           identical patients and conditions, then applies the protocol's
           verdict rule.
 figures   Before/after overlays from the cached test masks.
+report    experiment_artifact.json (registered with the backend by
+          scripts/register_spatial_refinement_experiment.py) and RESULTS.md,
+          built only from the files the earlier phases wrote.
 
 Never trains, never changes weights and never touches the backend database.
 Baseline masks are cached under data/processed/spatial_refinement_cache/
@@ -93,8 +97,15 @@ def write_json(path: Path, data) -> None:
     path.write_text(json.dumps(json_safe(data), indent=2, allow_nan=False) + "\n")
 
 
+def canonical_json_sha256(path: Path) -> str:
+    """SHA-256 of the JSON content, not the file bytes: git may rewrite line
+    endings on checkout (core.autocrlf), which must not look like an edit."""
+    canonical = json.dumps(json.loads(Path(path).read_text()), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def load_protocol() -> tuple[dict, str]:
-    return json.loads(PROTOCOL_PATH.read_text()), sha256_file(PROTOCOL_PATH)
+    return json.loads(PROTOCOL_PATH.read_text()), canonical_json_sha256(PROTOCOL_PATH)
 
 
 def protocol_configs(protocol: dict) -> list[RefinementConfig]:
@@ -275,7 +286,7 @@ def run_validate(args) -> None:
     write_rows_csv(OUT_DIR / "validation_per_case.csv", rows)
     selected, trace = apply_selection_rule(rows, configs)
     summary = {
-        "protocol_sha256": protocol_sha,
+        "protocol_canonical_sha256": protocol_sha,
         "n_patients": len(protocol["validation"]["patients"]),
         "n_cases": len(rows) // len(configs),
         "selection_trace": trace,
@@ -287,8 +298,8 @@ def run_validate(args) -> None:
         "experiment": protocol["experiment"],
         "selected": {"config": selected.to_dict()},
         "frozen_at": datetime.now(timezone.utc).isoformat(),
-        "protocol_sha256": protocol_sha,
-        "validation_summary_sha256": sha256_file(OUT_DIR / "validation_summary.json"),
+        "protocol_canonical_sha256": protocol_sha,
+        "validation_summary_canonical_sha256": canonical_json_sha256(OUT_DIR / "validation_summary.json"),
         "selection_trace": trace,
         "test_verdict": None,
     })
@@ -303,8 +314,9 @@ def paired_comparison(rows: list[dict], baseline: str, candidate: str) -> dict:
         a = [float(keyed[(p, c, baseline)][key]) for p, c in cases]
         b = [float(keyed[(p, c, candidate)][key]) for p, c in cases]
         stats = paired_bootstrap_ci(a, b)
-        stats["n_improved"] = sum(1 for x, y in zip(a, b) if math.isfinite(x) and math.isfinite(y) and y > x)
-        stats["n_worsened"] = sum(1 for x, y in zip(a, b) if math.isfinite(x) and math.isfinite(y) and y < x)
+        # Direction-neutral counts: higher is better for Dice, worse for FP volume or HD95.
+        stats["n_higher"] = sum(1 for x, y in zip(a, b) if math.isfinite(x) and math.isfinite(y) and y > x)
+        stats["n_lower"] = sum(1 for x, y in zip(a, b) if math.isfinite(x) and math.isfinite(y) and y < x)
         out[key] = stats
     out["lost_lesions"] = [
         {"patient": p, "condition": c, "baseline_matched": int(keyed[(p, c, baseline)]["WT_lesion_tp"]), "candidate_matched": int(keyed[(p, c, candidate)]["WT_lesion_tp"])}
@@ -329,7 +341,7 @@ def run_test(args) -> None:
     if not SELECTED_PATH.exists():
         raise SystemExit("run the validate phase first: no frozen selection exists")
     record = json.loads(SELECTED_PATH.read_text())
-    if record["protocol_sha256"] != protocol_sha:
+    if record["protocol_canonical_sha256"] != protocol_sha:
         raise SystemExit("the protocol changed after the selection was frozen; refusing to evaluate the test subset")
     checkpoints = verify_checkpoints(protocol)
     selected = RefinementConfig(**record["selected"]["config"])
@@ -342,7 +354,7 @@ def run_test(args) -> None:
     comparisons = {f"{c.name}_vs_A": paired_comparison(rows, "A", c.name) for c in configs if c.name != "A"}
     result = verdict(comparisons[f"{selected.name}_vs_A"])
     summary = {
-        "protocol_sha256": protocol_sha,
+        "protocol_canonical_sha256": protocol_sha,
         "selected": selected.name,
         "test_patients": protocol["test"]["patients"],
         "n_cases": len(rows) // len(configs),
@@ -351,7 +363,7 @@ def run_test(args) -> None:
         "verdict": result,
     }
     write_json(OUT_DIR / "test_summary.json", summary)
-    record["test_verdict"] = {"verdict": result, "test_summary_sha256": sha256_file(OUT_DIR / "test_summary.json"), "evaluated_at": datetime.now(timezone.utc).isoformat()}
+    record["test_verdict"] = {"verdict": result, "test_summary_canonical_sha256": canonical_json_sha256(OUT_DIR / "test_summary.json"), "evaluated_at": datetime.now(timezone.utc).isoformat()}
     write_json(SELECTED_PATH, record)
     print(f"Test verdict for {selected.name}: {result}")
 
@@ -416,16 +428,108 @@ def run_figures(args) -> None:
     print("\n".join(w["file"] for w in written))
 
 
+def _fmt(value, digits: int = 3, scale: float = 1.0) -> str:
+    return "n/a" if value is None else f"{value * scale:.{digits}f}"
+
+
+def _metric_table(by_config: dict, names: list[str], condition: str) -> list[str]:
+    lines = [
+        "| Config | Class-mean Dice | NET Dice | ED Dice | ET Dice | WT Dice | WT IoU | WT precision | WT sensitivity | WT HD95 (mm) | WT FP (mL) | WT FN (mL) | WT components | Lesion sensitivity | Refinement (ms) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for name in names:
+        a = by_config[name][condition]
+        lines.append("| " + " | ".join([
+            name, _fmt(a["class_mean_dice_mean"]), _fmt(a["NET_dice_mean"]), _fmt(a["ED_dice_mean"]), _fmt(a["ET_dice_mean"]),
+            _fmt(a["WT_dice_mean"]), _fmt(a["WT_iou_mean"]), _fmt(a["WT_precision_mean"]), _fmt(a["WT_recall_mean"]),
+            _fmt(a["WT_hd95_mm_mean"], 1), _fmt(a["WT_fp_volume_mm3_mean"], 2, 1e-3), _fmt(a["WT_fn_volume_mm3_mean"], 2, 1e-3),
+            _fmt(a["WT_n_pred_lesions_mean"], 1), _fmt(a["WT_lesion_recall_mean"]), _fmt(a["refinement_latency_s_mean"], 0, 1e3),
+        ]) + " |")
+    return lines
+
+
+def run_report(args) -> None:
+    """experiment_artifact.json (registered with the backend) and RESULTS.md,
+    built only from the files the earlier phases wrote."""
+    protocol, protocol_sha = load_protocol()
+    record = json.loads(SELECTED_PATH.read_text())
+    validation = json.loads((OUT_DIR / "validation_summary.json").read_text())
+    test = json.loads((OUT_DIR / "test_summary.json").read_text())
+    figures_index = json.loads((OUT_DIR / "figures" / "index.json").read_text())
+    selected = record["selected"]["config"]["name"]
+    comparison = test["paired_comparisons"][f"{selected}_vs_A"]
+    a_all, s_all = test["by_config"]["A"]["all"], test["by_config"][selected]["all"]
+    description = (
+        f"Post-processing only (no training, weights unchanged). Selected on 8 validation patients x 2 conditions: {selected}. "
+        f"Held-out test subset ({len(test['test_patients'])} patients x complete/missing-T1Gd, {comparison['n_pairs']} paired cases): "
+        f"class-mean Dice {_fmt(a_all['class_mean_dice_mean'])} -> {_fmt(s_all['class_mean_dice_mean'])} "
+        f"(mean diff {_fmt(comparison['class_mean_dice']['mean_diff'], 4)}, 95% CI {_fmt(comparison['class_mean_dice']['ci_low'], 4)} to {_fmt(comparison['class_mean_dice']['ci_high'], 4)}); "
+        f"whole-tumor FP volume {_fmt(a_all['WT_fp_volume_mm3_mean'], 2, 1e-3)} -> {_fmt(s_all['WT_fp_volume_mm3_mean'], 2, 1e-3)} mL; "
+        f"matched lesions {test['by_config']['A']['matched_gt_lesions_total']} -> {test['by_config'][selected]['matched_gt_lesions_total']} "
+        f"of {test['by_config']['A']['gt_lesions_total']}. Pre-registered verdict: {test['verdict']}."
+    )
+    write_json(OUT_DIR / "experiment_artifact.json", {
+        "experiment": protocol["experiment"],
+        "description": description,
+        "implementation": {
+            "module": "oncoscope/postprocessing/spatial_refinement.py",
+            "evaluation": "scripts/run_spatial_refinement_evaluation.py",
+            "backend": "POST/GET /api/v1/jobs/{job_id}/refinement; variant=refined on slices, measurements, mesh and exports",
+        },
+        "protocol_canonical_sha256": protocol_sha,
+        "protocol": protocol,
+        "selection": record,
+        "validation_summary": validation,
+        "test_summary": test,
+        "figures": figures_index["figures"],
+        "per_case_csv": ["artifacts/spatial_refinement/validation_per_case.csv", "artifacts/spatial_refinement/test_per_case.csv"],
+    })
+
+    names_val = [t["config"] for t in validation["selection_trace"]]
+    lines = [
+        "# Spatial refinement: measured results", "",
+        f"Generated by `scripts/run_spatial_refinement_evaluation.py report` from the phase outputs. Protocol canonical SHA-256 `{protocol_sha}`.",
+        f"Model: deployed AdaMM student `{protocol['model']['student_sha256'][:16]}...`, LGRM gating on, weights unchanged.", "",
+        "## Validation grid (8 patients x 2 conditions = 16 cases; used for selection only)", "",
+        "| Config | Mean class Dice | Mean WT FP (mL) | Matched lesions (A = reference) | Feasible | Selected |",
+        "|---|---|---|---|---|---|",
+        f"| A | {_fmt(validation['by_config']['A']['all']['class_mean_dice_mean'])} | {_fmt(validation['by_config']['A']['all']['WT_fp_volume_mm3_mean'], 2, 1e-3)} | {validation['by_config']['A']['matched_gt_lesions_total']} of {validation['by_config']['A']['gt_lesions_total']} | reference | |",
+    ]
+    for t in validation["selection_trace"]:
+        lines.append(f"| {t['config']} | {_fmt(t['mean_class_dice'])} | {_fmt(t['mean_wt_fp_volume_mm3'], 2, 1e-3)} | {t['matched_gt_lesions']} | {'yes' if t['feasible'] else 'no'} | {'**selected**' if t['selected'] else ''} |")
+    test_names = list(test["by_config"])
+    lines += ["", f"## Held-out test subset ({len(test['test_patients'])} patients, fixed in the protocol before any result)", ""]
+    for condition in protocol["conditions"]:
+        lines += [f"### {condition}", "", *_metric_table(test["by_config"], test_names, condition), ""]
+    lines += ["### Both conditions", "", *_metric_table(test["by_config"], test_names, "all"), ""]
+    lines += [
+        f"## Paired comparison, {selected} minus A ({comparison['n_pairs']} cases)", "",
+        "| Metric | Mean difference | 95% bootstrap CI | Pairs used | Higher | Lower |", "|---|---|---|---|---|---|",
+    ]
+    for key, stats in comparison.items():
+        if isinstance(stats, dict):
+            lines.append(f"| {key} | {_fmt(stats['mean_diff'], 4)} | {_fmt(stats['ci_low'], 4)} to {_fmt(stats['ci_high'], 4)} | {stats['n_pairs']} | {stats['n_higher']} | {stats['n_lower']} |")
+    lost = comparison["lost_lesions"]
+    lines += [
+        "", f"Cases that lost a matched lesion: {len(lost)}" + (" (" + ", ".join(f"{x['patient']} {x['condition']}" for x in lost) + ")" if lost else "") + ".",
+        f"Undefined WT HD95 (empty prediction or ground truth): A {test['by_config']['A']['all']['WT_hd95_mm_n_undefined_or_infinite']}, {selected} {test['by_config'][selected]['all']['WT_hd95_mm_n_undefined_or_infinite']} of {test['by_config']['A']['all']['WT_hd95_mm_n_total']}.",
+        "", f"**Pre-registered verdict: {test['verdict']}.**", "",
+        "## Figures", "", *[f"- `{f['file']}`: {f['patient']}, {f['condition']}, {f['reason'].replace('_', ' ')}, axial slice {f['axial_slice']}" for f in figures_index["figures"]], "",
+    ]
+    (OUT_DIR / "RESULTS.md").write_text("\n".join(lines))
+    print(description)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("phase", choices=["validate", "test", "figures"])
+    parser.add_argument("phase", choices=["validate", "test", "figures", "report"])
     parser.add_argument("--threads", type=int, default=3, help="torch CPU threads (default 3 leaves a core for the live backend)")
     parser.add_argument("--force", action="store_true", help="validate only: overwrite an existing frozen selection")
     args = parser.parse_args()
     import torch
 
     torch.set_num_threads(args.threads)
-    {"validate": run_validate, "test": run_test, "figures": run_figures}[args.phase](args)
+    {"validate": run_validate, "test": run_test, "figures": run_figures, "report": run_report}[args.phase](args)
 
 
 if __name__ == "__main__":

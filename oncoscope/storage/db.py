@@ -123,6 +123,11 @@ class InferenceResultRow(Base):
     model_variant = Column(String, nullable=True, default="legacy")  # "legacy" | "adamm"
     affine_json = Column(Text, nullable=True)
     comparison_json = Column(Text, nullable=True)  # mode="comparative" only: baseline-vs-improved voxel/Dice summary; null otherwise
+    # Validation-calibrated spatial refinement (2026-12-06), AdaMM rows only: a second mask derived
+    # from mask_relative_path by oncoscope.postprocessing.spatial_refinement, written next to it on
+    # request (POST /api/v1/jobs/{id}/refinement). The original mask is never modified.
+    refined_mask_relative_path = Column(String, nullable=True)
+    refinement_json = Column(Text, nullable=True)  # provenance: frozen config, hashes, removed volume
 
     job = relationship("InferenceJob", back_populates="result")
 

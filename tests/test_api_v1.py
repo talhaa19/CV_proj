@@ -1286,3 +1286,165 @@ def test_model_provenance_exposes_primary_adamm_provenance_alongside_historical(
 def test_robustness_results_discloses_primary_methodology_note():
     body = client.get("/api/v1/research/robustness-results").json()
     assert "primary_methodology_note" in body
+
+
+# ---------------------------------------------------- spatial refinement (2026-12-06) ---
+
+def _completed_adamm_job_for_refinement(monkeypatch):
+    """A completed AdaMM job on a 20^3 volume with T1Gd missing: one lesion
+    (ED shell around an ET core) inside a 16^3 'brain', an isolated 8 mm^3
+    edema fragment inside the brain and 8 ED voxels outside it."""
+    import time as _time
+
+    import nibabel as nib
+    import numpy as np
+    import oncoscope.api.main as main_mod
+    from oncoscope.inference.adamm_predict import AdaMMInferenceResult
+
+    study_id = client.post("/api/v1/studies", json={"name": "refinement test"}).json()["id"]
+    session = dbmod.get_session()
+    study = session.get(dbmod.Study, study_id)
+    brain = np.zeros((20, 20, 20), dtype=np.float32)
+    brain[2:18, 2:18, 2:18] = 100.0
+    for modality in ("T1", "T2", "FLAIR"):
+        rel_path = f"{study_id}/{modality}_brain.nii.gz"
+        abs_path = dbmod.storage_root() / rel_path
+        abs_path.parent.mkdir(parents=True, exist_ok=True)
+        nib.save(nib.Nifti1Image(brain, np.eye(4)), str(abs_path))
+        study.files.append(dbmod.StudyFile(modality=modality, relative_path=rel_path))
+    session.commit()
+    session.close()
+    assert client.post(f"/api/v1/studies/{study_id}/validate").json()["status"] == "validated"
+
+    masks = np.zeros((3, 20, 20, 20), dtype=np.uint8)
+    masks[1, 4:12, 4:12, 4:12] = 1
+    masks[1, 6:10, 6:10, 6:10] = 0
+    masks[2, 6:10, 6:10, 6:10] = 1
+    masks[1, 14:16, 14:16, 14:16] = 1
+    masks[1, 0:2, 0:2, 0:2] = 1
+
+    def fake_run_adamm_inference(**kwargs):
+        return AdaMMInferenceResult(
+            probabilities=masks.astype("float32"), binary_masks=masks, presence_probabilities=None,
+            affine=np.eye(4), original_shape=masks.shape[1:], present_modalities=["T1", "T2", "FLAIR"],
+            missing_modalities=["T1Gd"], latency_seconds=0.01, device="cpu",
+        )
+
+    monkeypatch.setattr(main_mod, "run_adamm_inference", fake_run_adamm_inference)
+    monkeypatch.setattr(main_mod, "_adamm_student_available", lambda: True)
+    job_id = client.post(f"/api/v1/studies/{study_id}/jobs", json={"mode": "adamm"}).json()["job_id"]
+    status = None
+    for _ in range(50):
+        status = client.get(f"/api/v1/jobs/{job_id}").json()["status"]
+        if status in ("completed", "failed"):
+            break
+        _time.sleep(0.1)
+    assert status == "completed"
+    return job_id
+
+
+def _calibrated_refinement(monkeypatch):
+    import oncoscope.api.main as main_mod
+    from oncoscope.postprocessing.spatial_refinement import RefinementConfig
+
+    config = RefinementConfig("C_test", foreground_mask=True, core_min_volume_mm3=5.0, edema_min_volume_mm3=50.0)
+    record = {"protocol_canonical_sha256": "test-protocol", "frozen_at": "2026-12-06T00:00:00+00:00", "test_verdict": None}
+    monkeypatch.setattr(main_mod, "load_selected_refinement_config", lambda: (config, record))
+
+
+def _sha256_bytes(data: bytes) -> str:
+    import hashlib
+
+    return hashlib.sha256(data).hexdigest()
+
+
+def test_refinement_is_a_separate_variant_and_the_adamm_result_never_changes(monkeypatch):
+    import nibabel as nib
+    import numpy as np
+
+    job_id = _completed_adamm_job_for_refinement(monkeypatch)
+    _calibrated_refinement(monkeypatch)
+    before = client.get(f"/api/v1/jobs/{job_id}/result").json()
+    assert before["available_variants"] == ["adamm"] and before["refinement"] is None
+    assert client.get(f"/api/v1/jobs/{job_id}/measurements?variant=refined").status_code == 404
+    assert client.get(f"/api/v1/jobs/{job_id}/refinement").status_code == 404
+    original_path = dbmod.storage_root() / before["mask_path"]
+    original_sha = _sha256_bytes(original_path.read_bytes())
+    adamm_measurements = client.get(f"/api/v1/jobs/{job_id}/measurements?variant=adamm").json()
+
+    # A T1Gd uploaded after the job ran was not an inference input, so it must not widen the
+    # foreground: it is nonzero everywhere and would otherwise keep the 8 voxels outside the brain.
+    session = dbmod.get_session()
+    study = session.get(dbmod.InferenceJob, job_id).study
+    late_path = f"{study.id}/T1Gd_uploaded_later.nii.gz"
+    nib.save(nib.Nifti1Image(np.full((20, 20, 20), 50.0, dtype=np.float32), np.eye(4)), str(dbmod.storage_root() / late_path))
+    study.files.append(dbmod.StudyFile(modality="T1Gd", relative_path=late_path))
+    session.commit()
+    session.close()
+
+    r = client.post(f"/api/v1/jobs/{job_id}/refinement")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["created"] is True and body["variant"] == "refined"
+    assert body["voxels_before"] == {"NET": 0, "ED": 464, "ET": 64}
+    assert body["voxels_after"] == {"NET": 0, "ED": 448, "ET": 64}
+    assert body["removed_outside_foreground_voxels"] == {"NET": 0, "ED": 8, "ET": 0}
+    assert body["components_removed"] == 1 and body["removed_component_volume_mm3"] == 8.0
+    assert body["foreground_modalities"] == ["FLAIR", "T1", "T2"]
+    assert body["source_mask_sha256"] == original_sha
+    assert body["config"]["name"] == "C_test" and body["protocol_canonical_sha256"] == "test-protocol"
+
+    # Baseline immutability: the AdaMM mask file, its measurements and its default exports are unchanged.
+    assert _sha256_bytes(original_path.read_bytes()) == original_sha
+    assert client.get(f"/api/v1/jobs/{job_id}/measurements?variant=adamm").json() == adamm_measurements
+    assert _sha256_bytes(client.get(f"/api/v1/jobs/{job_id}/export/nifti").content) == original_sha
+    default_export = client.get(f"/api/v1/jobs/{job_id}/export/json").json()
+    assert default_export["variant"] == "adamm" and default_export["measurements"] == adamm_measurements
+
+    # The refined variant drives measurements, exports, slices and meshes consistently.
+    refined = client.get(f"/api/v1/jobs/{job_id}/measurements?variant=refined").json()
+    assert refined["variant"] == "refined"
+    assert refined["ED"]["total_volume_mm3"] == 448.0
+    assert (adamm_measurements["ED"]["lesion_count"], refined["ED"]["lesion_count"]) == (3, 1)
+    assert refined["ET"] == adamm_measurements["ET"], "the kept lesion keeps its exact labels"
+    nifti = client.get(f"/api/v1/jobs/{job_id}/export/nifti?variant=refined")
+    assert nifti.status_code == 200 and "refined" in nifti.headers["content-disposition"]
+    assert _sha256_bytes(nifti.content) == body["refined_mask_sha256"]
+    exported_path = TMP_ROOT / f"{job_id}_refined_export.nii.gz"
+    exported_path.write_bytes(nifti.content)
+    exported = np.asarray(nib.load(str(exported_path)).dataobj)
+    assert exported.shape == (20, 20, 20, 3) and int(exported[..., 1].sum()) == 448 and not exported[0:2, 0:2, 0:2].any()
+    exported_json = client.get(f"/api/v1/jobs/{job_id}/export/json?variant=refined").json()
+    assert exported_json["variant"] == "refined" and exported_json["measurements"] == refined
+    assert exported_json["job"]["available_variants"] == ["adamm", "refined"]
+    assert exported_json["job"]["refinement"]["refined_mask_sha256"] == body["refined_mask_sha256"]
+    sliced = client.get(f"/api/v1/jobs/{job_id}/slices/axial/15?region=ED&variant=refined")
+    assert sliced.status_code == 200 and sliced.json()["variant"] == "refined"
+    mesh = client.get(f"/api/v1/jobs/{job_id}/mesh/ED?variant=refined")
+    assert mesh.status_code == 200 and mesh.content[:4] == b"glTF"
+
+    # Idempotent: a second request returns the stored variant instead of recomputing it.
+    again = client.post(f"/api/v1/jobs/{job_id}/refinement").json()
+    assert again["created"] is False and again["refined_mask_sha256"] == body["refined_mask_sha256"]
+    assert client.get(f"/api/v1/jobs/{job_id}/refinement").json()["refined_mask_sha256"] == body["refined_mask_sha256"]
+
+
+def test_refinement_refuses_legacy_unknown_and_uncalibrated_requests(monkeypatch):
+    import oncoscope.api.main as main_mod
+
+    assert client.post("/api/v1/jobs/does-not-exist/refinement").status_code == 404
+    adamm_job = _completed_adamm_job_for_refinement(monkeypatch)
+
+    def not_calibrated():
+        raise FileNotFoundError("configs/spatial_refinement_selected.json")
+
+    monkeypatch.setattr(main_mod, "load_selected_refinement_config", not_calibrated)
+    r = client.post(f"/api/v1/jobs/{adamm_job}/refinement")
+    assert r.status_code == 503 and "not calibrated" in r.json()["detail"]
+    assert client.get(f"/api/v1/jobs/{adamm_job}/measurements?variant=bogus").status_code == 400
+    assert client.get(f"/api/v1/jobs/{adamm_job}/export/nifti?variant=bogus").status_code == 400
+
+    _calibrated_refinement(monkeypatch)
+    legacy_job = _complete_baseline_job_with_mesh(monkeypatch, "legacy refinement refusal")
+    assert client.post(f"/api/v1/jobs/{legacy_job}/refinement").status_code == 400
+    assert client.get(f"/api/v1/jobs/{legacy_job}/result").json()["available_variants"] == ["improved"]

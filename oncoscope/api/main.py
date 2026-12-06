@@ -33,6 +33,9 @@ from pydantic import BaseModel
 
 from oncoscope.evaluation.tumor_analytics import connected_components, is_axis_aligned, physical_dimensions_mm, spacing_from_affine, total_volume_mm3
 from oncoscope.inference.adamm_predict import run_adamm_inference
+from oncoscope.postprocessing.spatial_refinement import SELECTED_CONFIG_PATH as REFINEMENT_SELECTED_CONFIG_PATH
+from oncoscope.postprocessing.spatial_refinement import anatomical_foreground, refine_segmentation
+from oncoscope.postprocessing.spatial_refinement import load_selected_config as load_selected_refinement_config
 from oncoscope.inference.model_registry import improved_checkpoint_metadata_path, is_improved_checkpoint_available, load_improved_model
 from oncoscope.inference.predict import (
     CheckpointRegistry,
@@ -466,6 +469,7 @@ def capabilities() -> dict:
         "whole_body_pet_ct_inference": "unavailable: no acquired PET/CT data or checkpoint (see docs/research/autopet_acquisition_plan.md)",
         "feature_distillation_training": "unavailable: implementation verified, no training run executed this session",
         "mesh_generation": "available",
+        "spatial_refinement": "available" if REFINEMENT_SELECTED_CONFIG_PATH.exists() else "unavailable: not calibrated yet (scripts/run_spatial_refinement_evaluation.py validate)",
         "research_use_only": True,
         "clinically_validated": False,
     }
@@ -1067,6 +1071,11 @@ def get_job_result(job_id: str) -> dict:
             "voxel_counts": voxel_counts,
             "mask_path": r.mask_relative_path,
             "comparison": json.loads(r.comparison_json) if r.comparison_json else None,
+            # Which `variant` values the viewer/measurement/mesh/export endpoints accept for this
+            # job, and the spatial-refinement provenance once a refined variant exists.
+            "available_variants": (["adamm", "refined"] if r.refined_mask_relative_path else ["adamm"]) if is_adamm
+            else (["improved", "baseline"] if r.baseline_mask_relative_path else ["improved"]),
+            "refinement": _refinement_provenance(r),
         }
     finally:
         session.close()
@@ -1104,21 +1113,40 @@ def _load_job_mask(session, job_id: str, variant: str = "improved") -> tuple[np.
     the kind of leaky-abstraction gap the directive's "explicit pipeline
     selection" item flags. Accepted as a real alias, not just permitted and
     silently remapped, so `variant` in the response actually reflects what
-    was asked for."""
-    if variant not in ("improved", "baseline", "adamm"):
-        raise HTTPException(status_code=400, detail="variant must be 'improved', 'adamm', or 'baseline'")
+    was asked for.
+
+    "refined" (2026-12-06): an AdaMM job's validation-calibrated spatial
+    refinement, available once POST /api/v1/jobs/{id}/refinement has
+    created it. "adamm" keeps returning the unchanged AdaMM mask."""
     job = session.get(dbmod.InferenceJob, job_id)
     if job is None or job.result is None:
+        if variant not in _MASK_VARIANTS:
+            raise HTTPException(status_code=400, detail=_VARIANT_DETAIL)
         raise HTTPException(status_code=404, detail=f"no completed result for job {job_id}")
-    if variant == "baseline":
-        if not job.result.baseline_mask_relative_path:
-            raise HTTPException(status_code=404, detail=f"job {job_id} has no persisted baseline mask (only comparative-mode jobs do)")
-        mask_path = dbmod.storage_root() / job.result.baseline_mask_relative_path
-    else:
-        mask_path = dbmod.storage_root() / job.result.mask_relative_path
-    img = nib.load(str(mask_path))
-    data = np.asarray(img.dataobj)  # (H, W, D, 3) TC/WT/ET
+    img = nib.load(str(_variant_mask_path(job, variant)))
+    data = np.asarray(img.dataobj)  # (H, W, D, 3): NET/ED/ET for AdaMM, TC/WT/ET for legacy
     return data, img.affine
+
+
+_MASK_VARIANTS = ("improved", "adamm", "baseline", "refined")
+_VARIANT_DETAIL = "variant must be 'improved', 'adamm', 'baseline', or 'refined'"
+
+
+def _variant_mask_path(job, variant: str) -> Path:
+    """The one place a result variant is mapped to a mask file, shared by the
+    viewer, measurement, mesh and export endpoints so they always agree."""
+    if variant not in _MASK_VARIANTS:
+        raise HTTPException(status_code=400, detail=_VARIANT_DETAIL)
+    result = job.result
+    if variant == "baseline":
+        if not result.baseline_mask_relative_path:
+            raise HTTPException(status_code=404, detail=f"job {job.id} has no persisted baseline mask (only comparative-mode jobs do)")
+        return dbmod.storage_root() / result.baseline_mask_relative_path
+    if variant == "refined":
+        if not result.refined_mask_relative_path:
+            raise HTTPException(status_code=404, detail=f"job {job.id} has no refined variant yet -- POST /api/v1/jobs/{job.id}/refinement creates it (AdaMM results only)")
+        return dbmod.storage_root() / result.refined_mask_relative_path
+    return dbmod.storage_root() / result.mask_relative_path
 
 
 @app.get("/api/v1/jobs/{job_id}/slices/{plane}/{index}")
@@ -1385,20 +1413,21 @@ def dashboard() -> dict:
 # -------------------------------------------------------------- EXPORTS -----
 
 @app.get("/api/v1/jobs/{job_id}/export/nifti")
-def export_nifti(job_id: str) -> FileResponse:
+def export_nifti(job_id: str, variant: str | None = None) -> FileResponse:
+    """`variant` as in the viewer endpoints; omitted = the job's primary mask (unchanged default)."""
     session = dbmod.get_session()
     try:
         job = session.get(dbmod.InferenceJob, job_id)
         if job is None or job.result is None:
             raise HTTPException(status_code=404, detail=f"no completed result for job {job_id}")
-        path = dbmod.storage_root() / job.result.mask_relative_path
+        path = _variant_mask_path(job, variant or "improved")
         return FileResponse(path, media_type="application/gzip", filename=path.name)
     finally:
         session.close()
 
 
 @app.get("/api/v1/jobs/{job_id}/export/json")
-def export_json(job_id: str) -> dict:
+def export_json(job_id: str, variant: str | None = None) -> dict:
     """Real bug found and fixed (2026-12-05, independent audit): this used
     to call get_measurements(job_id) with no variant, so its default
     ("improved") was used for EVERY job, including AdaMM ones -- the
@@ -1411,11 +1440,136 @@ def export_json(job_id: str) -> dict:
     self-reported variant label was wrong, silently mislabeling an AdaMM
     export as the legacy pipeline's output. Determines the real variant
     from the job's own model_variant instead of hardcoding "improved",
-    preserving the previous default for every non-AdaMM (legacy) job."""
+    preserving the previous default for every non-AdaMM (legacy) job.
+
+    `variant` (2026-12-06) selects which mask the measurements describe, e.g.
+    "refined"; the "job" block carries the refinement provenance either way."""
     result = get_job_result(job_id)
-    variant = "adamm" if result.get("model_variant") == "adamm" else "improved"
+    if variant is None:
+        variant = "adamm" if result.get("model_variant") == "adamm" else "improved"
     measurements = get_measurements(job_id, variant=variant)
-    return {"job": result, "measurements": measurements}
+    return {"job": result, "variant": variant, "measurements": measurements}
+
+
+# ------------------------------------------------------ SPATIAL REFINEMENT ---
+
+_REFINEMENT_NOT_CALIBRATED = (
+    "spatial refinement is not calibrated: configs/spatial_refinement_selected.json is written by "
+    "scripts/run_spatial_refinement_evaluation.py validate"
+)
+
+
+def _refinement_provenance(result_row) -> dict | None:
+    return json.loads(result_row.refinement_json) if result_row is not None and result_row.refinement_json else None
+
+
+def _sha256_file(path: Path) -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+@app.post("/api/v1/jobs/{job_id}/refinement")
+def create_refinement(job_id: str) -> dict:
+    """Optional analysis on a completed AdaMM job: validation-calibrated
+    spatial refinement (oncoscope.postprocessing.spatial_refinement) with the
+    configuration frozen by the validation phase. Writes a second mask next to
+    the original and records its provenance; the original mask and everything
+    derived from it stay available unchanged as variant "adamm". Idempotent:
+    a job is refined once, and later calls return the stored provenance."""
+    with _mesh_lock(f"refinement:{job_id}"):
+        session = dbmod.get_session()
+        try:
+            job = session.get(dbmod.InferenceJob, job_id)
+            if job is None or job.result is None or job.status != "completed":
+                raise HTTPException(status_code=404, detail=f"no completed result for job {job_id}")
+            row = job.result
+            if row.model_variant != "adamm":
+                raise HTTPException(status_code=400, detail="spatial refinement applies to AdaMM results (NET/ED/ET) only")
+            existing = _refinement_provenance(row)
+            if existing and row.refined_mask_relative_path and (dbmod.storage_root() / row.refined_mask_relative_path).exists():
+                return {"job_id": job_id, "variant": "refined", "created": False, **existing}
+            try:
+                config, record = load_selected_refinement_config()
+            except FileNotFoundError:
+                raise HTTPException(status_code=503, detail=_REFINEMENT_NOT_CALIBRATED)
+
+            source_path = dbmod.storage_root() / row.mask_relative_path
+            image = nib.load(str(source_path))
+            masks = np.asarray(image.dataobj, dtype=np.uint8).transpose(3, 0, 1, 2)
+            # Only the modalities this job's inference actually used: a file uploaded to the
+            # study after the job ran is listed in the job's missing_modalities and stays out.
+            missing = set(row.missing_modalities.split(",")) if row.missing_modalities else set()
+            inputs = {
+                f.modality: dbmod.storage_root() / f.relative_path
+                for f in job.study.files if f.modality in ADAMM_REQUIRED_MODALITIES and f.modality not in missing
+            }
+            if not inputs:
+                raise HTTPException(status_code=409, detail="no input MRI is stored for this study, so the anatomical foreground cannot be computed")
+            arrays = [np.asarray(nib.load(str(path)).dataobj) for path in inputs.values()]
+            started = time.perf_counter()
+            try:
+                foreground = anatomical_foreground(arrays)
+                refined, report = refine_segmentation(masks, foreground, float(abs(np.linalg.det(image.affine[:3, :3]))), config)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=f"spatial refinement cannot run on this result: {exc}")
+            seconds = time.perf_counter() - started
+
+            out_path = study_dir(job.study_id) / f"job_{job.id}_refined_mask.nii.gz"
+            tmp_path = out_path.with_name(f".{out_path.stem}.{uuid.uuid4().hex}.tmp.nii.gz")
+            try:
+                nib.save(nib.Nifti1Image(refined.transpose(1, 2, 3, 0), image.affine), str(tmp_path))
+                os.replace(tmp_path, out_path)
+            finally:
+                tmp_path.unlink(missing_ok=True)
+
+            removed = report.removed_components
+            provenance = {
+                "method": "validation-calibrated spatial refinement (oncoscope.postprocessing.spatial_refinement)",
+                "config": config.to_dict(),
+                "protocol_canonical_sha256": record.get("protocol_canonical_sha256"),
+                "selection_frozen_at": record.get("frozen_at"),
+                "test_verdict": (record.get("test_verdict") or {}).get("verdict"),
+                "source_variant": "adamm",
+                "source_mask": row.mask_relative_path,
+                "source_mask_sha256": _sha256_file(source_path),
+                "refined_mask": str(out_path.relative_to(dbmod.storage_root())),
+                "refined_mask_sha256": _sha256_file(out_path),
+                "foreground_modalities": sorted(inputs),
+                "voxels_before": report.voxels_before,
+                "voxels_after": report.voxels_after,
+                "removed_outside_foreground_voxels": report.removed_outside_foreground_voxels,
+                "components_considered": report.n_components_considered,
+                "components_removed": len(removed),
+                "removed_component_volume_mm3": float(sum(c["volume_mm3"] for c in removed)),
+                "latency_seconds": seconds,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+            row.refined_mask_relative_path = provenance["refined_mask"]
+            row.refinement_json = json.dumps(provenance)
+            session.commit()
+            return {"job_id": job_id, "variant": "refined", "created": True, **provenance}
+        finally:
+            session.close()
+
+
+@app.get("/api/v1/jobs/{job_id}/refinement")
+def get_refinement(job_id: str) -> dict:
+    session = dbmod.get_session()
+    try:
+        job = session.get(dbmod.InferenceJob, job_id)
+        if job is None or job.result is None:
+            raise HTTPException(status_code=404, detail=f"no completed result for job {job_id}")
+        provenance = _refinement_provenance(job.result)
+        if provenance is None:
+            raise HTTPException(status_code=404, detail=f"job {job_id} has no refined variant yet -- POST /api/v1/jobs/{job_id}/refinement creates it")
+        return {"job_id": job_id, "variant": "refined", **provenance}
+    finally:
+        session.close()
 
 
 # --------------------------------------------------------- WHOLE-BODY PET/CT

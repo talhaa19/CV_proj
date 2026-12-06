@@ -48,6 +48,7 @@
     "/api/v1/system/ready": {
       "get": {
         "summary": "Readiness",
+        "description": "Manual-acceptance-testing finding (2026-12-05, item 5): the overall\n`ready` flag was computed as all(...) over ONLY legacy-MSD checks\n(database, the legacy SegResNet checkpoint, and the legacy MSD dataset\nmanifest) -- a deployment with AdaMM (the primary, instructor-approved\nmethodology) fully trained and evaluated, but with the legacy MSD\ncheckpoint/manifest never downloaded, was reported globally \"not\nready\" even though its primary functionality works fine. `adamm_model`\nnow reports AdaMM's own readiness directly (see\n_adamm_model_readiness, which never touches any MSD path); `ready` is\ntrue whenever the database works AND at least one real inference\npipeline -- primary (AdaMM) or legacy -- is actually available. The\nlegacy checks are still reported for visibility, they just no longer\nmake primary-methodology readiness depend on legacy MSD artifacts.",
         "operationId": "readiness_api_v1_system_ready_get",
         "responses": {
           "200": {
@@ -355,6 +356,53 @@
         }
       }
     },
+    "/api/v1/studies/{study_id}/files/{file_id}/source": {
+      "get": {
+        "summary": "Get Study File Source",
+        "description": "Backend-correction directive (2026-12-05, item 3): genuine historical\nMRI source retrieval. Previously there was no way to fetch the actual\noriginal uploaded volume back from the server at all -- the frontend's\nsource-attachment control (frontend/src/anatomy.tsx) could only verify a\nfile the OPERATOR manually re-selected from their own disk, with no\nbackend-confirmed identity or geometry to check it against (see\ndocs/handoff/FINAL_FRONTEND_VERIFICATION.md, backend limitation #6).\n\nSafety, deliberately NOT just \"serve relative_path\":\n- file_id must belong to study_id (a file_id from a DIFFERENT study is\n  rejected with 404, not silently served -- file_id alone is not treated\n  as sufficient authorization).\n- the resolved path is re-verified to actually live under storage_root()\n  before FileResponse ever touches it, even though relative_path was\n  already sanitized once at upload time (oncoscope.storage.files.save_upload\n  raises PathTraversalError on write) -- this is a second, independent\n  check at read time rather than trusting that invariant never regresses.\n- the caller never supplies or sees a filesystem path, only the opaque\n  study_id/file_id the API itself issued at upload time.",
+        "operationId": "get_study_file_source_api_v1_studies__study_id__files__file_id__source_get",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/studies/{study_id}/upload": {
       "post": {
         "summary": "Upload Scan",
@@ -418,6 +466,7 @@
     "/api/v1/studies/{study_id}/validate": {
       "post": {
         "summary": "Validate Study",
+        "description": "Real finding (not assumed): this previously only recognized the\nlegacy MSD modality names (FLAIR/T1w/T1gd/T2w) -- a study uploaded with\nAdaMM's own names (T1/T1Gd/T2/FLAIR, see\noncoscope.preprocessing.adamm_transforms.PRETREAT_MODALITY_ORDER) would\nbe reported as missing every modality, even with all four files\npresent.\n\nDirective follow-up (2026-12-05, \"PREPARE FINAL DELIVERY\"): `Study.pipeline`\nnow exists (nullable) specifically to eliminate the ambiguity this\nfunction otherwise has to infer -- a study using only \"FLAIR\" (valid in\nboth conventions) used to tie, and the tie-break favored legacy. If the\nstudy was created with an explicit `pipeline`, that is now used directly\nand no inference happens. If `pipeline` is unset (None -- any study\ncreated before this column existed, or one the caller didn't specify),\nthe original inference heuristic still applies, checked in priority\norder: AdaMM first, since it's the primary methodology; if neither\nconvention's modality set is complete, reports against whichever has\nfewer missing entries (strict `<`, ties favor legacy, same as before).",
         "operationId": "validate_study_api_v1_studies__study_id__validate_post",
         "parameters": [
           {
@@ -671,6 +720,16 @@
               "default": "WT",
               "title": "Region"
             }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "improved",
+              "title": "Variant"
+            }
           }
         ],
         "responses": {
@@ -712,6 +771,16 @@
               "type": "string",
               "title": "Job Id"
             }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "improved",
+              "title": "Variant"
+            }
           }
         ],
         "responses": {
@@ -743,6 +812,7 @@
     "/api/v1/jobs/{job_id}/mesh/{region}": {
       "get": {
         "summary": "Get Mesh",
+        "description": "Manual-acceptance-testing findings (2026-12-05/06, items 3 and 6): this used to re-run\nmarching cubes and overwrite the cached .glb on EVERY request. The endpoint is sync, so\nFastAPI runs concurrent requests in parallel threads; on Windows, replacing a file that a\nconcurrent FileResponse has open fails (MoveFileEx, no FILE_SHARE_DELETE), and opening it\nmid-replace can fail too -- reproduced as intermittent 500s under concurrent load. Each\n(job, region, variant) mesh is now written exactly once, under a per-key lock, via a temp\nfile renamed onto a path that does not exist yet; after that it is only ever read, so no\nreader can race a writer.",
         "operationId": "get_mesh_api_v1_jobs__job_id__mesh__region__get",
         "parameters": [
           {
@@ -771,6 +841,16 @@
               "type": "string",
               "default": "glb",
               "title": "Format"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "improved",
+              "title": "Variant"
             }
           }
         ],
@@ -990,6 +1070,7 @@
     "/api/v1/jobs/{job_id}/export/nifti": {
       "get": {
         "summary": "Export Nifti",
+        "description": "`variant` as in the viewer endpoints; omitted = the job's primary mask (unchanged default).",
         "operationId": "export_nifti_api_v1_jobs__job_id__export_nifti_get",
         "parameters": [
           {
@@ -999,6 +1080,22 @@
             "schema": {
               "type": "string",
               "title": "Job Id"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variant"
             }
           }
         ],
@@ -1027,7 +1124,66 @@
     "/api/v1/jobs/{job_id}/export/json": {
       "get": {
         "summary": "Export Json",
+        "description": "Real bug found and fixed (2026-12-05, independent audit): this used\nto call get_measurements(job_id) with no variant, so its default\n(\"improved\") was used for EVERY job, including AdaMM ones -- the\nexported \"measurements\" block reported variant=\"improved\" for an\nAdaMM job even though \"job\" (get_job_result) correctly said\nmodel_variant=\"adamm\" in the same response. The underlying mask file\nread is the same either way (see _load_job_mask's own docstring: an\nAdaMM job's mask lives at the same field an \"improved\" job's does), so\nthe volumes/lesion counts were numerically correct -- only the\nself-reported variant label was wrong, silently mislabeling an AdaMM\nexport as the legacy pipeline's output. Determines the real variant\nfrom the job's own model_variant instead of hardcoding \"improved\",\npreserving the previous default for every non-AdaMM (legacy) job.\n\n`variant` (2026-12-06) selects which mask the measurements describe, e.g.\n\"refined\"; the \"job\" block carries the refinement provenance either way.",
         "operationId": "export_json_api_v1_jobs__job_id__export_json_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variant"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Export Json Api V1 Jobs  Job Id  Export Json Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{job_id}/refinement": {
+      "post": {
+        "summary": "Create Refinement",
+        "description": "Optional analysis on a completed AdaMM job: validation-calibrated\nspatial refinement (oncoscope.postprocessing.spatial_refinement) with the\nconfiguration frozen by the validation phase. Writes a second mask next to\nthe original and records its provenance; the original mask and everything\nderived from it stay available unchanged as variant \"adamm\". Idempotent:\na job is refined once, and later calls return the stored provenance.",
+        "operationId": "create_refinement_api_v1_jobs__job_id__refinement_post",
         "parameters": [
           {
             "name": "job_id",
@@ -1047,7 +1203,46 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": true,
-                  "title": "Response Export Json Api V1 Jobs  Job Id  Export Json Get"
+                  "title": "Response Create Refinement Api V1 Jobs  Job Id  Refinement Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Get Refinement",
+        "operationId": "get_refinement_api_v1_jobs__job_id__refinement_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Refinement Api V1 Jobs  Job Id  Refinement Get"
                 }
               }
             }
@@ -1103,6 +1298,17 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "pipeline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline"
           }
         },
         "type": "object",
