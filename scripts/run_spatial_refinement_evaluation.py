@@ -21,6 +21,11 @@ figures   Before/after overlays from the cached test masks.
 report    experiment_artifact.json (registered with the backend by
           scripts/register_spatial_refinement_experiment.py) and RESULTS.md,
           built only from the files the earlier phases wrote.
+confirm   Protocol v2 (configs/spatial_refinement_protocol_v2.json): the
+          confirmatory test of B against A on the 26 test patients v1 did not
+          use. Refuses to run unless the protocol and this analysis code are
+          committed unchanged and pushed to origin/main, and runs only once.
+          Writes artifacts/spatial_refinement/confirmatory_v2/.
 
 Never trains, never changes weights and never touches the backend database.
 Baseline masks are cached under data/processed/spatial_refinement_cache/
@@ -33,6 +38,7 @@ import csv
 import hashlib
 import json
 import math
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -60,6 +66,19 @@ PROTOCOL_PATH = ROOT / "configs" / "spatial_refinement_protocol.json"
 SELECTED_PATH = ROOT / "configs" / "spatial_refinement_selected.json"
 CACHE_DIR = ROOT / "data" / "processed" / "spatial_refinement_cache"
 OUT_DIR = ROOT / "artifacts" / "spatial_refinement"
+PROTOCOL_V2_PATH = ROOT / "configs" / "spatial_refinement_protocol_v2.json"
+OUT_DIR_V2 = OUT_DIR / "confirmatory_v2"
+# Code that produces protocol v2's numbers; it must be committed unchanged before the run.
+V2_ANALYSIS_CODE = (
+    "scripts/run_spatial_refinement_evaluation.py",
+    "oncoscope/postprocessing/spatial_refinement.py",
+    "oncoscope/evaluation/metrics.py",
+    "oncoscope/inference/adamm_predict.py",
+)
+V2_KEYS = (
+    "class_mean_dice", "WT_fp_volume_mm3", "WT_fn_volume_mm3", "WT_dice", "WT_hd95_mm",
+    "WT_precision", "WT_recall", "WT_n_pred_lesions", "WT_lesion_tp",
+)
 REGIONS = ("NET", "ED", "ET", "WT")
 CLASS_REGIONS = ("NET", "ED", "ET")
 SUMMARY_KEYS = [
@@ -413,11 +432,76 @@ def lost_lesion_details(masks: np.ndarray, refined: np.ndarray, foreground: np.n
     return lost
 
 
-def run_figures(args) -> None:
+def _repo_path(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def figure_picks(keyed: dict, patients: list[str], condition: str, config_name: str) -> list[tuple[str, str]]:
+    """The cases drawn for one condition, by a fixed rule: the largest false-positive reduction
+    and, if any case's false-negative volume rose, the largest increase."""
+    fp_gain = {p: float(keyed[(p, condition, "A")]["WT_fp_volume_mm3"]) - float(keyed[(p, condition, config_name)]["WT_fp_volume_mm3"]) for p in patients}
+    fn_cost = {p: float(keyed[(p, condition, config_name)]["WT_fn_volume_mm3"]) - float(keyed[(p, condition, "A")]["WT_fn_volume_mm3"]) for p in patients}
+    picks = [("largest_fp_reduction", max(patients, key=lambda p: (fp_gain[p], p)))]
+    worst = max(patients, key=lambda p: (fn_cost[p], p))
+    if fn_cost[worst] > 0:
+        picks.append(("largest_fn_increase", worst))
+    return picks
+
+
+def render_case_figure(pid: str, condition: str, reason: str, protocol: dict, checkpoints, config: RefinementConfig,
+                       keyed: dict, figure_dir: Path, case_label: str) -> dict:
+    """FLAIR with ground truth, A and `config` side by side; voxels `config` removed outlined."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    masks, affine, _ = cached_baseline(pid, condition, protocol, checkpoints)
+    voxel_volume = float(np.prod(spacing_from_affine(affine)))
+    images = load_modalities(pid, protocol["conditions"][condition])
+    foreground = anatomical_foreground(images.values()) if config.foreground_mask else None
+    refined, _ = refine_segmentation(masks, foreground, voxel_volume, config)
+    removed = masks.any(axis=0) & ~refined.any(axis=0)
+    gt = load_ground_truth(pid)
+    gt_labels, a_labels, r_labels = masks_to_label_map(gt), masks_to_label_map(masks), masks_to_label_map(refined)
+    # Row 1: for the false-negative case, the slice where refinement removed the most
+    # true-positive voxels, zoomed on them; otherwise the slice where it removed the most.
+    # Row 2: the largest ground-truth area, to show whether the main lesion survived.
+    removed_tp = removed & gt.any(axis=0)
+    slices = []  # (why, axial slice, zoom centre or None)
+    if reason == "largest_fn_increase" and removed_tp.any():
+        axial = int(np.argmax(removed_tp.sum(axis=(0, 1))))
+        xs, ys = np.nonzero(removed_tp[:, :, axial])
+        slices.append(("most true-positive voxels removed, zoomed", axial, (int(xs.mean()), int(ys.mean()))))
+    elif removed.any():
+        slices.append(("most voxels removed", int(np.argmax(removed.sum(axis=(0, 1)))), None))
+    gt_slice = int(np.argmax(gt.any(axis=0).sum(axis=(0, 1))))
+    if not slices or slices[0][1] != gt_slice:
+        slices.append(("largest ground-truth area", gt_slice, None))
+    a, c = keyed[(pid, condition, "A")], keyed[(pid, condition, config.name)]
+    fig, axes = plt.subplots(len(slices), 3, figsize=(10.5, 3.7 * len(slices)), squeeze=False)
+    for row_axes, (why, axial, centre) in zip(axes, slices):
+        window = (slice(None), slice(None))
+        if centre is not None:  # 64 x 64 voxel window around the removed true positives
+            x0 = min(max(centre[0] - 32, 0), gt.shape[1] - 64)
+            y0 = min(max(centre[1] - 32, 0), gt.shape[2] - 64)
+            window = (slice(x0, x0 + 64), slice(y0, y0 + 64))
+        flair = images["FLAIR"][:, :, axial][window]
+        _overlay(row_axes[0], flair, gt_labels[:, :, axial][window], f"Ground truth, axial {axial}\n{why}")
+        _overlay(row_axes[1], flair, a_labels[:, :, axial][window], f"A: AdaMM\ncase WT Dice {float(a['WT_dice']):.3f}, FP {float(a['WT_fp_volume_mm3']) / 1000:.1f} mL")
+        _overlay(row_axes[2], flair, r_labels[:, :, axial][window], f"{config.name}\ncase WT Dice {float(c['WT_dice']):.3f}, FP {float(c['WT_fp_volume_mm3']) / 1000:.1f} mL", removed[:, :, axial][window])
+    fig.suptitle(f"{pid}, {condition.replace('_', ' ')}, {case_label}. NET red, ED green, ET yellow; magenta outline = removed by refinement", fontsize=9)
+    fig.tight_layout()
+    figure_dir.mkdir(parents=True, exist_ok=True)
+    out = figure_dir / f"{condition}_{reason}_{pid}.png"
+    fig.savefig(out, dpi=130)
+    plt.close(fig)
+    return {"file": _repo_path(out), "patient": pid, "condition": condition, "reason": reason, "axial_slices": [s for _, s, _ in slices]}
+
+
+def run_figures(args) -> None:
     protocol, _ = load_protocol()
     record = json.loads(SELECTED_PATH.read_text())
     summary = json.loads((OUT_DIR / "test_summary.json").read_text())
@@ -425,57 +509,11 @@ def run_figures(args) -> None:
     rows = list(csv.DictReader(open(OUT_DIR / "test_per_case.csv", newline="")))
     keyed = {(r["patient"], r["condition"], r["config"]): r for r in rows}
     checkpoints = verify_checkpoints(protocol)
-    figure_dir = OUT_DIR / "figures"
-    figure_dir.mkdir(parents=True, exist_ok=True)
-    written = []
-    for condition in protocol["conditions"]:
-        cases = [p for p in protocol["test"]["patients"]]
-        fp_gain = {p: float(keyed[(p, condition, "A")]["WT_fp_volume_mm3"]) - float(keyed[(p, condition, selected.name)]["WT_fp_volume_mm3"]) for p in cases}
-        fn_cost = {p: float(keyed[(p, condition, selected.name)]["WT_fn_volume_mm3"]) - float(keyed[(p, condition, "A")]["WT_fn_volume_mm3"]) for p in cases}
-        picks = [("largest_fp_reduction", max(cases, key=lambda p: (fp_gain[p], p)))]
-        worst = max(cases, key=lambda p: (fn_cost[p], p))
-        if fn_cost[worst] > 0:
-            picks.append(("largest_fn_increase", worst))
-        for reason, pid in picks:
-            masks, affine, _ = cached_baseline(pid, condition, protocol, checkpoints)
-            voxel_volume = float(np.prod(spacing_from_affine(affine)))
-            images = load_modalities(pid, protocol["conditions"][condition])
-            refined, _ = refine_segmentation(masks, anatomical_foreground(images.values()), voxel_volume, selected)
-            removed = masks.any(axis=0) & ~refined.any(axis=0)
-            gt = load_ground_truth(pid)
-            gt_labels, a_labels, r_labels = masks_to_label_map(gt), masks_to_label_map(masks), masks_to_label_map(refined)
-            # Row 1: for the false-negative case, the slice where refinement removed the most
-            # true-positive voxels, zoomed on them; otherwise the slice where it removed the most.
-            # Row 2: the largest ground-truth area, to show whether the main lesion survived.
-            removed_tp = removed & gt.any(axis=0)
-            rows = []  # (why, axial slice, zoom centre or None)
-            if reason == "largest_fn_increase" and removed_tp.any():
-                axial = int(np.argmax(removed_tp.sum(axis=(0, 1))))
-                xs, ys = np.nonzero(removed_tp[:, :, axial])
-                rows.append(("most true-positive voxels removed, zoomed", axial, (int(xs.mean()), int(ys.mean()))))
-            elif removed.any():
-                rows.append(("most voxels removed", int(np.argmax(removed.sum(axis=(0, 1)))), None))
-            gt_slice = int(np.argmax(gt.any(axis=0).sum(axis=(0, 1))))
-            if not rows or rows[0][1] != gt_slice:
-                rows.append(("largest ground-truth area", gt_slice, None))
-            a, c = keyed[(pid, condition, "A")], keyed[(pid, condition, selected.name)]
-            fig, axes = plt.subplots(len(rows), 3, figsize=(10.5, 3.7 * len(rows)), squeeze=False)
-            for row_axes, (why, axial, centre) in zip(axes, rows):
-                window = (slice(None), slice(None))
-                if centre is not None:  # 64 x 64 voxel window around the removed true positives
-                    x0 = min(max(centre[0] - 32, 0), gt.shape[1] - 64)
-                    y0 = min(max(centre[1] - 32, 0), gt.shape[2] - 64)
-                    window = (slice(x0, x0 + 64), slice(y0, y0 + 64))
-                flair = images["FLAIR"][:, :, axial][window]
-                _overlay(row_axes[0], flair, gt_labels[:, :, axial][window], f"Ground truth, axial {axial}\n{why}")
-                _overlay(row_axes[1], flair, a_labels[:, :, axial][window], f"A: AdaMM\ncase WT Dice {float(a['WT_dice']):.3f}, FP {float(a['WT_fp_volume_mm3']) / 1000:.1f} mL")
-                _overlay(row_axes[2], flair, r_labels[:, :, axial][window], f"{selected.name}\ncase WT Dice {float(c['WT_dice']):.3f}, FP {float(c['WT_fp_volume_mm3']) / 1000:.1f} mL", removed[:, :, axial][window])
-            fig.suptitle(f"{pid}, {condition.replace('_', ' ')}, held-out test case. NET red, ED green, ET yellow; magenta outline = removed by refinement", fontsize=9)
-            fig.tight_layout()
-            out = figure_dir / f"{condition}_{reason}_{pid}.png"
-            fig.savefig(out, dpi=130)
-            plt.close(fig)
-            written.append({"file": str(out.relative_to(ROOT)).replace("\\", "/"), "patient": pid, "condition": condition, "reason": reason, "axial_slices": [s for _, s, _ in rows]})
+    written = [
+        render_case_figure(pid, condition, reason, protocol, checkpoints, selected, keyed, OUT_DIR / "figures", "held-out test case")
+        for condition in protocol["conditions"]
+        for reason, pid in figure_picks(keyed, protocol["test"]["patients"], condition, selected.name)
+    ]
     write_json(OUT_DIR / "figures" / "index.json", {"selected": selected.name, "verdict": summary["verdict"], "figures": written})
     print("\n".join(w["file"] for w in written))
 
@@ -499,10 +537,10 @@ def run_figures(args) -> None:
 
 
 def patient_cluster_bootstrap(rows: list[dict], baseline: str, candidate: str, key: str, n_boot: int = 1000, seed: int = 42) -> dict:
-    """Post-hoc sensitivity check, not part of the pre-registered verdict:
-    the same paired difference (candidate - baseline) with patients, not
-    cases, as the resampling unit, because each test patient contributes a
-    complete and a missing-T1Gd case that are not independent."""
+    """Paired difference (candidate - baseline) with patients, not cases, as
+    the resampling unit, because each patient contributes a complete and a
+    missing-T1Gd case that are not independent. A post-hoc check in protocol
+    v1; the pre-registered primary interval in protocol v2."""
     keyed = {(r["patient"], r["condition"], r["config"]): r for r in rows}
     patients = sorted({r["patient"] for r in rows})
     conditions = sorted({r["condition"] for r in rows})
@@ -641,16 +679,197 @@ def run_report(args) -> None:
     print(description)
 
 
+# ------------------------------------------------------------ protocol v2 ---
+
+def remaining_test_patients(split: dict, protocol_v1: dict) -> list[str]:
+    """Every test patient protocol v1 did not use, sorted."""
+    used = set(protocol_v1["test"]["patients"]) | set(protocol_v1["validation"]["patients"])
+    return [p for p in sorted(split["split"]["test"]) if p not in used]
+
+
+def check_v2_patients(protocol: dict) -> list[str]:
+    """The protocol's patient list must be exactly the split's test patients that v1 did not use."""
+    split = json.loads((ROOT / protocol["split"]["path"]).read_text())
+    if split["hash"] != protocol["split"]["hash"]:
+        raise SystemExit("the split's hash differs from the one in protocol v2")
+    v1_path = ROOT / protocol["relation_to_v1"]["protocol_v1"]
+    if canonical_json_sha256(v1_path) != protocol["relation_to_v1"]["protocol_v1_canonical_sha256"]:
+        raise SystemExit("protocol v1 changed; protocol v2's patients are defined relative to it")
+    expected = remaining_test_patients(split, json.loads(v1_path.read_text()))
+    if protocol["patients"]["list"] != expected or protocol["patients"]["n"] != len(expected):
+        raise SystemExit("protocol v2's patient list is not sorted(split.test) minus v1's patients")
+    return expected
+
+
+def _git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def verify_preregistration(protocol_path: Path, code_paths) -> dict:
+    """Protocol v2 counts as pre-registered only if it and the code that analyses it are
+    committed unchanged, and both commits are already on origin/main."""
+    rel = protocol_path.relative_to(ROOT).as_posix()
+    dirty = _git("status", "--porcelain", "--", rel, *code_paths)
+    if dirty:
+        raise SystemExit(f"uncommitted changes; commit and push them before the confirmatory run:\n{dirty}")
+    protocol_commit = _git("log", "-1", "--format=%H", "--", rel)
+    if not protocol_commit:
+        raise SystemExit(f"{rel} has never been committed")
+    head = _git("rev-parse", "HEAD")
+    for commit in (protocol_commit, head):
+        if "origin/main" not in _git("branch", "-r", "--contains", commit).split():
+            raise SystemExit(f"commit {commit[:12]} is not on origin/main yet; push it before the confirmatory run")
+    return {
+        "protocol_commit": protocol_commit,
+        "protocol_committed_at": _git("show", "-s", "--format=%cI", protocol_commit),
+        "code_commit": head,
+    }
+
+
+def _digits(key: str) -> int:
+    """Decimals for a difference: volumes, distances and counts need fewer than scores."""
+    return 1 if key.endswith(("_mm3", "_mm", "_lesions", "_tp")) else 4
+
+
+def _v2_results_markdown(summary: dict, protocol: dict) -> str:
+    reg, by = summary["preregistration"], summary["by_config"]
+    conditions = list(protocol["conditions"])
+    lines = [
+        "# Spatial refinement, protocol v2: confirmatory test of foreground masking", "",
+        "Generated by `scripts/run_spatial_refinement_evaluation.py confirm`. Protocol "
+        f"`configs/spatial_refinement_protocol_v2.json`, canonical SHA-256 `{summary['protocol_canonical_sha256']}`, "
+        f"committed in `{reg['protocol_commit'][:12]}` at {reg['protocol_committed_at']}; analysis code at "
+        f"`{reg['code_commit'][:12]}`; run started {summary['run_started_at']}.", "",
+        f"B (predictions outside the anatomical foreground removed, nothing else) against A (AdaMM unchanged) on "
+        f"{len(summary['patients'])} test patients no earlier step had used, with and without T1Gd: {summary['n_cases']} paired cases. "
+        "Model, inference and metrics as in protocol v1.", "",
+    ]
+    for condition in conditions:
+        lines += [f"## {condition}", "", *_metric_table(by, ["A", "B"], condition), ""]
+    lines += ["## Both conditions", "", *_metric_table(by, ["A", "B"], "all"), ""]
+    primary = summary["primary_patient_cluster_bootstrap"]
+    boot = protocol["primary_analysis"]
+    lines += [
+        f"## Primary analysis: B minus A, patients resampled ({boot['n_boot']} resamples, seed {boot['seed']})", "",
+        "| Metric | Mean difference | 95% CI | Patients | Cases used |", "|---|---|---|---|---|",
+        *[f"| {key} | {_fmt(s['mean_diff'], _digits(key))} | {_fmt(s['ci_low'], _digits(key))} to {_fmt(s['ci_high'], _digits(key))} | {s['n_patients']} | {s['n_cases']} |" for key, s in primary.items()], "",
+    ]
+    lesion = summary["lesion_constraint"]
+    lines += [
+        f"Matched ground-truth lesions: A {by['A']['matched_gt_lesions_total']}, B {by['B']['matched_gt_lesions_total']} of {by['A']['gt_lesions_total']}. "
+        f"Cases where B matched fewer lesions than A: {len(lesion['cases_losing_lesions'])}"
+        + (" (" + ", ".join(f"{x['patient']} {x['condition']}" for x in lesion["cases_losing_lesions"]) + ")" if lesion["cases_losing_lesions"] else "") + ".",
+        f"Cases where B removed nothing: {len(summary['cases_where_B_removed_nothing'])} of {summary['n_cases']}.", "",
+        f"**Pre-registered verdict: {summary['verdict']}.**", "",
+        "## Secondary: per condition, patients resampled", "",
+        "| Condition | Class-mean Dice difference (95% CI) | WT FP volume difference, mm³ (95% CI) |", "|---|---|---|",
+        *[
+            f"| {c} | {_fmt(s['class_mean_dice']['mean_diff'], 4)} ({_fmt(s['class_mean_dice']['ci_low'], 4)} to {_fmt(s['class_mean_dice']['ci_high'], 4)}) "
+            f"| {_fmt(s['WT_fp_volume_mm3']['mean_diff'], 1)} ({_fmt(s['WT_fp_volume_mm3']['ci_low'], 1)} to {_fmt(s['WT_fp_volume_mm3']['ci_high'], 1)}) |"
+            for c, s in summary["primary_by_condition"].items()
+        ], "",
+        "## Secondary: cases resampled, as in protocol v1 (1000 resamples, seed 42)", "",
+        "| Metric | Mean difference | 95% CI | Pairs used | Higher | Lower |", "|---|---|---|---|---|---|",
+        *[
+            f"| {key} | {_fmt(s['mean_diff'], _digits(key))} | {_fmt(s['ci_low'], _digits(key))} to {_fmt(s['ci_high'], _digits(key))} | {s['n_pairs']} | {s['n_higher']} | {s['n_lower']} |"
+            for key, s in summary["secondary_case_level_bootstrap"].items() if isinstance(s, dict)
+        ], "",
+        "## Figures", "",
+        *[f"- `{f['file']}`: {f['patient']}, {f['condition']}, {f['reason'].replace('_', ' ')}, axial slices {', '.join(map(str, f['axial_slices']))}" for f in summary["figures"]], "",
+    ]
+    return "\n".join(lines)
+
+
+def run_confirm(args) -> None:
+    """Protocol v2, run once: B against A on the 26 test patients v1 did not use."""
+    protocol = json.loads(PROTOCOL_V2_PATH.read_text())
+    protocol_sha = canonical_json_sha256(PROTOCOL_V2_PATH)
+    summary_path = OUT_DIR_V2 / "summary.json"
+    if summary_path.exists():
+        raise SystemExit(f"{summary_path} exists: protocol v2 runs once. Remove it only deliberately, and record why with the results.")
+    registration = verify_preregistration(PROTOCOL_V2_PATH, V2_ANALYSIS_CODE)
+    patients = check_v2_patients(protocol)
+    checkpoints = verify_checkpoints(protocol)
+    spec, boot = protocol["configurations"], protocol["primary_analysis"]
+    a_config, b_config = RefinementConfig(**spec["A"]), RefinementConfig(**spec["B"])
+    started = datetime.now(timezone.utc).isoformat()
+
+    rows = evaluate_cohort("confirmatory_v2", patients, protocol, [a_config, b_config], checkpoints)
+    write_rows_csv(OUT_DIR_V2 / "per_case.csv", rows)
+    primary = {key: patient_cluster_bootstrap(rows, "A", "B", key, boot["n_boot"], boot["seed"]) for key in V2_KEYS}
+    by_condition = {
+        c: {key: patient_cluster_bootstrap([r for r in rows if r["condition"] == c], "A", "B", key, boot["n_boot"], boot["seed"]) for key in V2_KEYS}
+        for c in protocol["conditions"]
+    }
+    case_level = paired_comparison(rows, "A", "B")
+    lost = case_level["lost_lesions"]
+    result = verdict({"class_mean_dice": primary["class_mean_dice"], "WT_fp_volume_mm3": primary["WT_fp_volume_mm3"], "lost_lesions": lost})
+
+    keyed = {(r["patient"], r["condition"], r["config"]): r for r in rows}
+    lost_details = []
+    for case in lost:
+        masks, affine, _ = cached_baseline(case["patient"], case["condition"], protocol, checkpoints)
+        voxel_volume = float(np.prod(spacing_from_affine(affine)))
+        foreground = anatomical_foreground(load_modalities(case["patient"], protocol["conditions"][case["condition"]]).values())
+        refined, _ = refine_segmentation(masks, foreground, voxel_volume, b_config)
+        lost_details.append({**case, "lesions": lost_lesion_details(masks, refined, foreground, load_ground_truth(case["patient"]), voxel_volume, b_config)})
+    figures = [
+        render_case_figure(pid, condition, reason, protocol, checkpoints, b_config, keyed, OUT_DIR_V2 / "figures", "held-out test case, protocol v2")
+        for condition in protocol["conditions"]
+        for reason, pid in figure_picks(keyed, patients, condition, "B")
+    ]
+    summary = {
+        "experiment": protocol["experiment"],
+        "protocol_canonical_sha256": protocol_sha,
+        "preregistration": registration,
+        "run_started_at": started,
+        "run_finished_at": datetime.now(timezone.utc).isoformat(),
+        "patients": patients,
+        "n_cases": len(rows) // 2,
+        "by_config": summarize(rows, ["A", "B"]),
+        "primary_patient_cluster_bootstrap": primary,
+        "primary_by_condition": by_condition,
+        "secondary_case_level_bootstrap": case_level,
+        "lesion_constraint": {"holds": not lost, "cases_losing_lesions": lost, "details": lost_details},
+        "cases_where_B_removed_nothing": [
+            {"patient": p, "condition": c} for p in patients for c in protocol["conditions"]
+            if keyed[(p, c, "B")]["removed_outside_foreground_voxels"] == 0
+        ],
+        "figures": figures,
+        "verdict": result,
+    }
+    write_json(summary_path, summary)
+    (OUT_DIR_V2 / "RESULTS.md").write_text(_v2_results_markdown(json.loads(summary_path.read_text()), protocol), encoding="utf-8")
+    by, dice, fp = summary["by_config"], primary["class_mean_dice"], primary["WT_fp_volume_mm3"]
+    description = (
+        f"Protocol v2, pre-registered in commit {registration['protocol_commit'][:12]}: foreground masking only (B) against AdaMM (A) "
+        f"on {len(patients)} test patients no earlier step had used x complete/missing-T1Gd ({summary['n_cases']} paired cases). "
+        f"Class-mean Dice difference {_fmt(dice['mean_diff'], 4)} (95% CI, patients resampled, {_fmt(dice['ci_low'], 4)} to {_fmt(dice['ci_high'], 4)}); "
+        f"whole-tumor FP volume difference {_fmt(fp['mean_diff'], 2, 1e-3)} mL ({_fmt(fp['ci_low'], 2, 1e-3)} to {_fmt(fp['ci_high'], 2, 1e-3)}); "
+        f"matched lesions {by['A']['matched_gt_lesions_total']} -> {by['B']['matched_gt_lesions_total']} of {by['A']['gt_lesions_total']}. "
+        f"Pre-registered verdict: {result}."
+    )
+    write_json(OUT_DIR_V2 / "experiment_artifact.json", {
+        "experiment": protocol["experiment"],
+        "description": description,
+        "protocol_canonical_sha256": protocol_sha,
+        "protocol": protocol,
+        "summary": json.loads(summary_path.read_text()),
+        "per_case_csv": _repo_path(OUT_DIR_V2 / "per_case.csv"),
+    })
+    print(description)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("phase", choices=["validate", "test", "figures", "report"])
+    parser.add_argument("phase", choices=["validate", "test", "figures", "report", "confirm"])
     parser.add_argument("--threads", type=int, default=3, help="torch CPU threads (default 3 leaves a core for the live backend)")
     parser.add_argument("--force", action="store_true", help="validate only: overwrite an existing frozen selection")
     args = parser.parse_args()
     import torch
 
     torch.set_num_threads(args.threads)
-    {"validate": run_validate, "test": run_test, "figures": run_figures, "report": run_report}[args.phase](args)
+    {"validate": run_validate, "test": run_test, "figures": run_figures, "report": run_report, "confirm": run_confirm}[args.phase](args)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,126 @@
+{
+  "experiment": "Confirmatory test of anatomical foreground masking for AdaMM (spatial refinement, protocol v2)",
+  "protocol_version": 2,
+  "written": "2026-12-06, after protocol v1's test verdict and before any result on the patients below was computed",
+  "question": "Does removing AdaMM predictions outside the anatomical foreground (configuration B) reduce false positives and raise class-mean Dice without losing any detected lesion, on test patients that no earlier step has used?",
+  "relation_to_v1": {
+    "protocol_v1": "configs/spatial_refinement_protocol.json",
+    "protocol_v1_canonical_sha256": "cbef0bcd7727fa5ac3f812aa03c9ab454600d4eb4283ff49defeb3f9c24a08e5",
+    "why_v2": "v1 selected C_core50_edema250 on validation; its test verdict was 'not supported' (detected lesions fell from 56 to 45 of 178). v1's comparison arm B met every criterion of v1's verdict rule on the 13 v1 test patients (class-mean Dice +0.0008, 95% CI 0.0003 to 0.0014; whole-tumor false-positive volume -0.67 mL, -1.01 to -0.37; no lesion lost), but B was not the selected configuration, so that observation could not be claimed. v2 tests B alone on new patients.",
+    "unchanged": [
+      "model, checkpoints and inference path",
+      "conditions",
+      "foreground definition",
+      "voxel and lesion metric definitions, including lesion matching",
+      "verdict categories and the lesion constraint"
+    ],
+    "changed": [
+      "patients: the 26 test patients v1 did not use",
+      "only A and B are evaluated; nothing is selected",
+      "primary interval: patients, not cases, are resampled, because a patient's two conditions are not independent",
+      "10000 bootstrap resamples instead of 1000"
+    ]
+  },
+  "model": {
+    "inference": "oncoscope.inference.adamm_predict.run_adamm_inference with the backend's own defaults (roi 64^3, overlap 0.25, gaussian blending, LGRM presence gating at 0.5)",
+    "student": "data/checkpoints/adamm_deployment/student.pt",
+    "student_sha256": "2af90debcf4c2287085e47991c3851fca84d5904cd2872f63e92fcc63fe6d7df",
+    "lesion_head": "data/checkpoints/adamm_deployment/lesion_head.pt",
+    "lesion_head_sha256": "d65c74c30744ffd66cbfa817dbafff2ae7df6a80d9c598ee3c1189f329a2cd69",
+    "weights_changed": false
+  },
+  "split": {
+    "path": "data/manifests/pretreat_metstobrain_masks_splits.json",
+    "hash": "42d73885a9984c93ff0afc11ab02b1b6ee58f6928ae98b0a8f95afb9383aa8c8"
+  },
+  "conditions": {
+    "complete": [
+      "T1",
+      "T1Gd",
+      "T2",
+      "FLAIR"
+    ],
+    "missing_T1Gd": [
+      "T1",
+      "T2",
+      "FLAIR"
+    ]
+  },
+  "patients": {
+    "selection": "sorted(split.test) minus protocol v1's 13 test patients: every remaining test patient",
+    "n": 26,
+    "list": [
+      "BraTS-MET-00104-000",
+      "BraTS-MET-00106-000",
+      "BraTS-MET-00107-000",
+      "BraTS-MET-00114-000",
+      "BraTS-MET-00115-000",
+      "BraTS-MET-00118-000",
+      "BraTS-MET-00123-000",
+      "BraTS-MET-00126-000",
+      "BraTS-MET-00128-000",
+      "BraTS-MET-00137-000",
+      "BraTS-MET-00138-000",
+      "BraTS-MET-00191-000",
+      "BraTS-MET-00198-000",
+      "BraTS-MET-00200-000",
+      "BraTS-MET-00202-000",
+      "BraTS-MET-00207-000",
+      "BraTS-MET-00212-000",
+      "BraTS-MET-00226-000",
+      "BraTS-MET-00229-000",
+      "BraTS-MET-00234-000",
+      "BraTS-MET-00241-000",
+      "BraTS-MET-00242-000",
+      "BraTS-MET-00254-000",
+      "BraTS-MET-00276-000",
+      "BraTS-MET-00307-000",
+      "BraTS-MET-00309-000"
+    ],
+    "audit_before_writing": "On 2026-12-06 the repository (all files except .git, the virtual environment, node_modules and the raw dataset) was searched for each ID, in file names and contents. The IDs appear only in data/manifests/pretreat_metstobrain_masks_manifest.json, data/manifests/pretreat_metstobrain_masks_splits.json and the two dataset MD5 logs under artifacts/adamm_cpu/. No inference, metric, cache, figure or uploaded study exists for any of them."
+  },
+  "configurations": {
+    "A": {
+      "name": "A",
+      "foreground_mask": false,
+      "core_min_volume_mm3": 0.0,
+      "edema_min_volume_mm3": 0.0
+    },
+    "B": {
+      "name": "B",
+      "foreground_mask": true,
+      "core_min_volume_mm3": 0.0,
+      "edema_min_volume_mm3": 0.0
+    }
+  },
+  "foreground": "union of the nonzero voxels of the sequences the case supplies, interior holes filled (oncoscope.postprocessing.spatial_refinement.anatomical_foreground), as in v1 and in the backend",
+  "connectivity": {
+    "lesion_metrics": "scipy default 6-connectivity, one-to-one matching with >= 1 shared voxel (as in v1)"
+  },
+  "primary_analysis": {
+    "comparison": "B minus A, paired by patient and condition: 26 patients x 2 conditions = 52 cases",
+    "interval": "95% percentile bootstrap over patients: the 26 patients are resampled with replacement, both conditions of a patient stay together, and each resample's statistic is the mean of its pooled case differences. 10000 resamples, seed 42 (patient_cluster_bootstrap in scripts/run_spatial_refinement_evaluation.py).",
+    "undefined_values": "a case difference is used only when both A and B are finite, as in v1",
+    "n_boot": 10000,
+    "seed": 42
+  },
+  "verdict_rule": [
+    "Lesion constraint: in each of the 52 cases, B's number of matched ground-truth whole-tumor lesions is not lower than A's.",
+    "supported: the lesion constraint holds, the class-mean Dice interval lies above 0, and the whole-tumor false-positive volume interval lies below 0.",
+    "descriptive only: the lesion constraint holds and the mean class-mean Dice difference is above 0 and the mean false-positive difference below 0, but an interval includes 0.",
+    "not supported: anything else, including any case that loses a matched lesion."
+  ],
+  "secondary_reported_not_in_verdict": [
+    "the primary comparison per condition (26 cases each)",
+    "case-level paired bootstrap as in v1 (1000 resamples, seed 42), for comparison with v1",
+    "Dice, IoU, precision, sensitivity, HD95 (mm), false-positive and false-negative volume, component count, lesion sensitivity and refinement time, with undefined values kept undefined",
+    "cases where B removed nothing",
+    "before/after overlays chosen by v1's rule: per condition, the case with the largest false-positive reduction and, if any case's false-negative volume rose, the case with the largest increase"
+  ],
+  "integrity": [
+    "This file and the analysis code are committed and pushed to origin/main before any inference on these patients. The confirm phase refuses to run if this file or the analysis code differs from its last commit, if the protocol's commit is not on origin/main, if the patient list does not match the split, or if v2 results already exist.",
+    "The run happens once. Results are reported whatever they are. The configuration, patients and rule are not changed after any v2 result has been seen.",
+    "If a case cannot be evaluated, the run stops. A defect unrelated to the results, such as a file path, may be fixed and the run repeated from the cached baseline predictions; the fix is recorded with the results. A case the data itself makes unusable is excluded, the exclusion is reported, and the verdict uses the remaining cases."
+  ],
+  "consequence": "A 'supported' verdict makes B eligible to be offered as a validated refinement in the application. Switching the backend's refined variant from C_core50_edema250 to B is a separate decision by the group. Any other verdict leaves the application unchanged."
+}
