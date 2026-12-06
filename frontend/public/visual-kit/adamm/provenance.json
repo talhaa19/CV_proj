@@ -46,13 +46,6 @@
     ]
   ],
   "axial_voxel": 39,
-  "hero_axial_voxels": [
-    27,
-    33,
-    39,
-    45,
-    51
-  ],
   "voxel_counts": {
     "NET": 0,
     "ED": 28335,
@@ -60,7 +53,7 @@
   },
   "selection": "First frozen validation patient; axial slice with largest predicted ED area. No test patient selected.",
   "limitation": "ED prediction includes false positives; NET and ET are empty for this case. Actual prediction, not expert annotation. No tumor boundaries enlarged or fabricated.",
-  "display": "Native axial grid, transposed and vertically flipped. Uniform raster resize and artistic glass/color/spacing; not a diagnostic orientation viewer.",
+  "display": "Native axial grid, transposed and vertically flipped, uniform raster resize; not a diagnostic orientation viewer.",
   "dataset": "Pretreat-MetsToBrain-Masks",
   "dataset_doi": "10.7937/6be1-r748",
   "license": "CC BY 4.0"

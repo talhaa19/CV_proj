@@ -5,14 +5,6 @@
   "job_id": "09a55765-1cbc-433f-916f-0b89545d5cb8",
   "checkpoint_sha256": "2af90debcf4c2287085e47991c3851fca84d5904cd2872f63e92fcc63fe6d7df",
   "provenance_url": "/visual-kit/adamm/provenance.json",
-  "fallback": "/visual-kit/adamm/hero-fallback.png",
-  "textures": [
-    "/visual-kit/adamm/hero/layer-00.png",
-    "/visual-kit/adamm/hero/layer-01.png",
-    "/visual-kit/adamm/hero/layer-02.png",
-    "/visual-kit/adamm/hero/layer-03.png",
-    "/visual-kit/adamm/hero/layer-04.png"
-  ],
   "comparison": {
     "kind": "prediction",
     "model_variant": "adamm",

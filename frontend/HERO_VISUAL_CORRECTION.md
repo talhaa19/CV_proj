@@ -1,5 +1,9 @@
 # Focused hero correction — 2026-12-02
 
+> Superseded on 2026-12-06: the slice-stack hero described here was replaced
+> by a brain surface reconstructed from the patient's MRI. See
+> `BRAIN_SURFACE_MESH.md`. This record is kept as history.
+
 The surrounding landing typography, brand, palette, content and layout are preserved. Changes are scoped to the hero renderer, its minimal controls, presentation textures, static fallback and verification tools. Backend, workstations, models, training and original medical files are unchanged.
 
 ## Direction and visual iteration

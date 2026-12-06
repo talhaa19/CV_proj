@@ -1,10 +1,16 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 const artifacts = "artifacts";
+const mri =
+  "D:/Projects/TZ_CV_Proj/data/raw/msd_task01/Task01_BrainTumour/imagesTr/BRATS_004.nii.gz";
 test("real MRI upload, inference, workstation, exports and reopening", async ({
   page,
   request,
 }) => {
+  test.skip(
+    !fs.existsSync(mri),
+    "Legacy MSD Task01 BRATS_004 source is not on this machine",
+  );
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
@@ -20,11 +26,7 @@ test("real MRI upload, inference, workstation, exports and reopening", async ({
   await page
     .getByPlaceholder("e.g. Research study 01")
     .fill("Frontend verification · BRATS_004");
-  await page
-    .getByLabel("Combined 4D MRI")
-    .setInputFiles(
-      "D:/Projects/TZ_CV_Proj/data/raw/msd_task01/Task01_BrainTumour/imagesTr/BRATS_004.nii.gz",
-    );
+  await page.getByLabel("Combined 4D MRI").setInputFiles(mri);
   await page.getByRole("button", { name: "Run analysis", exact: true }).click();
   await expect(page).toHaveURL(/workspace\/viewer\//, { timeout: 60000 });
   const id = page.url().split("/").pop()!;

@@ -2508,9 +2508,17 @@ summary {
   background: #0c1c20;
 }
 .local-volume .nifti-canvas canvas {
+  /* Absolute, so the canvas always takes the box's size. In flow, its
+     percentage height can resolve to auto inside the flex column (phones),
+     and NiiVue then sizes itself to the canvas's own aspect ratio. */
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+}
+.local-volume .nifti-canvas canvas.canvas-disabled {
+  visibility: hidden;
 }
 @media (max-width: 600px) {
   .nifti-canvas {

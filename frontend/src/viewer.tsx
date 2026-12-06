@@ -83,6 +83,15 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
       regions[0]);
   const [selectedVariant, setVariant] = useState("improved");
   const variant = adamm ? "adamm" : selectedVariant;
+  // Regions the prediction left empty. Counts describe the primary
+  // prediction, so the baseline variant has to ask the mesh endpoint.
+  const counts = result.data?.voxel_counts;
+  const emptyRegions =
+    variant === "baseline" || result.isError
+      ? []
+      : counts
+        ? regions.filter((r) => counts[r] === 0)
+        : undefined;
   const [slice, setSlice] = useState<Record<string, number>>({
     axial: 0,
     coronal: 0,
@@ -180,13 +189,23 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
       return { buffer, dims: image.hdr!.dims.slice(1, 4) };
     },
   });
+  // The router keeps this component when only the id changes, so a new
+  // analysis starts unfocused.
+  useEffect(() => setSlice({ axial: 0, coronal: 0, sagittal: 0 }), [id]);
   useEffect(() => {
-    if (mask.data)
-      setSlice({
-        axial: Math.floor(mask.data.dims[2] / 2),
-        coronal: Math.floor(mask.data.dims[1] / 2),
-        sagittal: Math.floor(mask.data.dims[0] / 2),
-      });
+    const dims = mask.data?.dims;
+    if (!dims) return;
+    // Centre the planes unless the largest lesion was focused first;
+    // measurements and the mask arrive in either order.
+    setSlice((s) =>
+      s.axial || s.coronal || s.sagittal
+        ? s
+        : {
+            axial: Math.floor(dims[2] / 2),
+            coronal: Math.floor(dims[1] / 2),
+            sagittal: Math.floor(dims[0] / 2),
+          },
+    );
   }, [mask.data]);
   // Recover only the current tab's in-memory upload; never store medical files in localStorage.
   useEffect(() => {
@@ -372,7 +391,12 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
             <button
               key={r}
               onClick={() => setRegion(r)}
-              className={region === r ? "selected" : ""}
+              className={`${region === r ? "selected" : ""} ${emptyRegions?.includes(r) ? "empty" : ""}`}
+              title={
+                emptyRegions?.includes(r)
+                  ? `${regionNames[r]}: no voxels predicted`
+                  : regionNames[r]
+              }
             >
               <i className={`region-dot ${r}`} />
               {r}
@@ -424,6 +448,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
           JSON
         </button>
         <button
+          title={`Download the ${region} mesh as GLB`}
           disabled={
             !measurements.data?.[region] ||
             !!measurements.error ||
@@ -456,8 +481,8 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
       )}
       {adamm && (
         <p className="notice">
-          AdaMM student prediction · disjoint NET / ED / ET. Empty regions have
-          no mesh. Validation shows low Dice and failed NET segmentation.{" "}
+          AdaMM student prediction. Validation shows low Dice and failed NET
+          segmentation.{" "}
           <Link to="/workspace/research">
             Review cohort results and limitations
           </Link>
@@ -492,7 +517,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                     onClick={() => setTab(p)}
                     key={p}
                   >
-                    {p}
+                    {p === "3d" ? "3D" : p}
                   </button>
                 ))}
               </div>
@@ -525,6 +550,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                       onPosition={onPosition}
                       plane={tab}
                       reset={reset}
+                      regionEmpty={!!emptyRegions?.includes(region)}
                     />
                   </div>
                 )}
@@ -607,6 +633,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                     variant={variant}
                     reset={reset}
                     visible={meshVisible}
+                    emptyRegions={emptyRegions}
                   />
                 </div>
               </div>
@@ -717,7 +744,9 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
               : "Historical overlapping regions. Volumes are not additive."}
           </p>
           {measurements.isPending && (
-            <p role="status">Loading region measurements…</p>
+            <p role="status" className="inspector-status">
+              Loading region measurements…
+            </p>
           )}
           {measurements.error && (
             <ErrorBox
@@ -726,7 +755,7 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
             />
           )}
           {measurements.isSuccess && (
-            <p role="status">
+            <p role="status" className="inspector-status">
               Measurements loaded · selected {region}:{" "}
               {measurements.data[region]?.total_volume_mm3 === 0
                 ? "no segmented voxels (valid empty prediction)"
@@ -745,17 +774,22 @@ export default function Viewer({ compare = false }: { compare?: boolean }) {
                 <span>{regionNames[r]}</span>
               </button>
               <div>
-                <strong>
-                  {measurements.data?.[r]
-                    ? (measurements.data[r].total_volume_mm3 / 1000).toFixed(2)
-                    : measurements.error
-                      ? "Unavailable"
-                      : "Loading…"}{" "}
-                  <small>mL</small>
-                </strong>
+                {measurements.data?.[r] ? (
+                  <strong>
+                    {(measurements.data[r].total_volume_mm3 / 1000).toFixed(2)}{" "}
+                    <small>mL</small>
+                  </strong>
+                ) : (
+                  // No unit until there is a number to attach it to.
+                  <strong className="pending">
+                    {measurements.error ? "Unavailable" : "—"}
+                  </strong>
+                )}
                 <span>
                   {measurements.data?.[r]
-                    ? `${measurements.data[r].lesion_count} connected regions`
+                    ? measurements.data[r].total_volume_mm3 === 0
+                      ? "No voxels predicted"
+                      : `${measurements.data[r].lesion_count} connected regions`
                     : measurements.error
                       ? "Retry measurements to load values"
                       : "Computing measurements…"}

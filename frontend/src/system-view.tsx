@@ -2,7 +2,7 @@ import { ModelReadiness, ResearchIdentity } from "./methodology";
 import { useState } from "react";
 import { Check, Copy, Server, Monitor, Layers, Database } from "lucide-react";
 import { useApi, type RecordData } from "./api";
-import { DataView, ErrorBox, Heading, Status } from "./ui";
+import { DataView, ErrorBox, Heading, Status, fieldLabel } from "./ui";
 function Technical({ data }: { data: unknown }) {
   return (
     <details className="technical-details">
@@ -103,7 +103,7 @@ export default function SystemView() {
             (registry.data?.primary_methodology as RecordData) ?? {},
           ).map(([key, value]) => (
             <div key={key}>
-              <dt>{key.replaceAll("_", " ")}</dt>
+              <dt>{fieldLabel(key)}</dt>
               <dd>
                 <Value value={value} />
               </dd>
@@ -201,7 +201,7 @@ export default function SystemView() {
                   <h3>
                     {key === "feature_distillation_training"
                       ? "Legacy feature-distillation training"
-                      : key.replaceAll("_", " ")}
+                      : fieldLabel(key)}
                   </h3>
                   {typeof value === "string" && value !== "available" && (
                     <p>
@@ -220,6 +220,27 @@ export default function SystemView() {
         </div>
         <Technical data={caps.data} />
       </section>
+      <section className="panel runtime-panel">
+        <h2>Runtime & readiness</h2>
+        <dl className="structured-fields">
+          {Object.entries({ ...device.data, ...ready.data }).map(
+            ([key, value]) => (
+              <div key={key}>
+                <dt>{fieldLabel(key)}</dt>
+                <dd>
+                  <Value value={value} />
+                </dd>
+              </div>
+            ),
+          )}
+        </dl>
+        <div className="notice">
+          Research environment. Predictions require independent evaluation.
+          Historical pretrained checkpoint patient overlap remains unresolved.
+        </div>
+        <Technical data={{ device: device.data, readiness: ready.data }} />
+      </section>
+      {/* Legacy MSD / SegResNet records stay collapsed at the end of the page. */}
       <details className="panel historical-system">
         <summary>Historical SegResNet model registry</summary>
         <div className="panel-heading">
@@ -243,7 +264,7 @@ export default function SystemView() {
             <dl className="structured-fields">
               {Object.entries(model).map(([key, value]) => (
                 <div key={key}>
-                  <dt>{key.replaceAll("_", " ")}</dt>
+                  <dt>{fieldLabel(key)}</dt>
                   <dd>
                     <Value value={value} />
                   </dd>
@@ -260,53 +281,31 @@ export default function SystemView() {
         </p>
         <Technical data={registry.data} />
       </details>
-      <div className="system-bottom-grid">
-        <details className="panel historical-system">
-          <summary>Historical MSD dataset provenance</summary>
-          <h2>Historical MSD dataset provenance</h2>
-          <dl className="structured-fields">
-            {Object.entries(dataset.data || {})
-              .filter(
-                ([key]) =>
-                  ![
-                    "integrity_checks_total",
-                    "integrity_failures",
-                    "duplicate_patient_ids_found",
-                    "duplicate_content_found",
-                  ].includes(key),
-              )
-              .map(([key, value]) => (
-                <div key={key}>
-                  <dt>{key.replaceAll("_", " ")}</dt>
-                  <dd>
-                    <Value value={value} />
-                  </dd>
-                </div>
-              ))}
-          </dl>
-          <Technical data={dataset.data} />
-        </details>
-        <section className="panel">
-          <h2>Runtime & readiness</h2>
-          <dl className="structured-fields">
-            {Object.entries({ ...device.data, ...ready.data }).map(
-              ([key, value]) => (
-                <div key={key}>
-                  <dt>{key.replaceAll("_", " ")}</dt>
-                  <dd>
-                    <Value value={value} />
-                  </dd>
-                </div>
-              ),
-            )}
-          </dl>
-          <div className="notice">
-            Research environment. Predictions require independent evaluation.
-            Historical pretrained checkpoint patient overlap remains unresolved.
-          </div>
-          <Technical data={{ device: device.data, readiness: ready.data }} />
-        </section>
-      </div>
+      <details className="panel historical-system">
+        <summary>Historical MSD dataset provenance</summary>
+        <h2>Historical MSD dataset provenance</h2>
+        <dl className="structured-fields">
+          {Object.entries(dataset.data || {})
+            .filter(
+              ([key]) =>
+                ![
+                  "integrity_checks_total",
+                  "integrity_failures",
+                  "duplicate_patient_ids_found",
+                  "duplicate_content_found",
+                ].includes(key),
+            )
+            .map(([key, value]) => (
+              <div key={key}>
+                <dt>{fieldLabel(key)}</dt>
+                <dd>
+                  <Value value={value} />
+                </dd>
+              </div>
+            ))}
+        </dl>
+        <Technical data={dataset.data} />
+      </details>
     </>
   );
 }

@@ -4,7 +4,7 @@ import hooks from "eslint-plugin-react-hooks";
 export default tseslint.config(
   {
     ignores: [
-      "dist/**", "vendor/**", "src/visual-kit/webgl/**",
+      "dist/**", "vendor/**",
       "node_modules/**",
       "artifacts/**",
       "test-results/**",
@@ -19,6 +19,20 @@ export default tseslint.config(
     rules: {
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
+    },
+  },
+  {
+    // Node scripts. Their page.evaluate callbacks run in the browser.
+    files: ["tools/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        Buffer: "readonly",
+        console: "readonly",
+        process: "readonly",
+        document: "readonly",
+        Image: "readonly",
+        innerWidth: "readonly",
+      },
     },
   },
 );

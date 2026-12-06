@@ -19,12 +19,15 @@ export default function Mesh({
   variant,
   reset,
   visible = true,
+  emptyRegions,
 }: {
   id: string;
   region: string;
   variant: string;
   reset: number;
   visible?: boolean;
+  /** Regions with no predicted voxels; undefined until the result is known. */
+  emptyRegions?: string[];
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<Error>();
@@ -55,9 +58,12 @@ export default function Mesh({
   const objects = useRef<Record<string, THREE.Object3D>>({});
   const settings = useRef({ region, visible });
   settings.current = { region, visible };
+  // Empty regions have no mesh, so they are never requested.
+  const emptyKey = emptyRegions?.join(",");
   useEffect(() => {
-    if (!host.current) return;
+    if (!host.current || emptyKey === undefined) return;
     const node = host.current;
+    const skipped = emptyKey ? emptyKey.split(",") : [];
     let renderer: THREE.WebGLRenderer;
     let active = true,
       frame = 0,
@@ -137,26 +143,55 @@ export default function Mesh({
           box.union(new THREE.Box3().setFromObject(o)),
         );
       if (box.isEmpty()) return;
-      const sphere = box.getBoundingSphere(new THREE.Sphere());
-      const distance =
-        ((sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) *
-          1.15) /
-        Math.min(camera.aspect, 1);
-      controls.target.copy(sphere.center);
-      camera.position
-        .copy(sphere.center)
-        .add(
-          new THREE.Vector3(1, 0.55, 1.15).normalize().multiplyScalar(distance),
-        );
-      camera.near = Math.max(0.001, sphere.radius / 100);
-      camera.far = distance + sphere.radius * 30;
+      const center = box.getCenter(new THREE.Vector3());
+      const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
+      // Closest distance that keeps the mesh inside 90% of the view on both
+      // axes, solved on sampled vertices. A bounding sphere, or even the
+      // box, leaves a scattered prediction small in the middle.
+      const toCamera = new THREE.Vector3(1, 0.55, 1.15).normalize();
+      const right = new THREE.Vector3()
+        .crossVectors(camera.up, toCamera)
+        .normalize();
+      const up = new THREE.Vector3().crossVectors(toCamera, right);
+      const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.9;
+      const tanX = tanY * camera.aspect;
+      const point = new THREE.Vector3();
+      let distance = 0;
+      for (const root of selectedObject
+        ? [selectedObject]
+        : Object.values(objects.current)) {
+        root.updateMatrixWorld(true);
+        root.traverse((child) => {
+          if (!(child instanceof THREE.Mesh)) return;
+          const positions = child.geometry.getAttribute("position");
+          const step = Math.max(1, Math.floor(positions.count / 6000));
+          for (let i = 0; i < positions.count; i += step) {
+            point
+              .fromBufferAttribute(positions, i)
+              .applyMatrix4(child.matrixWorld)
+              .sub(center);
+            const depth = point.dot(toCamera);
+            distance = Math.max(
+              distance,
+              depth + Math.abs(point.dot(right)) / tanX,
+              depth + Math.abs(point.dot(up)) / tanY,
+            );
+          }
+        });
+      }
+      controls.target.copy(center);
+      camera.position.copy(center).addScaledVector(toCamera, distance);
+      camera.near = Math.max(0.001, radius / 100);
+      camera.far = distance + radius * 30;
       camera.updateProjectionMatrix();
       controls.update();
       render();
     };
     fit.current = fitObject;
     Promise.all(
-      regionsFor(variant).map(async (r) => {
+      regionsFor(variant)
+        .filter((r) => !skipped.includes(r))
+        .map(async (r) => {
         try {
           const response = await apiFetch(
             `/jobs/${id}/mesh/${r}?format=glb&variant=${variant}`,
@@ -251,7 +286,7 @@ export default function Mesh({
       draw.current = () => {};
       fit.current = () => {};
     };
-  }, [id, variant, epoch]);
+  }, [id, variant, epoch, emptyKey]);
   useEffect(() => {
     setShown((s) => (multiple ? { ...s, [region]: true } : { [region]: true }));
     fit.current(region);
@@ -284,9 +319,11 @@ export default function Mesh({
         .join(",");
     draw.current();
   }, [shown, opacity, wireframe, visible, loading, multiple, region]);
-  const empty = /no segmented voxels|nothing to mesh/.test(
-    regionErrors[region] ?? "",
-  );
+  // Known empty from the result, or reported empty by the mesh endpoint.
+  const isEmpty = (r: string) =>
+    !!emptyRegions?.includes(r) ||
+    /no segmented voxels|nothing to mesh/.test(regionErrors[r] ?? "");
+  const empty = isEmpty(region);
   const otherShown =
     multiple &&
     visible &&
@@ -304,7 +341,7 @@ export default function Mesh({
         )}
         {!loading &&
           !error &&
-          regionErrors[region] &&
+          (empty || regionErrors[region]) &&
           !(empty && otherShown) && (
             <div className="canvas-message">
               {empty ? (
@@ -347,7 +384,16 @@ export default function Mesh({
           />{" "}
           Show multiple regions
         </label>
-        {regionsFor(variant).map((r) => (
+        {regionsFor(variant).map((r) =>
+          isEmpty(r) ? (
+            <div className="mesh-region-control is-empty" key={r}>
+              <span className="mesh-region-name">
+                <i className={`region-dot ${r}`} />
+                {r}
+              </span>
+              <span>No voxels predicted · no mesh</span>
+            </div>
+          ) : (
           <div className="mesh-region-control" key={r}>
             <label>
               <input
@@ -376,7 +422,8 @@ export default function Mesh({
               }
             />
           </div>
-        ))}
+          ),
+        )}
         <div className="mesh-control-footer">
           <button
             onClick={() => fit.current(region)}
@@ -400,13 +447,7 @@ export default function Mesh({
               : "No mesh statistics"}
           </span>
         </div>
-        <small>
-          Unmodified prediction geometry · tumor only ·{" "}
-          {variant === "adamm"
-            ? "disjoint NET / ED / ET"
-            : "historical overlapping regions"}{" "}
-          · native mesh coordinates.
-        </small>
+        <small>Unmodified prediction geometry in native mesh coordinates.</small>
       </div>
     </div>
   );

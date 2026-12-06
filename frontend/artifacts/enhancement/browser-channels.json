@@ -1,12 +1,12 @@
 [
   {
     "channel": "chrome",
-    "version": "158.0.8127.37",
+    "version": "158.0.8127.108",
     "status": "passed"
   },
   {
     "channel": "msedge",
-    "version": "158.0.4370.45",
+    "version": "158.0.4370.61",
     "status": "passed"
   }
 ]

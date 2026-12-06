@@ -194,12 +194,11 @@ test("real validation MRI uploads prepare partial then complete AdaMM study with
       fullPage: true,
     });
   } finally {
+    // Same origin as the page, so cleanup reaches the backend that saved the study.
     if (study)
-      expect(
-        (
-          await request.delete(`http://127.0.0.1:8000/api/v1/studies/${study}`)
-        ).ok(),
-      ).toBe(true);
+      expect((await request.delete(`/api/v1/studies/${study}`)).ok()).toBe(
+        true,
+      );
   }
 });
 
@@ -401,13 +400,9 @@ test("live historical workstation retains controls, exports and mask-only truth 
     "mesh/WT?format=glb&variant=improved",
   ])
     expect(
-      (
-        await request.get(
-          `http://127.0.0.1:8000/api/v1/jobs/${demo.job_id}/${resource}`,
-        )
-      ).ok(),
+      (await request.get(`/api/v1/jobs/${demo.job_id}/${resource}`)).ok(),
     ).toBe(true);
-  await page.getByRole("button", { name: "3d", exact: true }).click();
+  await page.getByRole("button", { name: "3D", exact: true }).click();
   await page.getByRole("button", { name: "Expand 3D", exact: true }).click();
   await expect(page.locator(".mesh-viewport.expanded")).toBeVisible();
 });

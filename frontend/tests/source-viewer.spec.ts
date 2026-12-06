@@ -1,19 +1,22 @@
 import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+const mri =
+  "D:/Projects/TZ_CV_Proj/data/raw/msd_task01/Task01_BrainTumour/imagesTr/BRATS_004.nii.gz";
 test("real historical source reattachment, visible anatomy, frame and region controls", async ({
   page,
   request,
 }) => {
+  test.skip(
+    !fs.existsSync(mri),
+    "Legacy MSD Task01 BRATS_004 source is not on this machine",
+  );
   const dashboard = await (await request.get("/api/v1/dashboard")).json();
   const id = dashboard.recent_activity.find(
     (j: { status: string }) => j.status === "completed",
   ).job_id;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/workspace/viewer/${id}`);
-  await page
-    .getByLabel("Attach original NIfTI source")
-    .setInputFiles(
-      "D:/Projects/TZ_CV_Proj/data/raw/msd_task01/Task01_BrainTumour/imagesTr/BRATS_004.nii.gz",
-    );
+  await page.getByLabel("Attach original NIfTI source").setInputFiles(mri);
   await expect(page.locator(".anatomy-viewport")).toBeVisible({
     timeout: 60000,
   });

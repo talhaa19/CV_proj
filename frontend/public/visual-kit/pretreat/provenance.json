@@ -6,13 +6,6 @@
   "split": "validation",
   "selection": "First validation patient in patient-id sort order; axial slice with maximum expert annotation area. No held-out test case used.",
   "axial_voxel": 121,
-  "hero_axial_voxels": [
-    109,
-    115,
-    121,
-    127,
-    133
-  ],
   "source_sha256": {
     "T1": "e964cbbce24e80f6910c9b5334812588c31933f765e4694198c6003bf061568a",
     "T1Gd": "5a16cb64c672f126f8163ca69bc8a3c02b4e9d71c9bd9751fffbe6005150c6cf",

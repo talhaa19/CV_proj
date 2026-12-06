@@ -1,0 +1,130 @@
+{
+  "case_id": "BraTS-MET-00090-000",
+  "dataset": "Pretreat-MetsToBrain-Masks",
+  "dataset_doi": "10.7937/6be1-r748",
+  "license": "CC BY 4.0",
+  "attribution": "Pretreat-MetsToBrain-Masks (The Cancer Imaging Archive), DOI 10.7937/6be1-r748, CC BY 4.0. Surface derived by OncoScope 3D; not endorsed by the dataset authors.",
+  "frame": "voxel index x voxel spacing (mm), the frame the backend uses for every scientific mesh; physical RAS = affine . [x, y, z, 1]",
+  "affine": [
+    [
+      1.0,
+      0.0,
+      -0.0,
+      -0.0
+    ],
+    [
+      0.0,
+      1.0,
+      -0.0,
+      239.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "spacing_mm": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "display_orientation": "Array axes are RAS (nibabel aff2axcodes). The viewer maps x->x, z->up, y->-z, a proper rotation with no mirroring.",
+  "anatomy": {
+    "kind": "anatomy",
+    "statement": "Brain surface reconstructed from the patient's T1Gd MRI. Presentation geometry, not a model output, segmentation or tumour boundary.",
+    "url": "/visual-kit/adamm/brain/anatomy-surface.glb",
+    "sha256": "edbd582fcbc7085d7c478804ea25f47403439917c66ab860b86866dea3c16dd1",
+    "bytes": 1288620,
+    "source_modality": "T1Gd",
+    "source_file": "BraTS-MET-00090-000-t1c.nii.gz",
+    "source_sha256": "5a16cb64c672f126f8163ca69bc8a3c02b4e9d71c9bd9751fffbe6005150c6cf",
+    "why_this_modality": "T1Gd is the only 3D isotropic acquisition for this case; T1, T2 and FLAIR were acquired as thick 2D slices and are blocky across slices.",
+    "method": {
+      "foreground": "non-zero voxels of the skull-stripped volume",
+      "normalise_percentiles": [
+        0.5,
+        99.5
+      ],
+      "enhancing_threshold_normalised": 0.6387,
+      "bias_sigma_mm": 12.0,
+      "class_means_bias_corrected": {
+        "csf": 0.0928,
+        "grey_matter": 0.2436,
+        "white_matter": 0.382
+      },
+      "smooth_sigma_mm": 0.75,
+      "iso_level": 0.2644,
+      "iso_level_rule": "grey-matter mean + 0.15 x (white-matter mean - grey-matter mean)",
+      "solid_voxels": 1207631,
+      "isosurface": "skimage.measure.marching_cubes on the smoothed field; largest connected component kept; enclosed cavities filled so no hidden inner surfaces remain",
+      "smoothing": "Taubin lambda/mu (0.5 / -0.53), 14 iterations",
+      "decimation": "Garland-Heckbert quadric edge collapse in independent batches, target 40000 vertices, flip and sliver checks, 12 passes",
+      "normals": "area-weighted vertex normals, int8 normalised (KHR_mesh_quantization)",
+      "baked_shading": {
+        "attribute": "COLOR_0",
+        "method": "volumetric obscurance from the filled solid; shading only, not tissue class",
+        "scales_mm_and_weights": [
+          [
+            2.0,
+            0.5
+          ],
+          [
+            5.0,
+            0.35
+          ],
+          [
+            10.0,
+            0.15
+          ]
+        ],
+        "normalise_percentiles": [
+          5,
+          98
+        ],
+        "minimum": 0.36
+      }
+    },
+    "counts": {
+      "marching_cubes_vertices": 225207,
+      "marching_cubes_faces": 451546,
+      "vertices": 40000,
+      "faces": 81172,
+      "non_manifold_edges": 0,
+      "boundary_edges": 0
+    }
+  },
+  "prediction": {
+    "model_variant": "adamm",
+    "job_id": "09a55765-1cbc-433f-916f-0b89545d5cb8",
+    "study_id": "e192d7c6-f983-4562-9498-eb02285f5a54",
+    "checkpoint_sha256": "2af90debcf4c2287085e47991c3851fca84d5904cd2872f63e92fcc63fe6d7df",
+    "mask_sha256_of_nifti_export": "115304e28e9648726b41d6f6ec1079527ca136494c54bef7ad252a1b6f0b22bd",
+    "voxel_counts": {
+      "NET": 0,
+      "ED": 28335,
+      "ET": 0
+    },
+    "meshes": {
+      "ED": {
+        "url": "/visual-kit/adamm/brain/ed-prediction.glb",
+        "sha256": "995c7c552b57b04d9b165e27163321194e9f48966ef0d007548e113b74690aca",
+        "bytes": 791844
+      }
+    },
+    "empty_regions": [
+      "NET",
+      "ET"
+    ],
+    "verification": "Rebuilt with oncoscope.visualization.mesh.extract_mesh + write_glb from the job's persisted mask; byte-identical to the artifact.",
+    "geometry": "Unmodified backend mesh: marching cubes on the binary ED channel, vertices = voxel index x spacing. No smoothing, decimation or enlargement.",
+    "limitation": "ED prediction includes false positives; NET and ET are empty for this case. Actual prediction, not expert annotation. No tumor boundaries enlarged or fabricated."
+  }
+}

@@ -1,5 +1,6 @@
 /* Visual-kit refinement. Existing brand tokens and typography are preserved. */
 .hero {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   padding-top: 34px;
   min-height: 640px;
   align-items: center;
@@ -16,101 +17,186 @@
 .hero-art {
   min-height: 510px;
 }
-.slice-stack-hero {
+.brain-hero {
   margin: 0;
   width: 100%;
   position: relative;
 }
-.slice-stack-stage {
-  height: 430px;
+.brain-stage {
   position: relative;
+  height: clamp(420px, 66vh, 640px);
+  overflow: hidden;
   background: radial-gradient(
-    ellipse at center,
-    #e0eae0 0,
-    #edf3e9 58%,
-    #f8faf600 75%
+    ellipse 60% 55% at 50% 47%,
+    #fdfcf6 0,
+    #f0f4ec 56%,
+    #f4f6f500 80%
   );
   border-bottom: 1px solid #cbdccc;
 }
-.slice-stack-stage:before {
-  content: none;
-}
-.slice-stack-stage canvas {
+.brain-fallback,
+.brain-canvas-host,
+.brain-canvas-host canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  position: relative;
-  touch-action: none;
+}
+.brain-fallback {
+  object-fit: contain;
+  transition: opacity 0.6s ease;
+}
+.brain-canvas-host canvas {
+  display: block;
   cursor: grab;
   outline-offset: -3px;
+  opacity: 0;
+  transition: opacity 0.6s ease;
 }
-.slice-stack-stage canvas:active {
+.brain-canvas-host canvas:active {
   cursor: grabbing;
+}
+.brain-stage.is-ready canvas {
+  opacity: 1;
+}
+.brain-stage.is-ready .brain-fallback {
+  opacity: 0;
+  pointer-events: none;
+}
+.brain-hero[data-status="failed"] .brain-canvas-host {
+  display: none;
 }
 .visual-tag {
   position: absolute;
-  top: 4px;
-  left: 12px;
+  top: 12px;
+  left: 14px;
   font:
     10px Consolas,
     monospace;
   letter-spacing: 1.1px;
   color: #5b7c6b;
   z-index: 2;
+  pointer-events: none;
 }
-.hero-real-fallback {
+.brain-legend {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  top: 34px;
+  left: 14px;
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+  font-size: 11px;
+  color: #4d6d5e;
+  z-index: 2;
 }
-.hero-interaction {
-  position: absolute;
-  left: 12px;
-  bottom: 14px;
+.brain-legend span {
   display: flex;
   align-items: center;
   gap: 7px;
+}
+.brain-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 18px;
   font-size: 11px;
-  color: #5e7f69;
-  pointer-events: none;
+  color: #6a8476;
+  z-index: 2;
 }
-.hero-visual-controls {
+.coarse-pointer {
+  display: none;
+}
+@media (pointer: coarse) {
+  .fine-pointer {
+    display: none;
+  }
+  .coarse-pointer {
+    display: inline;
+  }
+}
+.brain-retry {
+  font-size: 11px;
+  padding: 3px 9px;
+  margin-left: 4px;
+}
+.brain-toolbar {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: #fbfcf8d9;
+  border: 1px solid #d5e1d6;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  z-index: 2;
+}
+.brain-toolbar button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #2f5b4d;
+}
+.brain-toolbar button:hover:not(:disabled) {
+  background: #e4eee7;
+}
+.brain-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.brain-controls {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 12px 5px;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 12px 2px 8px;
 }
-.hero-visual-controls label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
+.brain-modes {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid #d3dfd5;
+  border-radius: 999px;
+  background: #f6f8f3;
+}
+.brain-modes button {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 15px;
   font-size: 12px;
-  color: #59765f;
+  background: transparent;
+  color: #46665a;
+}
+.brain-modes button[aria-pressed="true"] {
+  background: #0f4f45;
+  color: #f7f8f2;
+}
+.brain-modes button:hover:not([aria-pressed="true"]):not(:disabled) {
+  background: #e7efe9;
+}
+.brain-opacity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 190px;
+  font-size: 12px;
+  color: #56735f;
   white-space: nowrap;
 }
-.hero-visual-controls input {
-  min-width: 50px;
-  width: 100%;
-  accent-color: #4c8f76;
+.brain-opacity input {
+  flex: 1;
+  min-width: 60px;
   padding: 0;
+  accent-color: #2e7d68;
 }
-.hero-visual-controls button {
-  font-size: 11px;
-  padding: 7px 10px;
-  background: transparent;
-  border-color: transparent;
-  color: #426f5e;
-}
-.slice-stack-hero figcaption {
-  font-size: 10px;
-  line-height: 1.7;
-  color: #7e9180;
-  padding: 0 5px;
-}
-.canvas-disabled {
-  display: none !important;
+.brain-hero figcaption {
+  font-size: 10.5px;
+  line-height: 1.65;
+  color: #6f8577;
+  padding: 0 2px;
 }
 .art-label {
   padding-top: 15px;
@@ -559,21 +645,23 @@
 .technical-details .data-grid {
   min-width: 0;
 }
-.system-bottom-grid {
+/* Runtime facts are short values, so they sit in two columns. */
+.runtime-panel .structured-fields {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 22px;
-  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 40px;
 }
-.system-bottom-grid .structured-fields > div {
+.runtime-panel .structured-fields > div {
   grid-template-columns: 150px minmax(0, 1fr);
   gap: 20px;
 }
-.system-bottom-grid .notice {
-  margin-top: 25px;
+.runtime-panel .notice {
+  margin-top: 20px;
 }
-.system-bottom-grid .panel {
-  overflow: hidden;
+/* Labels come from fieldLabel() in sentence case with exact acronyms. */
+.capability-matrix h3,
+.structured-fields dt {
+  text-transform: none;
 }
 .evidence-controls {
   display: flex;
@@ -987,8 +1075,8 @@
   .hero {
     min-height: 710px;
   }
-  .slice-stack-stage {
-    height: 480px;
+  .brain-stage {
+    height: clamp(460px, 68vh, 700px);
   }
   .hero-art {
     min-height: 560px;
@@ -1035,8 +1123,8 @@
   .hero-art {
     min-height: 480px;
   }
-  .slice-stack-stage {
-    height: 380px;
+  .brain-stage {
+    height: clamp(400px, 62vh, 560px);
   }
   .research-section {
     grid-template-columns: 1fr 1.3fr;
@@ -1066,14 +1154,11 @@
   .structured-fields > div {
     grid-template-columns: 170px 1fr;
   }
-  .system-bottom-grid {
-    grid-template-columns: 1fr;
-  }
   .capability-matrix {
     gap: 0 25px;
   }
-  .system-bottom-grid .structured-fields > div {
-    grid-template-columns: 200px 1fr;
+  .runtime-panel .structured-fields > div {
+    grid-template-columns: 130px minmax(0, 1fr);
   }
   .evidence-bar-row {
     grid-template-columns: 160px minmax(80px, 1fr) 65px 50px;
@@ -1092,21 +1177,11 @@
   .hero-description {
     font-size: 14px;
   }
-  .slice-stack-stage {
-    height: 340px;
+  .brain-stage {
+    height: 440px;
   }
   .hero-art {
     min-height: 430px;
-  }
-  .hero-visual-controls {
-    gap: 10px;
-  }
-  .hero-visual-controls label {
-    font-size: 10px;
-    gap: 8px;
-  }
-  .hero-visual-controls button {
-    font-size: 10px;
   }
   .modality-tabs {
     gap: 6px;
@@ -1164,6 +1239,7 @@
 }
 @media (max-width: 600px) {
   .hero {
+    grid-template-columns: minmax(0, 1fr);
     padding: 25px 6% 30px;
     gap: 20px;
   }
@@ -1174,22 +1250,22 @@
   .hero-art {
     min-height: 420px;
   }
-  .slice-stack-stage {
-    height: 335px;
+  .brain-stage {
+    height: min(118vw, 440px);
   }
-  .hero-visual-controls {
-    padding: 12px 0;
+  .brain-hero figcaption {
+    font-size: 9.5px;
   }
-  .slice-stack-hero figcaption {
-    font-size: 9px;
+  .brain-modes button {
+    padding: 6px 11px;
   }
-  .hero-interaction {
+  .brain-hint {
     font-size: 10px;
-    bottom: 12px;
+    bottom: 56px;
   }
   .visual-tag {
     font-size: 9px;
-    top: 7px;
+    top: 9px;
   }
   .modality-story,
   .segmentation-story {
@@ -1354,7 +1430,7 @@
     gap: 12px;
   }
   .structured-fields > div,
-  .system-bottom-grid .structured-fields > div {
+  .runtime-panel .structured-fields > div {
     grid-template-columns: 1fr;
     gap: 5px;
     padding: 13px 0;
@@ -1369,7 +1445,7 @@
   .hash-value code {
     font-size: 11px;
   }
-  .system-bottom-grid {
+  .runtime-panel .structured-fields {
     display: block;
   }
   .model-record-heading {
@@ -1611,9 +1687,6 @@
 .modality-schema img {
   margin-top: 15px;
 }
-.slice-stack-stage canvas {
-  animation: medical-reveal 0.35s ease-out;
-}
 @keyframes medical-reveal {
   from {
     opacity: 0;
@@ -1684,23 +1757,185 @@
     gap: 12px;
   }
 }
-.adamm-diagram { margin: 1.5rem 0; min-width: 0; }
-.adamm-diagram svg { width: 100%; height: auto; display: block; }
-.adamm-diagram figcaption { font-size: .8rem; line-height: 1.7; color: #52685f; max-width: 90ch; }
-.methodology-status p { overflow-wrap: anywhere; }
-.annotation-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .85rem; }
-.annotation-legend span { border-left: 3px solid #d9a75d; padding-left: .6rem; }
-.annotation-legend span:nth-child(2) { border-color: #59b7a1; }
-.annotation-legend span:nth-child(3) { border-color: #b381bc; }
-.region-dot.NET { background: #d9a75d; }
-.region-dot.ED { background: #59b7a1; }
-.historical-research > summary { cursor: pointer; padding: .8rem 0; font-weight: 600; }
-.structured-fields dd, .long-value, .hash-value, .study-id { min-width: 0; overflow-wrap: anywhere; }
-.uploads > div { min-width: 0; }
-.dropzone span { overflow-wrap: anywhere; max-width: 100%; }
-@media (max-width: 600px) { .adamm-diagram { overflow-x: auto; } .adamm-diagram svg { min-width: 660px; } .methodology-status .panel-heading { align-items: flex-start; flex-wrap: wrap; } }
-.combination-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .6rem; }
-.combination-grid button { padding: .7rem; }
-.combination-grid svg { display: block; width: 100%; }
-.combination-grid .selected { background: #e2eee1; border-color: #397765; }
-@media(max-width:600px) { .combination-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+.adamm-diagram {
+  margin: 1.5rem 0;
+  min-width: 0;
+}
+.adamm-diagram svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.adamm-diagram figcaption {
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: #52685f;
+  max-width: 90ch;
+}
+.methodology-status p {
+  overflow-wrap: anywhere;
+}
+.annotation-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.85rem;
+}
+.annotation-legend span {
+  border-left: 3px solid #d9a75d;
+  padding-left: 0.6rem;
+}
+.annotation-legend span:nth-child(2) {
+  border-color: #59b7a1;
+}
+.annotation-legend span:nth-child(3) {
+  border-color: #b381bc;
+}
+.region-dot.NET {
+  background: #d9a75d;
+}
+.region-dot.ED {
+  background: #59b7a1;
+}
+.historical-research > summary {
+  cursor: pointer;
+  padding: 0.8rem 0;
+  font-weight: 600;
+}
+.structured-fields dd,
+.long-value,
+.hash-value,
+.study-id {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.uploads > div {
+  min-width: 0;
+}
+.dropzone span {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .adamm-diagram {
+    overflow-x: auto;
+  }
+  .adamm-diagram svg {
+    min-width: 660px;
+  }
+  .methodology-status .panel-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+.combination-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.combination-grid button {
+  padding: 0.7rem;
+}
+.combination-grid svg {
+  display: block;
+  width: 100%;
+}
+.combination-grid .selected {
+  background: #e2eee1;
+  border-color: #397765;
+}
+@media (max-width: 600px) {
+  .combination-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Workstation: MPR layout buttons, explicit empty regions, compact status. */
+.anatomy-caption {
+  align-items: center;
+  /* Room on the right for the absolutely placed expand button. */
+  padding: 6px 40px 6px 10px;
+}
+.anatomy-views {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.anatomy-views button {
+  padding: 3px 9px;
+  font-size: 10px;
+  font-weight: 500;
+  color: #a2bcad;
+  background: transparent;
+  border-color: #2e4b43;
+  border-radius: 4px;
+}
+.anatomy-views button:hover {
+  color: #dce8db;
+  background: #1d3a35;
+  border-color: #4d7360;
+}
+.anatomy-views button[aria-pressed="true"] {
+  color: #eef5ec;
+  background: #2b4a40;
+  border-color: #5a8470;
+}
+.anatomy-caption > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .anatomy-views {
+    display: none;
+  }
+}
+.mesh-region-control.is-empty {
+  font-size: 9px;
+  color: #6f967e;
+}
+.mesh-region-control .mesh-region-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 60px;
+  flex: none;
+  /* Lines the dot up with the checkboxes of the other rows. */
+  padding-left: 19px;
+  font-size: 10px;
+  color: #8ea18a;
+}
+.mesh-region-control.is-empty .region-dot,
+.viewer-toolbar .segmented button.empty .region-dot {
+  opacity: 0.4;
+}
+.viewer-toolbar .segmented button.empty {
+  color: #9aa894;
+}
+.inspector-status {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #7c8f73;
+}
+.source-panel > button {
+  padding: 9px 15px;
+  font-size: 12px;
+}
+/* Retry must never wrap to "Re / try" inside a narrow panel. */
+.error > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* A measurement that has not arrived is a placeholder, not a number. */
+.region-measure > div > strong.pending {
+  font-size: 15px;
+  letter-spacing: 0;
+  color: #9aa894;
+}
+/* Experiment names are long; the global 300px select cap cut them off. */
+.adamm-evidence > label select {
+  max-width: min(100%, 560px);
+}

@@ -3,6 +3,34 @@ import { Link } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Scan, X, AlertCircle } from "lucide-react";
 import { metric } from "./api";
+// Backend field keys are snake_case. CSS capitalisation would print "Adamm",
+// "Mri" and "Cuda", so labels are built here in sentence case instead.
+const fieldWords: Record<string, string> = {
+  adamm: "AdaMM",
+  api: "API",
+  cpu: "CPU",
+  ct: "CT",
+  cuda: "CUDA",
+  doi: "DOI",
+  gpu: "GPU",
+  id: "ID",
+  ids: "IDs",
+  mri: "MRI",
+  msd: "MSD",
+  nifti: "NIfTI",
+  pet: "PET",
+  sha256: "SHA-256",
+  url: "URL",
+};
+export function fieldLabel(key: string) {
+  const label = key
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((w) => fieldWords[w.toLowerCase()] ?? w.toLowerCase())
+    .join(" ")
+    .replace("PET CT", "PET/CT");
+  return label ? label[0].toUpperCase() + label.slice(1) : key;
+}
 export function Brand() {
   return (
     <Link className="brand" to="/" aria-label="OncoScope home">
@@ -101,7 +129,7 @@ export function DataView({ data }: { data: unknown }) {
             <thead>
               <tr>
                 {keys.map((k) => (
-                  <th key={k}>{k.replaceAll("_", " ")}</th>
+                  <th key={k}>{fieldLabel(k)}</th>
                 ))}
               </tr>
             </thead>
@@ -139,7 +167,7 @@ export function DataView({ data }: { data: unknown }) {
     <dl className="data-grid">
       {Object.entries(data).map(([k, v]) => (
         <div key={k}>
-          <dt>{k.replaceAll("_", " ")}</dt>
+          <dt>{fieldLabel(k)}</dt>
           <dd>
             {typeof v === "object" && v !== null ? (
               <details open={Array.isArray(v) && v.length < 8}>

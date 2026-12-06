@@ -211,9 +211,20 @@ test("submission genuine workstation interactive controls", async ({
     "NETEDET",
   );
   await page.getByRole("button", { name: "Focus Tumor", exact: true }).click();
-  await page.getByLabel("MRI drag mode").selectOption("contrast");
-  await page.getByLabel("MRI drag mode").selectOption("none");
+  const layout = page.getByRole("group", { name: "MRI layout" });
+  for (const view of ["Axial", "Coronal", "Sagittal", "MPR"]) {
+    await layout.getByRole("button", { name: view, exact: true }).click();
+    await expect(
+      layout.getByRole("button", { name: view, exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+  }
+  const hint = page.locator(".anatomy-primary > small");
   await page.getByLabel("MRI drag mode").selectOption("pan");
+  await expect(hint).toContainText("Wheel: zoom");
+  await page.getByLabel("MRI drag mode").selectOption("none");
+  await expect(hint).toContainText("Wheel or arrow keys: slices");
+  await page.getByLabel("MRI drag mode").selectOption("windowing");
+  await expect(hint).toContainText("Right-drag: window / level");
   for (const [name, value] of [
     ["MRI window", "110"],
     ["MRI level", "55"],

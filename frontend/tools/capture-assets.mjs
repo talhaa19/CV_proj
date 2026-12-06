@@ -7,15 +7,7 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
-await page.goto(root);
-await page.locator(".slice-stack-stage canvas[data-motion=idle]").waitFor();
-await page.addStyleTag({
-  content: ".visual-tag,.hero-interaction{visibility:hidden!important}",
-});
-await page.locator(".slice-stack-stage canvas").screenshot({
-  path: "artifacts/enhancement/hero-fallback.png",
-  omitBackground: true,
-});
+// The landing brain's static render comes from tools/capture-brain-render.mjs.
 await page.goto(
   root + "/workspace/viewer/e4d271fb-de3e-417a-8c3c-f95a22d7539c",
 );
@@ -51,10 +43,6 @@ fs.writeFileSync(
   ),
 );
 await browser.close();
-fs.copyFileSync(
-  "artifacts/enhancement/hero-fallback.png",
-  "public/visual-kit/real/hero-fallback.png",
-);
 fs.copyFileSync(
   "artifacts/enhancement/workstation-product-preview.png",
   "public/visual-kit/real/workstation-preview.png",

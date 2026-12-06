@@ -6,10 +6,18 @@
 student prediction overlays from Pretreat-MetsToBrain-Masks (TCIA,
 [DOI 10.7937/6be1-r748](https://doi.org/10.7937/6be1-r748), CC BY 4.0).
 `provenance.json` identifies the source job, case, hashes, affine, slice indices
-and limitations. Contrast normalization, uniform raster resizing and artistic
-glass/color/spacing are presentation adaptations. Empty NET and ET outputs are
-not filled. The workstation capture shows the actual application and native
-backend GLB mesh; it is not a claim of diagnostic accuracy.
+and limitations. Contrast normalization and uniform raster resizing are
+presentation adaptations. Empty NET and ET outputs are not filled. The
+workstation capture shows the actual application and native backend GLB mesh;
+it is not a claim of diagnostic accuracy.
+
+`public/visual-kit/adamm/brain/` holds a brain surface that OncoScope 3D
+reconstructed from the same case's T1Gd MRI (same dataset, DOI and CC BY 4.0
+license; not endorsed by the dataset authors), the unmodified AdaMM ED mesh for
+that job, a static render of the surface, and `provenance.json` with source
+hashes and every processing parameter. `BRAIN_SURFACE_MESH.md` describes the
+method. `public/visual-kit/pretreat/` holds the same case's four modality
+slices and its expert annotation overlay, labelled as ground truth.
 
 This frontend uses the installed packages below. Original license texts are reproduced where supplied by the npm distribution. Build and test dependencies retain their notices in node_modules and the lockfile.
 
@@ -22,7 +30,7 @@ This frontend uses the installed packages below. Original license texts are repr
 
 ## Supplied visual kit and medical derivatives
 
-OncoScope3D_Visual_Kit.zip was supplied by the user for integration. The original README and CODEX_PROMPT are retained under docs/visual-kit. Its native WebGL slice renderer, React reveal/mesh adapter patterns, editable SVG schematics and frontend-owned Python exporter were adapted with the user's authorization. No separate license file was present in the supplied archive. Conceptual glass artwork and procedural contour textures are not distributed as patient imagery.
+OncoScope3D_Visual_Kit.zip was supplied by the user for integration. The original README and CODEX_PROMPT are retained under docs/visual-kit. Its native WebGL slice renderer (since replaced on the landing page by the MRI-derived brain surface), React reveal/mesh adapter patterns, editable SVG schematics and frontend-owned Python exporter were adapted with the user's authorization. No separate license file was present in the supplied archive. Conceptual glass artwork and procedural contour textures are not distributed as patient imagery.
 
 The real medical textures are derived from the existing authorized BRATS_004 validation source in MSD Task01 BrainTumour. Retain CC BY-SA 4.0 attribution: Medical Segmentation Decathlon, http://medicaldecathlon.com/ . Source/split/mask hashes and the identity verification method are recorded in public/visual-kit/real/provenance.json. Derived texture and screenshot captures are visualization assets, not new scientific experiment evidence. Actual masks and GLBs come from the project's acquired pretrained MONAI SegResNet reference model; preserve the backend's Apache-2.0 software/checkpoint provenance and unresolved patient-overlap disclosure.
 ## Runtime package licenses

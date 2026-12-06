@@ -1,0 +1,75 @@
+{
+  "renderer": "Chromium headless on this machine's GPU (ANGLE)",
+  "base_url": "http://127.0.0.1:5174",
+  "viewports": [
+    {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "stage_css_px": [
+        711,
+        698
+      ],
+      "pixel_ratio": 1,
+      "revolution_samples": 8,
+      "min_margin_px": 21,
+      "max_brain_fill": {
+        "width": 0.94,
+        "height": 0.808
+      }
+    },
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "stage_css_px": [
+        668,
+        592
+      ],
+      "pixel_ratio": 1,
+      "revolution_samples": 8,
+      "min_margin_px": 13,
+      "max_brain_fill": {
+        "width": 0.895,
+        "height": 0.858
+      }
+    },
+    {
+      "viewport": [
+        1280,
+        720
+      ],
+      "stage_css_px": [
+        594,
+        473
+      ],
+      "pixel_ratio": 1,
+      "revolution_samples": 8,
+      "min_margin_px": 11,
+      "max_brain_fill": {
+        "width": 0.803,
+        "height": 0.86
+      }
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "stage_css_px": [
+        342,
+        438
+      ],
+      "pixel_ratio": 1.5,
+      "revolution_samples": 8,
+      "min_margin_px": 7,
+      "max_brain_fill": {
+        "width": 0.947,
+        "height": 0.614
+      }
+    }
+  ],
+  "captured": "2026-12-06T07:18:50.538Z"
+}

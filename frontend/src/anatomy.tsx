@@ -1,9 +1,55 @@
 import { nativeVoxelToMm, sameGrid } from "./geometry";
 import { useEffect, useRef, useState } from "react";
-import { Niivue, NVImage } from "@niivue/niivue";
+import {
+  DRAG_MODE,
+  MULTIPLANAR_TYPE,
+  Niivue,
+  NVImage,
+  SHOW_RENDER,
+} from "@niivue/niivue";
 import { ErrorBox } from "./ui";
 import { fileHash } from "./identity";
 const channels: Record<string, number> = { TC: 0, WT: 1, NET: 0, ED: 1, ET: 2 };
+const planeIndex: Record<string, number> = {
+  axial: 0,
+  coronal: 1,
+  sagittal: 2,
+};
+const views = [
+  ["mpr", "MPR"],
+  ["axial", "Axial"],
+  ["coronal", "Coronal"],
+  ["sagittal", "Sagittal"],
+] as const;
+type View = (typeof views)[number][0];
+// What the right (and middle) mouse button does. The left button always
+// moves the crosshair and Ctrl + left always pans.
+type DragMode = "windowing" | "pan" | "none";
+const rightButton: Record<DragMode, DRAG_MODE> = {
+  windowing: DRAG_MODE.windowing,
+  pan: DRAG_MODE.pan,
+  none: DRAG_MODE.none,
+};
+// NiiVue's wheel zooms while the drag mode is pan and steps slices otherwise.
+const dragHints: Record<DragMode, string> = {
+  windowing:
+    "Click or drag: crosshair · Wheel or arrow keys: slices · Right-drag: window / level · Ctrl-drag: pan",
+  pan: "Click or drag: crosshair · Wheel: zoom · Arrow keys: slices · Right-drag or Ctrl-drag: pan",
+  none: "Click or drag: crosshair · Wheel or arrow keys: slices · Ctrl-drag: pan",
+};
+const phone = () => matchMedia("(max-width:600px)").matches;
+// Phones show the plane picked in the viewer's tabs; wider screens follow
+// the layout buttons (3 = NiiVue's multiplanar slice type).
+const sliceTypeFor = (plane: string, view: View) =>
+  phone() ? (planeIndex[plane] ?? 0) : view === "mpr" ? 3 : planeIndex[view];
+function applyDragMode(viewer: Niivue, mode: DragMode) {
+  viewer.setMouseEventConfig({
+    leftButton: { primary: DRAG_MODE.crosshair, withCtrl: DRAG_MODE.pan },
+    rightButton: rightButton[mode],
+    centerButton: rightButton[mode],
+  });
+  viewer.setDragMode(mode);
+}
 export default function Anatomy({
   file,
   mask,
@@ -15,6 +61,7 @@ export default function Anatomy({
   onPosition,
   plane,
   reset,
+  regionEmpty = false,
 }: {
   file: File;
   mask?: ArrayBuffer;
@@ -24,8 +71,11 @@ export default function Anatomy({
   expected?: string;
   position: number[];
   onPosition: (xyz: number[]) => void;
+  /** Plane chosen in the phone tabs; desktop uses its own layout buttons. */
   plane: string;
   reset: number;
+  /** The selected region has no predicted voxels, so no overlay is drawn. */
+  regionEmpty?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const nv = useRef<Niivue | undefined>(undefined);
@@ -39,6 +89,8 @@ export default function Anatomy({
   const [zoom, setZoom] = useState(1);
   const [retry, setRetry] = useState(0);
   const [fallback, setFallback] = useState<string>();
+  const [view, setView] = useState<View>("mpr");
+  const [dragMode, setDragMode] = useState<DragMode>("windowing");
   const values = useRef({
     modality,
     region,
@@ -46,8 +98,19 @@ export default function Anatomy({
     position,
     plane,
     onPosition,
+    view,
+    dragMode,
   });
-  values.current = { modality, region, opacity, position, plane, onPosition };
+  values.current = {
+    modality,
+    region,
+    opacity,
+    position,
+    plane,
+    onPosition,
+    view,
+    dragMode,
+  };
   const range = useRef([0, 1]);
   useEffect(() => {
     if (!expected && !ack) return;
@@ -107,7 +170,11 @@ export default function Anatomy({
         viewer = new Niivue({
           backColor: [0.035, 0.065, 0.075, 1],
           isResizeCanvas: true,
-          multiplanarLayout: 1,
+          // AUTO picks the grid, row or column that gives the largest planes.
+          multiplanarLayout: MULTIPLANAR_TYPE.AUTO,
+          // No volume-render tile: the 3D panel already shows the mesh, and
+          // ray casting on every crosshair move is costly on integrated GPUs.
+          multiplanarShowRender: SHOW_RENDER.NEVER,
           show3Dcrosshair: true,
         });
         await viewer.attachToCanvas(canvas.current!);
@@ -156,9 +223,7 @@ export default function Anatomy({
             : 0,
         );
         viewer.setSliceType(
-          matchMedia("(max-width:600px)").matches
-            ? ({ axial: 0, coronal: 1, sagittal: 2 }[values.current.plane] ?? 0)
-            : 3,
+          sliceTypeFor(values.current.plane, values.current.view),
         );
         const mm = nativeVoxelToMm(values.current.position, source.hdr!.affine);
         viewer.scene.crosshairPos = viewer.mm2frac(mm);
@@ -167,8 +232,20 @@ export default function Anatomy({
           if (point && point.length >= 3)
             values.current.onPosition(point.slice(0, 3).map(Math.round));
         };
+        // Keep the sliders in step with right-drag windowing.
+        viewer.onIntensityChange = (volume) => {
+          if (volume.id !== source.id) return;
+          const [lo, hi] = range.current;
+          const span = hi - lo || 1;
+          const min = volume.cal_min ?? lo;
+          const max = volume.cal_max ?? hi;
+          const clamp = (v: number, a: number, b: number) =>
+            Math.min(b, Math.max(a, Math.round(v)));
+          setContrast(clamp(((max - min) / span) * 100, 10, 200));
+          setLevel(clamp((((max + min) / 2 - lo) / span) * 100, 0, 100));
+        };
         viewer.drawScene();
-        viewer.setDragMode("pan");
+        applyDragMode(viewer, values.current.dragMode);
         setMessage(
           mask
             ? `Geometry verified: native dimensions and affine match. ${expected ? "Source SHA-256 identity verified." : "Source ownership confirmed by operator; backend hash unavailable."}`
@@ -208,13 +285,9 @@ export default function Anatomy({
     }
     const mm = nativeVoxelToMm(position, source.hdr!.affine);
     viewer.scene.crosshairPos = viewer.mm2frac(mm);
-    viewer.setSliceType(
-      matchMedia("(max-width:600px)").matches
-        ? ({ axial: 0, coronal: 1, sagittal: 2 }[plane] ?? 0)
-        : 3,
-    );
+    viewer.setSliceType(sliceTypeFor(plane, view));
     viewer.drawScene();
-  }, [modality, region, opacity, position, plane]);
+  }, [modality, region, opacity, position, plane, view]);
   useEffect(() => {
     const viewer = nv.current;
     if (!viewer?.volumes[0] || !ready) return;
@@ -224,9 +297,18 @@ export default function Anatomy({
     viewer.volumes[0].cal_min = center - width / 2;
     viewer.volumes[0].cal_max = center + width / 2;
     viewer.updateGLVolume();
-    viewer.setPan2Dxyzmm([0, 0, 0, zoom]);
     viewer.drawScene();
-  }, [contrast, level, zoom, ready]);
+  }, [contrast, level, ready]);
+  // Zoom on its own, keeping the current pan.
+  useEffect(() => {
+    const viewer = nv.current;
+    if (!viewer || !ready) return;
+    const [x, y, z] = viewer.scene.pan2Dxyzmm;
+    viewer.setPan2Dxyzmm([x, y, z, zoom]);
+  }, [zoom, ready]);
+  useEffect(() => {
+    if (nv.current && ready) applyDragMode(nv.current, dragMode);
+  }, [dragMode, ready]);
   useEffect(() => {
     if (!nv.current) return;
     setContrast(100);
@@ -278,11 +360,25 @@ export default function Anatomy({
   return (
     <div className="local-volume anatomy-primary">
       <div className="anatomy-caption">
-        <strong>Axial · Coronal · Sagittal</strong>
+        {/* Layout, drag and window controls only exist while NiiVue can render. */}
+        {!error && (
+          <div className="anatomy-views" role="group" aria-label="MRI layout">
+            {views.map(([value, label]) => (
+              <button
+                key={value}
+                aria-pressed={view === value}
+                disabled={!ready}
+                onClick={() => setView(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <span>
           {error
             ? "CPU source · first channel · no overlay"
-            : `${modality} / ${region}`}
+            : `${modality} / ${region}${regionEmpty ? " · none predicted" : ""} · voxel ${position.join(", ")}`}
         </span>
       </div>
       <div className="nifti-canvas">
@@ -306,7 +402,9 @@ export default function Anatomy({
             )
               return;
             e.preventDefault();
-            const axis = plane === "coronal" ? 1 : plane === "sagittal" ? 0 : 2;
+            // Step through the plane in focus; MPR steps axial slices.
+            const focus = phone() ? plane : view === "mpr" ? "axial" : view;
+            const axis = focus === "coronal" ? 1 : focus === "sagittal" ? 0 : 2;
             const next = [...position];
             const limit =
               nv.current?.volumes[0]?.hdr?.dims[axis + 1] ?? Infinity;
@@ -328,62 +426,63 @@ export default function Anatomy({
       {!!error && (
         <ErrorBox error={error} retry={() => setRetry((n) => n + 1)} />
       )}
-      <div className="anatomy-controls">
-        <label>
-          Drag mode
-          <select
-            aria-label="MRI drag mode"
-            disabled={!ready}
-            onChange={(e) => nv.current?.setDragMode(e.target.value)}
-            defaultValue="pan"
-          >
-            <option value="pan">Pan / zoom</option>
-            <option value="contrast">Window / level</option>
-            <option value="none">Crosshair</option>
-          </select>
-        </label>
-        <label>
-          Window
-          <input
-            aria-label="MRI window"
-            type="range"
-            min={10}
-            max={200}
-            value={contrast}
-            disabled={!ready}
-            onChange={(e) => setContrast(+e.target.value)}
-          />
-        </label>
-        <label>
-          Level
-          <input
-            aria-label="MRI level"
-            type="range"
-            min={0}
-            max={100}
-            value={level}
-            disabled={!ready}
-            onChange={(e) => setLevel(+e.target.value)}
-          />
-        </label>
-        <label>
-          Zoom
-          <input
-            aria-label="MRI zoom"
-            type="range"
-            min={0.5}
-            max={3}
-            step={0.1}
-            value={zoom}
-            disabled={!ready}
-            onChange={(e) => setZoom(+e.target.value)}
-          />
-        </label>
-      </div>
-      <small>
-        Click to synchronize crosshairs · scroll slices · right-drag for
-        window/level · Ctrl-drag to pan
-      </small>
+      {!error && (
+        <>
+          <div className="anatomy-controls">
+            <label>
+              Drag mode
+              <select
+                aria-label="MRI drag mode"
+                disabled={!ready}
+                value={dragMode}
+                onChange={(e) => setDragMode(e.target.value as DragMode)}
+              >
+                <option value="windowing">Window / level</option>
+                <option value="pan">Pan / zoom</option>
+                <option value="none">Crosshair only</option>
+              </select>
+            </label>
+            <label>
+              Window
+              <input
+                aria-label="MRI window"
+                type="range"
+                min={10}
+                max={200}
+                value={contrast}
+                disabled={!ready}
+                onChange={(e) => setContrast(+e.target.value)}
+              />
+            </label>
+            <label>
+              Level
+              <input
+                aria-label="MRI level"
+                type="range"
+                min={0}
+                max={100}
+                value={level}
+                disabled={!ready}
+                onChange={(e) => setLevel(+e.target.value)}
+              />
+            </label>
+            <label>
+              Zoom
+              <input
+                aria-label="MRI zoom"
+                type="range"
+                min={0.5}
+                max={3}
+                step={0.1}
+                value={zoom}
+                disabled={!ready}
+                onChange={(e) => setZoom(+e.target.value)}
+              />
+            </label>
+          </div>
+          <small>{dragHints[dragMode]}</small>
+        </>
+      )}
     </div>
   );
 }

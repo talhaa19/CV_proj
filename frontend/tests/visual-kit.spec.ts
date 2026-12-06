@@ -1,11 +1,16 @@
 import { test, expect, chromium } from "@playwright/test";
 import fs from "node:fs";
 const job = "e4d271fb-de3e-417a-8c3c-f95a22d7539c";
+const adammJob = "09a55765-1cbc-433f-916f-0b89545d5cb8";
 const mri =
   "D:/Projects/TZ_CV_Proj/data/raw/msd_task01/Task01_BrainTumour/imagesTr/BRATS_004.nii.gz";
+// Tests that attach the legacy MSD source skip on machines without it.
+const msdMissing = !fs.existsSync(mri);
+const msdReason = "Legacy MSD Task01 BRATS_004 source is not on this machine";
 test("actual NIfTI previews, incompatible channel rejection, example reopening and source detachment", async ({
   page,
 }) => {
+  test.skip(msdMissing, msdReason);
   await page.goto("/workspace/new");
   await page
     .getByPlaceholder("e.g. Research study 01")
@@ -40,58 +45,41 @@ test("actual NIfTI previews, incompatible channel rejection, example reopening a
   ).toHaveCount(0);
   await expect(page.getByAltText(/axial WT segmentation/)).toBeVisible();
 });
-test("genuine WebGL hero, pointer and keyboard rotation, separation, reset and aligned reveal", async ({
+// The landing brain has its own checks in brain-hero.spec.ts.
+test("landing modality story and aligned prediction reveal", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  const canvas = page.locator(".slice-stack-stage canvas");
-  await expect(canvas).toHaveAttribute("data-rendered", "true");
   expect(await page.getByText(/PNG SPACE RESERVED/).count()).toBe(0);
-  const first = await canvas.screenshot();
-  await canvas.focus();
-  await canvas.press("ArrowRight");
-  await page.waitForTimeout(150);
-  expect(Buffer.compare(first, await canvas.screenshot())).not.toBe(0);
-  const box = (await canvas.boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.6, {
-    steps: 8,
-  });
-  await page.mouse.up();
-  await page.getByLabel("Hero slice separation").fill(".3");
-  await page.getByRole("button", { name: "Reset view", exact: true }).click();
-  await expect(page.getByLabel("Hero slice separation")).toHaveValue("0.48");
-  await page.getByRole("button", { name: /T1gd/ }).click();
-  await expect(page.getByAltText(/BRATS_004 T1gd/)).toBeVisible();
-  await page.getByRole("slider", { name: "Reveal segmentation" }).fill("75");
-  await expect(page.getByAltText("Aligned prediction overlay")).toHaveCSS(
+  await page.getByRole("button", { name: /T1Gd/ }).click();
+  const slice = page.getByAltText(
+    /^BraTS-MET-00090-000 T1Gd, native axial slice \d+$/,
+  );
+  await expect(slice).toHaveAttribute(
+    "src",
+    "/visual-kit/pretreat/modality-T1Gd.png",
+  );
+  await expect
+    .poll(() => slice.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await page
+    .getByRole("slider", { name: "Reveal AdaMM prediction" })
+    .fill("75");
+  await expect(page.locator(".reveal-overlay")).toHaveCSS(
     "clip-path",
     "inset(0px 25% 0px 0px)",
   );
+  await expect(
+    page.getByAltText("Aligned AdaMM prediction overlay"),
+  ).toHaveAttribute("src", "/visual-kit/adamm/prediction-overlay.png");
+  await expect(
+    page.getByText(/AdaMM prediction · checkpoint 2af90debcf4c/),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
-test("WebGL context loss uses genuine fallback and restoration remounts renderer", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const canvas = page.locator(".slice-stack-stage canvas");
-  await expect(canvas).toHaveAttribute("data-rendered", "true");
-  await canvas.evaluate((node) =>
-    node.dispatchEvent(new Event("webglcontextlost", { cancelable: true })),
-  );
-  await expect(page.getByText("Static MRI · WebGL unavailable")).toBeVisible();
-  await expect(page.locator(".hero-real-fallback")).toBeVisible();
-  await canvas.evaluate((node) =>
-    node.dispatchEvent(new Event("webglcontextrestored")),
-  );
-  await expect(
-    page.getByText("Drag to explore · keyboard arrows to rotate"),
-  ).toBeVisible();
-});
-test("unavailable WebGL and reduced motion show genuine static MRI without inference", async ({
+test("unavailable WebGL: the landing keeps its static render and the workstation decodes MRI on the CPU", async ({
   browser,
 }) => {
   const context = await browser.newContext();
@@ -109,15 +97,15 @@ test("unavailable WebGL and reduced motion show genuine static MRI without infer
   });
   const page = await context.newPage();
   await page.goto("/");
-  await expect(page.getByText("Static MRI · WebGL unavailable")).toBeVisible();
+  await expect(page.getByText("Static render · 3D unavailable")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Launch Workspace" }).first(),
   ).toBeVisible();
   await page.screenshot({
     path: "artifacts/enhancement/webgl-unavailable.png",
   });
-  await page.goto(`/workspace/viewer/${job}`);
-  await page.getByLabel("Attach original NIfTI source").setInputFiles(mri);
+  // The AdaMM job's source MRI is retrieved from the backend, so nothing is attached.
+  await page.goto(`/workspace/viewer/${adammJob}`);
   await expect(
     page.getByAltText(
       "Genuine local MRI slice, CPU fallback without segmentation overlay",
@@ -132,16 +120,11 @@ test("unavailable WebGL and reduced motion show genuine static MRI without infer
     fullPage: true,
   });
   await context.close();
-  const reduced = await browser.newContext({ reducedMotion: "reduce" });
-  const r = await reduced.newPage();
-  await r.goto("/");
-  await expect(r.getByText("Static MRI · reduced motion")).toBeVisible();
-  await expect(r.getByLabel("Hero slice separation")).toBeDisabled();
-  await reduced.close();
 });
 test("mobile touch navigates genuine MRI and rotates the actual tumor mesh", async ({
   browser,
 }) => {
+  test.skip(msdMissing, msdReason);
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -169,7 +152,7 @@ test("mobile touch navigates genuine MRI and rotates the actual tumor mesh", asy
     path: "artifacts/enhancement/mobile-anatomy-touch.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: "3d", exact: true }).tap();
+  await page.getByRole("button", { name: "3D", exact: true }).tap();
   await expect(page.locator(".mesh-host .canvas-message")).toHaveCount(0);
   const mesh = page.locator(".mesh-host canvas");
   await mesh.scrollIntoViewIfNeeded();
@@ -218,6 +201,7 @@ test("source hash mismatch never enables an overlay", async ({ page }) => {
 test("tumor navigation, primary MRI, mesh controls and viewport expansion use genuine data", async ({
   page,
 }) => {
+  test.skip(msdMissing, msdReason);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/workspace/viewer/${job}`);
   await page.getByLabel("Attach original NIfTI source").setInputFiles(mri);
@@ -243,7 +227,7 @@ test("tumor navigation, primary MRI, mesh controls and viewport expansion use ge
   await page.getByRole("button", { name: "Fit WT", exact: true }).click();
   await page.getByText("Lesion geometry · WT", { exact: true }).click();
   await page.getByRole("button", { name: /Component 1/ }).click();
-  await page.getByLabel("MRI drag mode").selectOption("contrast");
+  await page.getByLabel("MRI drag mode").selectOption("windowing");
   await page.getByLabel("MRI window", { exact: true }).fill("130");
   await page.getByLabel("MRI level", { exact: true }).fill("60");
   await page.evaluate(() => scrollTo(0, 0));
@@ -294,24 +278,30 @@ test("research controls, CSV, structured models and direct reopening", async ({
   ).toBeVisible();
 });
 test("Chrome and Edge installed-channel smoke checks", async () => {
+  const base = test.info().project.use.baseURL as string;
   const results = [];
   for (const channel of ["chrome", "msedge"] as const) {
     const browser = await chromium.launch({
       channel,
       headless: true,
-      args: ["--enable-unsafe-swiftshader"],
+      // The hero refuses software WebGL, so render on this machine's GPU.
+      args:
+        process.platform === "win32"
+          ? ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"]
+          : ["--enable-gpu", "--ignore-gpu-blocklist"],
     });
     try {
       const page = await browser.newPage();
-      await page.goto("http://127.0.0.1:5173/");
-      await expect(page.locator(".slice-stack-stage canvas")).toHaveAttribute(
+      await page.goto(base + "/");
+      await expect(page.locator(".brain-canvas")).toHaveAttribute(
         "data-rendered",
         "true",
+        { timeout: 60000 },
       );
       await page
         .getByRole("button", { name: "Reset view", exact: true })
         .click();
-      await page.goto("http://127.0.0.1:5173/workspace");
+      await page.goto(base + "/workspace");
       await expect(
         page.getByRole("heading", { name: "A clearer perspective." }),
       ).toBeVisible();

@@ -14,7 +14,7 @@ BASE = "http://127.0.0.1:8000/api/v1"
 JOB = "09a55765-1cbc-433f-916f-0b89545d5cb8"
 STUDY = "e192d7c6-f983-4562-9498-eb02285f5a54"
 OUT = ROOT / "frontend/public/visual-kit/adamm"
-(OUT / "hero").mkdir(parents=True, exist_ok=True)
+OUT.mkdir(parents=True, exist_ok=True)
 
 def get(path):
     r = requests.get(BASE + path, timeout=60)
@@ -66,21 +66,17 @@ def render(volume, index, overlay=False, transparent=False):
 for modality, volume in volumes.items():
     render(volume, z).save(OUT/f"modality-{modality}.png")
 render(volumes["FLAIR"], z, True).save(OUT/"prediction-overlay.png")
-render(volumes["FLAIR"], z, True).save(OUT/"hero-fallback.png")
-indices = np.linspace(max(0,z-12), min(mask.shape[2]-1,z+12), 5).astype(int)
-for i, index in enumerate(indices):
-    render(volumes["FLAIR"], int(index), True, True).save(OUT/"hero"/f"layer-{i:02}.png")
 
 experiments = get("/research/experiments").json()["experiments"]
 experiment = next(e for e in experiments if e["results_json_path"].endswith("final_experiment_artifact.json"))
 artifact = get(f"/research/experiments/{experiment['id']}/results").json()["results"]
 checkpoint = artifact["checkpoint_hashes"]["deployment_student"]["sha256"]
 assert checkpoint == "2af90debcf4c2287085e47991c3851fca84d5904cd2872f63e92fcc63fe6d7df", "This exporter is pinned to the verified release job; reverify provenance before changing it."
-provenance = {"kind":"prediction", "model_variant":"adamm", "case_id":"BraTS-MET-00090-000", "job_id":JOB, "study_id":STUDY, "checkpoint_sha256":checkpoint, "experiment_id":experiment["id"], "source_sha256":source_hashes, "mask_sha256":hashlib.sha256(mask_bytes).hexdigest(), "shape":list(mask.shape), "affine":segmentation.affine.tolist(), "axial_voxel":z, "hero_axial_voxels":indices.tolist(), "voxel_counts":result["voxel_counts"], "selection":"First frozen validation patient; axial slice with largest predicted ED area. No test patient selected.", "limitation":"ED prediction includes false positives; NET and ET are empty for this case. Actual prediction, not expert annotation. No tumor boundaries enlarged or fabricated.", "display":"Native axial grid, transposed and vertically flipped. Uniform raster resize and artistic glass/color/spacing; not a diagnostic orientation viewer.", "dataset":"Pretreat-MetsToBrain-Masks", "dataset_doi":"10.7937/6be1-r748", "license":"CC BY 4.0"}
+provenance = {"kind":"prediction", "model_variant":"adamm", "case_id":"BraTS-MET-00090-000", "job_id":JOB, "study_id":STUDY, "checkpoint_sha256":checkpoint, "experiment_id":experiment["id"], "source_sha256":source_hashes, "mask_sha256":hashlib.sha256(mask_bytes).hexdigest(), "shape":list(mask.shape), "affine":segmentation.affine.tolist(), "axial_voxel":z, "voxel_counts":result["voxel_counts"], "selection":"First frozen validation patient; axial slice with largest predicted ED area. No test patient selected.", "limitation":"ED prediction includes false positives; NET and ET are empty for this case. Actual prediction, not expert annotation. No tumor boundaries enlarged or fabricated.", "display":"Native axial grid, transposed and vertically flipped, uniform raster resize; not a diagnostic orientation viewer.", "dataset":"Pretreat-MetsToBrain-Masks", "dataset_doi":"10.7937/6be1-r748", "license":"CC BY 4.0"}
 (OUT/"provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
 manifest = {k:provenance[k] for k in ["kind","model_variant","case_id","job_id","checkpoint_sha256"]}
 manifest["voxel_counts"] = result["voxel_counts"]
-manifest.update({"provenance_url":"/visual-kit/adamm/provenance.json", "fallback":"/visual-kit/adamm/hero-fallback.png", "textures":[f"/visual-kit/adamm/hero/layer-{i:02}.png" for i in range(5)]})
+manifest["provenance_url"] = "/visual-kit/adamm/provenance.json"
 manifest["comparison"] = {k:manifest[k] for k in ["kind","model_variant","case_id","job_id","checkpoint_sha256","provenance_url"]}
 manifest["comparison"].update({"source":"/visual-kit/adamm/modality-FLAIR.png", "overlay":"/visual-kit/adamm/prediction-overlay.png"})
 if (OUT/"workstation-preview.png").exists():

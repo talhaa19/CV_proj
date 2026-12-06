@@ -12,10 +12,10 @@ The exporter checks native grid dimensions, affine geometry and binary TC/WT/ET 
 
 ## Rendering
 
-- Hero: five representative ordered axial MRI textures with genuine prediction overlays, on thin artistic glass planes in the adapted native WebGL module. Bounded rotation, slow idle yaw, entry separation, zoom keyboard shortcuts, separation and reset work. Exploded spacing is explicitly illustrative; this is not ray casting. See `HERO_VISUAL_CORRECTION.md` for the focused rendering correction and Chrome evidence.
-- Fallbacks: genuine exported MRI or a screenshot of the actual renderer; reduced motion avoids allocating the hero WebGL context. Context loss uses fallback and restoration recreates resources.
+- Hero: a Three.js brain surface reconstructed from the T1Gd MRI of the case that deployed AdaMM job 09a55765 analysed, with that job's unmodified ED mesh in Anatomy, Segmentation and Combined modes. It turns once every 22 s, pauses for interaction and eases back, and has pause, zoom, reset, keyboard and touch controls. The earlier exploded slice stack is retired. Method, provenance and measurements are in `BRAIN_SURFACE_MESH.md`.
+- Fallbacks: a static render of the same mesh, captured from the live renderer, shows while loading, without WebGL, on software WebGL and after context loss; restoration remounts the renderer. Reduced motion starts the brain still.
 - Anatomy: NiiVue parses original local MRI and exported binary region frames. A known original-source hash must match before any overlay is attached. Unknown historical sources require explicit operator identity confirmation. Dimensions and affine must also match. Three linked anatomical planes share a single WebGL2 context, with a genuine CPU-rendered source-slice fallback.
-- Meshes: real backend GLB files retain their coordinates and measured geometry. Camera fitting, orbit/pan/zoom, independent region visibility/opacity, wireframe, fit controls and actual vertex/face counts are provided. Geometry is not smoothed or deformed. Multiple regions share a common native mesh coordinate frame. No unrelated brain mesh is added.
+- Meshes: real backend GLB files retain their coordinates and measured geometry. Camera fitting, orbit/pan/zoom, independent region visibility/opacity, wireframe, fit controls and actual vertex/face counts are provided. Geometry is not smoothed or deformed. Multiple regions share a common native mesh coordinate frame. No unrelated brain mesh is added; the landing's brain surface comes from the same patient's MRI.
 - Expensive rendering is lazy-loaded, pixel ratios are capped, idle scenes render on demand, offscreen rendering is suppressed and GPU resources are disposed on unmount.
 
 ## Interface changes

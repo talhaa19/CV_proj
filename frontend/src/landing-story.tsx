@@ -7,22 +7,15 @@ import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 
 import OverlayReveal from "./visual-kit/react/OverlayReveal";
+import { BrainHeroPlaceholder } from "./visual-kit/react/brain-hero-parts";
 
-const Hero = lazy(() => import("./visual-kit/react/SliceStackHero"));
+const Hero = lazy(() => import("./visual-kit/react/BrainHero"));
 
+// The placeholder has the hero's full frame (render, mode buttons, caption),
+// so nothing shifts while the Three.js chunk downloads.
 export function MedicalHero() {
   return (
-    <Suspense
-      fallback={
-        <img
-          className="hero-real-fallback"
-
-          src="/visual-kit/pretreat/hero-fallback.png"
-
-          alt="Pretreat validation MRI with expert annotation, not prediction"
-        />
-      }
-    >
+    <Suspense fallback={<BrainHeroPlaceholder />}>
       <Hero />
     </Suspense>
   );
