@@ -29,10 +29,15 @@ ADDED = {
     "spatial_refinement/experiment_artifact.json": REFINEMENT_DIR / "experiment_artifact.json",
     "spatial_refinement/validation_per_case.csv": REFINEMENT_DIR / "validation_per_case.csv",
     "spatial_refinement/test_per_case.csv": REFINEMENT_DIR / "test_per_case.csv",
+    "spatial_refinement/validation_summary.json": REFINEMENT_DIR / "validation_summary.json",
+    "spatial_refinement/test_summary.json": REFINEMENT_DIR / "test_summary.json",
+    "spatial_refinement/lost_lesions.json": REFINEMENT_DIR / "lost_lesions.json",
+    "spatial_refinement/figures/index.json": REFINEMENT_DIR / "figures" / "index.json",
     "spatial_refinement/spatial_refinement_protocol.json": ROOT / "configs" / "spatial_refinement_protocol.json",
     "spatial_refinement/spatial_refinement_selected.json": ROOT / "configs" / "spatial_refinement_selected.json",
     "spatial_refinement/code/spatial_refinement.py": ROOT / "oncoscope" / "postprocessing" / "spatial_refinement.py",
     "spatial_refinement/code/run_spatial_refinement_evaluation.py": ROOT / "scripts" / "run_spatial_refinement_evaluation.py",
+    "spatial_refinement/code/verify_http_refinement.py": ROOT / "scripts" / "verify_http_refinement.py",
 }
 
 

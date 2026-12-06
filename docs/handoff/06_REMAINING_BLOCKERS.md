@@ -64,6 +64,13 @@
    whether Task 3's measured results show a false-positive problem worth
    fixing -- see `07_EXPERIMENTAL_RESULTS.md` for what was actually measured
    before deciding this.
+   **Update, 2026-12-06 (AdaMM):** the false-positive problem was measured
+   for AdaMM, and an active filter was built and evaluated under a
+   pre-registered protocol (`docs/research/spatial_refinement_contribution.md`).
+   Held-out verdict: not supported, because under the selected
+   configuration the number of detected lesions fell from 56 to 45 of 178. Still open, if the group
+   wants a validated refinement: a confirmatory protocol for foreground
+   masking alone on the 26 test patients not yet used.
 9. No real training run for the distillation scaffold. The M2-C cycle added
    the full training loop, FLAIR-weighted modality dropout + noise
    augmentation (both tied to specific M2-B measured findings), and the

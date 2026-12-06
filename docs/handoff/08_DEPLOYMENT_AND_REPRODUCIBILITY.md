@@ -141,6 +141,20 @@ job pruning old studies) rather than relying on the per-file limit alone.
   without switching to a server-based DB (e.g. Postgres) first.
 - Deleting a study (`DELETE /api/v1/studies/{id}`) removes its row and its
   on-disk files; there is no soft-delete/undo.
+- Schema changes are additive and applied at startup
+  (`oncoscope/storage/db.py::_add_missing_columns`). The first start of a
+  backend that includes spatial refinement (December 6, 2026) adds two
+  nullable columns to `inference_results` (`refined_mask_relative_path`,
+  `refinement_json`); existing rows and masks are not touched. The refined
+  variant is available once `configs/spatial_refinement_selected.json` is
+  present (it is tracked in git); see `CODEX_SPATIAL_REFINEMENT_API.md`.
+- Path length: on Windows without long-path support, every path must stay
+  under 260 characters. The longest name the backend itself creates is a
+  refined mask, `studies/<study id>/job_<job id>_refined_mask.nii.gz`,
+  106 characters past `ONCOSCOPE_STORAGE_ROOT`, so keep the root under
+  150 characters. The default root (`D:\Projects\TZ_CV_Proj\data\app_storage`,
+  39 characters) is well inside that. Uploaded files keep their own names,
+  which add to this.
 
 ### Resource constraints
 

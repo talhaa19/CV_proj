@@ -15,6 +15,18 @@ The original AdaMM output is never replaced. A job has the variant
 `adamm` (the unchanged model output) and, after the request below, the
 variant `refined`.
 
+The frozen configuration is `C_core50_edema250`: predictions outside the
+brain are removed, then components containing NET or ET are removed below
+50 mm³ and edema-only components below 250 mm³
+(`configs/spatial_refinement_selected.json`).
+
+**Held-out verdict: not supported.** On 26 held-out test cases it lowered
+false-positive volume in every case, but the number of detected lesions
+fell from 56 to 45 (of 178); ten lesions AdaMM had found were deleted. The provenance field `test_verdict` carries
+`"not supported"`. Present the refined view as an optional comparison,
+never as the default or as an improvement, and state that it can hide real
+lesions.
+
 ## Endpoints
 
 All calls keep the `X-API-Key` header as today.
