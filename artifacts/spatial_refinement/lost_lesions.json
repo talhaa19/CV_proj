@@ -1,0 +1,210 @@
+{
+  "selected": "C_core50_edema250",
+  "cases": [
+    {
+      "patient": "BraTS-MET-00139-000",
+      "condition": "complete",
+      "matched_lesions_A": 3,
+      "matched_lesions_selected": 2,
+      "lesions_overlapped_by_A_but_not_by_selected": [
+        {
+          "gt_volume_mm3": 128.0,
+          "gt_voxels_by_class": {
+            "NET": 0,
+            "ED": 0,
+            "ET": 128
+          },
+          "overlap_outside_foreground_only": false,
+          "covering_components": [
+            {
+              "kind": "edema_only",
+              "volume_mm3": 4.0,
+              "threshold_mm3": 250.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "patient": "BraTS-MET-00124-000",
+      "condition": "complete",
+      "matched_lesions_A": 7,
+      "matched_lesions_selected": 5,
+      "lesions_overlapped_by_A_but_not_by_selected": [
+        {
+          "gt_volume_mm3": 773.0,
+          "gt_voxels_by_class": {
+            "NET": 0,
+            "ED": 352,
+            "ET": 421
+          },
+          "overlap_outside_foreground_only": false,
+          "covering_components": [
+            {
+              "kind": "edema_only",
+              "volume_mm3": 31.0,
+              "threshold_mm3": 250.0
+            }
+          ]
+        },
+        {
+          "gt_volume_mm3": 1624.0,
+          "gt_voxels_by_class": {
+            "NET": 0,
+            "ED": 1076,
+            "ET": 548
+          },
+          "overlap_outside_foreground_only": false,
+          "covering_components": [
+            {
+              "kind": "edema_only",
+              "volume_mm3": 8.0,
+              "threshold_mm3": 250.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "patient": "BraTS-MET-00206-000",
+      "condition": "missing_T1Gd",
+      "matched_lesions_A": 3,
+      "matched_lesions_selected": 1,
+      "lesions_overlapped_by_A_but_not_by_selected": [
+        {
+          "gt_volume_mm3": 639.0,
+          "gt_voxels_by_class": {
+            "NET": 0,
+            "ED": 104,
+            "ET": 535
+          },
+          "overlap_outside_foreground_only": false,
+          "covering_components": [
+            {
+              "kind": "edema_only",
+              "volume_mm3": 155.0,
+              "threshold_mm3": 250.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "patient": "BraTS-MET-00096-000",
+      "condition": "missing_T1Gd",
+      "matched_lesions_A": 1,
+      "matched_lesions_selected": 0,
+      "lesions_overlapped_by_A_but_not_by_selected": [
+        {
+          "gt_volume_mm3": 401.0,
+          "gt_voxels_by_class": {
+            "NET": 45,
+            "ED": 114,
+            "ET": 242
+          },
+          "overlap_outside_foreground_only": false,
+          "covering_components": [
+            {
+              "kind": "edema_only",
+              "volume_mm3": 65.0,
+              "threshold_mm3": 250.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "patient": "BraTS-MET-00124-000",
+      "condition": "missing_T1Gd",
+      "matched_lesions_A": 10,
+      "matched_lesions_selected": 5,
+      "lesions_overlapped_by_A_but_not_by_selected": [
+        {
+          "gt_volume_mm3": 436.0,
+          "gt_voxels_by_class": {
+            "NET": 0,
+            "ED": 436,
+            "ET": 0
+          },
+          "overlap_outside_foreground_only": false,
+          "covering_components": [
+            {
+              "kind": "edema_only",
+              "volume_mm3": 34.0,
+              "threshold_mm3": 250.0
+            }
+          ]
+        },
+        {
+          "gt_volume_mm3": 773.0,
+          "gt_voxels_by_class": {
+            "NET": 0,
+            "ED": 352,
+            "ET": 421
+          },
+          "overlap_outside_foreground_only": false,
+          "covering_components": [
+            {
+              "kind": "edema_only",
+              "volume_mm3": 201.0,
+              "threshold_mm3": 250.0
+            }
+          ]
+        },
+        {
+          "gt_volume_mm3": 1002.0,
+          "gt_voxels_by_class": {
+            "NET": 0,
+            "ED": 557,
+            "ET": 445
+          },
+          "overlap_outside_foreground_only": false,
+          "covering_components": [
+            {
+              "kind": "edema_only",
+              "volume_mm3": 2.0,
+              "threshold_mm3": 250.0
+            },
+            {
+              "kind": "edema_only",
+              "volume_mm3": 17.0,
+              "threshold_mm3": 250.0
+            }
+          ]
+        },
+        {
+          "gt_volume_mm3": 570.0,
+          "gt_voxels_by_class": {
+            "NET": 0,
+            "ED": 253,
+            "ET": 317
+          },
+          "overlap_outside_foreground_only": false,
+          "covering_components": [
+            {
+              "kind": "edema_only",
+              "volume_mm3": 19.0,
+              "threshold_mm3": 250.0
+            }
+          ]
+        },
+        {
+          "gt_volume_mm3": 1624.0,
+          "gt_voxels_by_class": {
+            "NET": 0,
+            "ED": 1076,
+            "ET": 548
+          },
+          "overlap_outside_foreground_only": false,
+          "covering_components": [
+            {
+              "kind": "edema_only",
+              "volume_mm3": 15.0,
+              "threshold_mm3": 250.0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

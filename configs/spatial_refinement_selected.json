@@ -1,0 +1,121 @@
+{
+  "experiment": "Validation-calibrated spatial refinement for false-positive reduction in AdaMM",
+  "selected": {
+    "config": {
+      "name": "C_core50_edema250",
+      "foreground_mask": true,
+      "core_min_volume_mm3": 50.0,
+      "edema_min_volume_mm3": 250.0
+    }
+  },
+  "frozen_at": "2026-12-06T08:19:58.332221+00:00",
+  "protocol_canonical_sha256": "cbef0bcd7727fa5ac3f812aa03c9ab454600d4eb4283ff49defeb3f9c24a08e5",
+  "validation_summary_canonical_sha256": "fa811f8868512c7bd156b65f05a17112a74b568f0075ba4234c1da510565de60",
+  "selection_trace": [
+    {
+      "config": "B",
+      "order": 0,
+      "matched_gt_lesions": 16,
+      "reference_matched_gt_lesions": 16,
+      "feasible": true,
+      "mean_class_dice": 0.136446469228152,
+      "mean_wt_fp_volume_mm3": 35074.9375,
+      "selected": false
+    },
+    {
+      "config": "C_core0_edema50",
+      "order": 1,
+      "matched_gt_lesions": 16,
+      "reference_matched_gt_lesions": 16,
+      "feasible": true,
+      "mean_class_dice": 0.1367683148685804,
+      "mean_wt_fp_volume_mm3": 34750.4375,
+      "selected": false
+    },
+    {
+      "config": "C_core0_edema250",
+      "order": 2,
+      "matched_gt_lesions": 16,
+      "reference_matched_gt_lesions": 16,
+      "feasible": true,
+      "mean_class_dice": 0.13777404961244127,
+      "mean_wt_fp_volume_mm3": 33594.625,
+      "selected": false
+    },
+    {
+      "config": "C_core0_edema1000",
+      "order": 3,
+      "matched_gt_lesions": 15,
+      "reference_matched_gt_lesions": 16,
+      "feasible": false,
+      "mean_class_dice": 0.1408229079073256,
+      "mean_wt_fp_volume_mm3": 30493.4375,
+      "selected": false
+    },
+    {
+      "config": "C_core10_edema50",
+      "order": 4,
+      "matched_gt_lesions": 16,
+      "reference_matched_gt_lesions": 16,
+      "feasible": true,
+      "mean_class_dice": 0.13678285591837874,
+      "mean_wt_fp_volume_mm3": 34750.1875,
+      "selected": false
+    },
+    {
+      "config": "C_core10_edema250",
+      "order": 5,
+      "matched_gt_lesions": 16,
+      "reference_matched_gt_lesions": 16,
+      "feasible": true,
+      "mean_class_dice": 0.13778859066223959,
+      "mean_wt_fp_volume_mm3": 33594.375,
+      "selected": false
+    },
+    {
+      "config": "C_core10_edema1000",
+      "order": 6,
+      "matched_gt_lesions": 15,
+      "reference_matched_gt_lesions": 16,
+      "feasible": false,
+      "mean_class_dice": 0.14083744895712394,
+      "mean_wt_fp_volume_mm3": 30493.1875,
+      "selected": false
+    },
+    {
+      "config": "C_core50_edema50",
+      "order": 7,
+      "matched_gt_lesions": 16,
+      "reference_matched_gt_lesions": 16,
+      "feasible": true,
+      "mean_class_dice": 0.1367909584247779,
+      "mean_wt_fp_volume_mm3": 34748.0,
+      "selected": false
+    },
+    {
+      "config": "C_core50_edema250",
+      "order": 8,
+      "matched_gt_lesions": 16,
+      "reference_matched_gt_lesions": 16,
+      "feasible": true,
+      "mean_class_dice": 0.13779669316863874,
+      "mean_wt_fp_volume_mm3": 33592.1875,
+      "selected": true
+    },
+    {
+      "config": "C_core50_edema1000",
+      "order": 9,
+      "matched_gt_lesions": 15,
+      "reference_matched_gt_lesions": 16,
+      "feasible": false,
+      "mean_class_dice": 0.1408455514635231,
+      "mean_wt_fp_volume_mm3": 30491.0,
+      "selected": false
+    }
+  ],
+  "test_verdict": {
+    "verdict": "not supported",
+    "test_summary_canonical_sha256": "c2fc233e637eabaf701496a031646a94c300402f9f74f161bc56ca9fde543ec4",
+    "evaluated_at": "2026-12-06T08:53:41.127785+00:00"
+  }
+}

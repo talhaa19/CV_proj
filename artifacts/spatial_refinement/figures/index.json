@@ -1,0 +1,46 @@
+{
+  "selected": "C_core50_edema250",
+  "verdict": "not supported",
+  "figures": [
+    {
+      "file": "artifacts/spatial_refinement/figures/complete_largest_fp_reduction_BraTS-MET-00111-000.png",
+      "patient": "BraTS-MET-00111-000",
+      "condition": "complete",
+      "reason": "largest_fp_reduction",
+      "axial_slices": [
+        1,
+        53
+      ]
+    },
+    {
+      "file": "artifacts/spatial_refinement/figures/complete_largest_fn_increase_BraTS-MET-00124-000.png",
+      "patient": "BraTS-MET-00124-000",
+      "condition": "complete",
+      "reason": "largest_fn_increase",
+      "axial_slices": [
+        90,
+        88
+      ]
+    },
+    {
+      "file": "artifacts/spatial_refinement/figures/missing_T1Gd_largest_fp_reduction_BraTS-MET-00111-000.png",
+      "patient": "BraTS-MET-00111-000",
+      "condition": "missing_T1Gd",
+      "reason": "largest_fp_reduction",
+      "axial_slices": [
+        83,
+        53
+      ]
+    },
+    {
+      "file": "artifacts/spatial_refinement/figures/missing_T1Gd_largest_fn_increase_BraTS-MET-00124-000.png",
+      "patient": "BraTS-MET-00124-000",
+      "condition": "missing_T1Gd",
+      "reason": "largest_fn_increase",
+      "axial_slices": [
+        101,
+        88
+      ]
+    }
+  ]
+}

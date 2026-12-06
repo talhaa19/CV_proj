@@ -380,6 +380,39 @@ def _overlay(ax, image: np.ndarray, labels: np.ndarray, title: str, removed: np.
     ax.axis("off")
 
 
+def lost_lesion_details(masks: np.ndarray, refined: np.ndarray, foreground: np.ndarray, gt: np.ndarray, voxel_volume: float, config: RefinementConfig) -> list[dict]:
+    """Ground-truth whole-tumor lesions (6-connected, as in the lesion
+    metrics) that the AdaMM prediction overlaps and the refined prediction
+    does not, with the AdaMM components (26-connected, as in the filter) that
+    covered them and why those were removed."""
+    from scipy import ndimage
+
+    gt_labels, n_gt = ndimage.label(gt.any(axis=0))
+    pred_a, pred_r = masks.any(axis=0), refined.any(axis=0)
+    components, _ = ndimage.label(pred_a & foreground, structure=np.ones((3, 3, 3), dtype=bool))
+    lost = []
+    for lesion in range(1, n_gt + 1):
+        region = gt_labels == lesion
+        if not (pred_a & region).any() or (pred_r & region).any():
+            continue
+        covering = []
+        for comp in np.unique(components[region & pred_a & foreground]):
+            comp_mask = components == comp
+            has_core = bool(masks[0][comp_mask].any() or masks[2][comp_mask].any())
+            volume = float(comp_mask.sum() * voxel_volume)
+            covering.append({
+                "kind": "core" if has_core else "edema_only", "volume_mm3": volume,
+                "threshold_mm3": config.core_min_volume_mm3 if has_core else config.edema_min_volume_mm3,
+            })
+        lost.append({
+            "gt_volume_mm3": float(region.sum() * voxel_volume),
+            "gt_voxels_by_class": {name: int(gt[i][region].sum()) for i, name in enumerate(("NET", "ED", "ET"))},
+            "overlap_outside_foreground_only": not covering,
+            "covering_components": covering,
+        })
+    return lost
+
+
 def run_figures(args) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -410,22 +443,86 @@ def run_figures(args) -> None:
             refined, _ = refine_segmentation(masks, anatomical_foreground(images.values()), voxel_volume, selected)
             removed = masks.any(axis=0) & ~refined.any(axis=0)
             gt = load_ground_truth(pid)
-            gt_labels = masks_to_label_map(gt)
-            axial = int(np.argmax(removed.sum(axis=(0, 1)))) if removed.any() else int(np.argmax(gt.any(axis=0).sum(axis=(0, 1))))
-            fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.9))
-            flair = images["FLAIR"][:, :, axial]
+            gt_labels, a_labels, r_labels = masks_to_label_map(gt), masks_to_label_map(masks), masks_to_label_map(refined)
+            # Row 1: for the false-negative case, the slice where refinement removed the most
+            # true-positive voxels, zoomed on them; otherwise the slice where it removed the most.
+            # Row 2: the largest ground-truth area, to show whether the main lesion survived.
+            removed_tp = removed & gt.any(axis=0)
+            rows = []  # (why, axial slice, zoom centre or None)
+            if reason == "largest_fn_increase" and removed_tp.any():
+                axial = int(np.argmax(removed_tp.sum(axis=(0, 1))))
+                xs, ys = np.nonzero(removed_tp[:, :, axial])
+                rows.append(("most true-positive voxels removed, zoomed", axial, (int(xs.mean()), int(ys.mean()))))
+            elif removed.any():
+                rows.append(("most voxels removed", int(np.argmax(removed.sum(axis=(0, 1)))), None))
+            gt_slice = int(np.argmax(gt.any(axis=0).sum(axis=(0, 1))))
+            if not rows or rows[0][1] != gt_slice:
+                rows.append(("largest ground-truth area", gt_slice, None))
             a, c = keyed[(pid, condition, "A")], keyed[(pid, condition, selected.name)]
-            _overlay(axes[0], flair, gt_labels[:, :, axial], "Ground truth")
-            _overlay(axes[1], flair, masks_to_label_map(masks)[:, :, axial], f"A: AdaMM  (WT Dice {float(a['WT_dice']):.3f}, FP {float(a['WT_fp_volume_mm3']) / 1000:.1f} mL)")
-            _overlay(axes[2], flair, masks_to_label_map(refined)[:, :, axial], f"{selected.name}  (WT Dice {float(c['WT_dice']):.3f}, FP {float(c['WT_fp_volume_mm3']) / 1000:.1f} mL)", removed[:, :, axial])
-            fig.suptitle(f"{pid}, {condition.replace('_', ' ')}, axial slice {axial}. NET red, ED green, ET yellow; magenta outline = removed by refinement", fontsize=9)
+            fig, axes = plt.subplots(len(rows), 3, figsize=(10.5, 3.7 * len(rows)), squeeze=False)
+            for row_axes, (why, axial, centre) in zip(axes, rows):
+                window = (slice(None), slice(None))
+                if centre is not None:  # 64 x 64 voxel window around the removed true positives
+                    x0 = min(max(centre[0] - 32, 0), gt.shape[1] - 64)
+                    y0 = min(max(centre[1] - 32, 0), gt.shape[2] - 64)
+                    window = (slice(x0, x0 + 64), slice(y0, y0 + 64))
+                flair = images["FLAIR"][:, :, axial][window]
+                _overlay(row_axes[0], flair, gt_labels[:, :, axial][window], f"Ground truth, axial {axial}\n{why}")
+                _overlay(row_axes[1], flair, a_labels[:, :, axial][window], f"A: AdaMM\ncase WT Dice {float(a['WT_dice']):.3f}, FP {float(a['WT_fp_volume_mm3']) / 1000:.1f} mL")
+                _overlay(row_axes[2], flair, r_labels[:, :, axial][window], f"{selected.name}\ncase WT Dice {float(c['WT_dice']):.3f}, FP {float(c['WT_fp_volume_mm3']) / 1000:.1f} mL", removed[:, :, axial][window])
+            fig.suptitle(f"{pid}, {condition.replace('_', ' ')}, held-out test case. NET red, ED green, ET yellow; magenta outline = removed by refinement", fontsize=9)
             fig.tight_layout()
             out = figure_dir / f"{condition}_{reason}_{pid}.png"
             fig.savefig(out, dpi=130)
             plt.close(fig)
-            written.append({"file": str(out.relative_to(ROOT)).replace("\\", "/"), "patient": pid, "condition": condition, "reason": reason, "axial_slice": axial})
+            written.append({"file": str(out.relative_to(ROOT)).replace("\\", "/"), "patient": pid, "condition": condition, "reason": reason, "axial_slices": [s for _, s, _ in rows]})
     write_json(OUT_DIR / "figures" / "index.json", {"selected": selected.name, "verdict": summary["verdict"], "figures": written})
     print("\n".join(w["file"] for w in written))
+
+    # Every test case where the selected configuration matched fewer lesions than A.
+    lost_cases = []
+    for condition in protocol["conditions"]:
+        for pid in protocol["test"]["patients"]:
+            a_tp, s_tp = int(float(keyed[(pid, condition, "A")]["WT_lesion_tp"])), int(float(keyed[(pid, condition, selected.name)]["WT_lesion_tp"]))
+            if s_tp >= a_tp:
+                continue
+            masks, affine, _ = cached_baseline(pid, condition, protocol, checkpoints)
+            voxel_volume = float(np.prod(spacing_from_affine(affine)))
+            foreground = anatomical_foreground(load_modalities(pid, protocol["conditions"][condition]).values())
+            refined, _ = refine_segmentation(masks, foreground, voxel_volume, selected)
+            lost_cases.append({
+                "patient": pid, "condition": condition, "matched_lesions_A": a_tp, "matched_lesions_selected": s_tp,
+                "lesions_overlapped_by_A_but_not_by_selected": lost_lesion_details(masks, refined, foreground, load_ground_truth(pid), voxel_volume, selected),
+            })
+    write_json(OUT_DIR / "lost_lesions.json", {"selected": selected.name, "cases": lost_cases})
+    print(f"lost_lesions.json: {len(lost_cases)} cases")
+
+
+def patient_cluster_bootstrap(rows: list[dict], baseline: str, candidate: str, key: str, n_boot: int = 1000, seed: int = 42) -> dict:
+    """Post-hoc sensitivity check, not part of the pre-registered verdict:
+    the same paired difference (candidate - baseline) with patients, not
+    cases, as the resampling unit, because each test patient contributes a
+    complete and a missing-T1Gd case that are not independent."""
+    keyed = {(r["patient"], r["condition"], r["config"]): r for r in rows}
+    patients = sorted({r["patient"] for r in rows})
+    conditions = sorted({r["condition"] for r in rows})
+    diffs = {}
+    for p in patients:
+        pairs = [(float(keyed[(p, c, baseline)][key]), float(keyed[(p, c, candidate)][key])) for c in conditions]
+        diffs[p] = [b - a for a, b in pairs if math.isfinite(a) and math.isfinite(b)]
+    pooled = [d for p in patients for d in diffs[p]]
+    rng = np.random.default_rng(seed)
+    means = []
+    for _ in range(n_boot):
+        sample = [d for i in rng.integers(0, len(patients), len(patients)) for d in diffs[patients[i]]]
+        if sample:
+            means.append(float(np.mean(sample)))
+    return {
+        "mean_diff": float(np.mean(pooled)) if pooled else float("nan"),
+        "ci_low": float(np.quantile(means, 0.025)) if means else float("nan"),
+        "ci_high": float(np.quantile(means, 0.975)) if means else float("nan"),
+        "n_patients": len(patients), "n_cases": len(pooled), "n_boot": n_boot, "seed": seed,
+    }
 
 
 def _fmt(value, digits: int = 3, scale: float = 1.0) -> str:
@@ -459,6 +556,12 @@ def run_report(args) -> None:
     selected = record["selected"]["config"]["name"]
     comparison = test["paired_comparisons"][f"{selected}_vs_A"]
     a_all, s_all = test["by_config"]["A"]["all"], test["by_config"][selected]["all"]
+    test_rows = list(csv.DictReader(open(OUT_DIR / "test_per_case.csv", newline="")))
+    lost_lesions = json.loads((OUT_DIR / "lost_lesions.json").read_text())
+    post_hoc = {
+        "note": "Post-hoc sensitivity check added after the protocol was frozen; it does not change the pre-registered verdict.",
+        "patient_cluster_bootstrap": {key: patient_cluster_bootstrap(test_rows, "A", selected, key) for key in ("class_mean_dice", "WT_dice", "WT_fp_volume_mm3", "WT_fn_volume_mm3")},
+    }
     description = (
         f"Post-processing only (no training, weights unchanged). Selected on 8 validation patients x 2 conditions: {selected}. "
         f"Held-out test subset ({len(test['test_patients'])} patients x complete/missing-T1Gd, {comparison['n_pairs']} paired cases): "
@@ -481,6 +584,8 @@ def run_report(args) -> None:
         "selection": record,
         "validation_summary": validation,
         "test_summary": test,
+        "lost_lesions": lost_lesions,
+        "post_hoc": post_hoc,
         "figures": figures_index["figures"],
         "per_case_csv": ["artifacts/spatial_refinement/validation_per_case.csv", "artifacts/spatial_refinement/test_per_case.csv"],
     })
@@ -514,9 +619,25 @@ def run_report(args) -> None:
         "", f"Cases that lost a matched lesion: {len(lost)}" + (" (" + ", ".join(f"{x['patient']} {x['condition']}" for x in lost) + ")" if lost else "") + ".",
         f"Undefined WT HD95 (empty prediction or ground truth): A {test['by_config']['A']['all']['WT_hd95_mm_n_undefined_or_infinite']}, {selected} {test['by_config'][selected]['all']['WT_hd95_mm_n_undefined_or_infinite']} of {test['by_config']['A']['all']['WT_hd95_mm_n_total']}.",
         "", f"**Pre-registered verdict: {test['verdict']}.**", "",
-        "## Figures", "", *[f"- `{f['file']}`: {f['patient']}, {f['condition']}, {f['reason'].replace('_', ' ')}, axial slice {f['axial_slice']}" for f in figures_index["figures"]], "",
+        f"## Lesions lost by {selected} on the test subset", "",
+        "Ground-truth whole-tumor lesions that the AdaMM prediction overlaps and the refined prediction does not "
+        "(`lost_lesions.json`). The one-to-one matched count can drop by more than this, because removing a component can also change which lesion another component is matched to.", "",
+        "| Patient | Condition | Matched, A -> selected | Lesion volume (mm³) | Lesion voxels NET/ED/ET | AdaMM component(s) covering it, removed |",
+        "|---|---|---|---|---|---|",
+        *[
+            f"| {case['patient']} | {case['condition']} | {case['matched_lesions_A']} -> {case['matched_lesions_selected']} | {lesion['gt_volume_mm3']:.0f} | "
+            f"{lesion['gt_voxels_by_class']['NET']}/{lesion['gt_voxels_by_class']['ED']}/{lesion['gt_voxels_by_class']['ET']} | "
+            + ("outside the foreground" if lesion["overlap_outside_foreground_only"] else ", ".join(f"{c['kind'].replace('_', '-')} {c['volume_mm3']:.0f} mm³ (< {c['threshold_mm3']:g})" for c in lesion["covering_components"])) + " |"
+            for case in lost_lesions["cases"] for lesion in case["lesions_overlapped_by_A_but_not_by_selected"]
+        ], "",
+        f"## Post-hoc check: patients as the resampling unit ({selected} minus A)", "",
+        "Added after the protocol was frozen and not part of the verdict. Each test patient contributes two cases; "
+        "resampling the 13 patients (both conditions together, 1000 resamples, seed 42) instead of the 26 cases accounts for that.", "",
+        "| Metric | Mean difference | 95% CI, patients resampled |", "|---|---|---|",
+        *[f"| {key} | {_fmt(s['mean_diff'], 4)} | {_fmt(s['ci_low'], 4)} to {_fmt(s['ci_high'], 4)} |" for key, s in post_hoc["patient_cluster_bootstrap"].items()], "",
+        "## Figures", "", *[f"- `{f['file']}`: {f['patient']}, {f['condition']}, {f['reason'].replace('_', ' ')}, axial slices {', '.join(map(str, f['axial_slices']))}" for f in figures_index["figures"]], "",
     ]
-    (OUT_DIR / "RESULTS.md").write_text("\n".join(lines))
+    (OUT_DIR / "RESULTS.md").write_text("\n".join(lines), encoding="utf-8")
     print(description)
 
 

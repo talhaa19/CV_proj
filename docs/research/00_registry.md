@@ -22,6 +22,12 @@ None of these were instructor-assigned. They were the project's own chosen ancho
 | 2 | Missing-modality / distillation reference | Liu et al., "M3AE: Multimodal Representation Learning for Brain Tumor Segmentation with Missing Modalities", AAAI 2023. [arXiv:2303.05302](https://arxiv.org/abs/2303.05302) | VERIFIED (paper identity/method) · PARTIAL (checkpoint) | [github.com/ccarliu/m3ae](https://github.com/ccarliu/m3ae) — pretrained weights not confirmed | repo license not checked |
 | 3 | Whole-body PET/CT baseline | Gatidis, Früh, Fabritius et al., "Results from the autoPET challenge on fully automated lesion segmentation in oncologic PET/CT imaging", *Nature Machine Intelligence* 6, 1396-1405 (2024). [DOI:10.1038/s42256-024-00912-9](https://doi.org/10.1038/s42256-024-00912-9) | VERIFIED | [github.com/lab-midas/autoPET](https://github.com/lab-midas/autoPET) -> `nnUNet_baseline/weights.zip` **confirmed present in repo tree** | MIT (repo) |
 
+## Reference for the spatial-refinement contribution (2026-12-06)
+
+| # | Role | Reference | Status | Checkpoint/code | License |
+|---|---|---|---|---|---|
+| 4 | Prior art for connected-component post-processing (`docs/research/spatial_refinement_contribution.md` section 8) | Isensee et al., "nnU-Net: Self-adapting Framework for U-Net-Based Medical Image Segmentation", [arXiv:1809.10486](https://arxiv.org/abs/1809.10486); journal version: Isensee et al., *Nature Methods* (2021) | VERIFIED (method behaviour: "remove all but the largest connected component" per class, kept only when cross-validation improves; read in the preprint and in nnU-Net v2's `nnunetv2/postprocessing/remove_connected_components.py`) · PARTIAL (journal volume/pages not re-opened) | not used: no nnU-Net code or weights in this project | n/a (cited only) |
+
 ## Supplementary candidates (not yet selected — see supplementary_candidates.md)
 
 Surveyed to cover the sub-problems the primary 3 references don't fully address: feature distillation (beyond M3AE's own self-distillation stage) and false-positive reduction. Artifact reduction turned up only general reviews, no segmentation-pipeline-specific anchor yet — open gap, flagged honestly rather than papered over.

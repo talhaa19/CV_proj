@@ -43,9 +43,10 @@ def false_positive_volume(pred: torch.Tensor, target: torch.Tensor, voxel_volume
 def safe_mean(values: torch.Tensor) -> float:
     """Mean that excludes undefined empty-mask results. Verified empirically
     (tests/test_training_quality_assurance.py) that MONAI's metrics encode
-    "undefined" two different ways depending on the case: NaN when BOTH
-    prediction and ground truth are empty (DiceMetric, HausdorffDistanceMetric),
-    and +inf when only one side is empty (HausdorffDistanceMetric). Filtering
+    "undefined" two different ways depending on the case: NaN when the ground
+    truth is empty (DiceMetric, whatever the prediction holds; checked
+    2026-12-06) or when both sides are empty (HausdorffDistanceMetric), and
+    +inf when only one side is empty (HausdorffDistanceMetric). Filtering
     only NaN silently lets an inf poison the mean -- both must be excluded."""
     finite = values[torch.isfinite(values)]
     if finite.numel() == 0:
