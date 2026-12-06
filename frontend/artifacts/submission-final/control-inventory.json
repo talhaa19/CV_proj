@@ -54,6 +54,12 @@
         },
         {
           "tag": "A",
+          "name": "Recent Analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
+        },
+        {
+          "tag": "A",
           "name": "Back to OncoScope",
           "disabled": false,
           "href": "/"
@@ -84,15 +90,135 @@
         },
         {
           "tag": "A",
+          "name": "Resume recent analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
+        },
+        {
+          "tag": "A",
           "name": "View library",
           "disabled": false,
           "href": "/workspace/studies"
         },
         {
           "tag": "A",
-          "name": "Create your first research study",
+          "name": "Final delivery missing-T1Gd - BraTS-MET-00100-000",
           "disabled": false,
-          "href": "/workspace/new"
+          "href": "/workspace/studies/c3642c56-d70e-4a1b-af58-129e07b96081"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
+        },
+        {
+          "tag": "A",
+          "name": "Final delivery complete - BraTS-MET-00090-000",
+          "disabled": false,
+          "href": "/workspace/studies/715e4fee-c1d8-4fe1-8cb9-4dc05759ec6a"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/84126ab2-ddd7-4c43-b033-4dd1c4b187a4"
+        },
+        {
+          "tag": "A",
+          "name": "Missing T1Gd Test 01",
+          "disabled": false,
+          "href": "/workspace/studies/de778a31-081b-40f8-b489-f7afc43b12ec"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/5ec592e4-457a-4978-8aa1-0376933e06e0"
+        },
+        {
+          "tag": "A",
+          "name": "omplete MRI Test 02",
+          "disabled": false,
+          "href": "/workspace/studies/ff4e863e-9fdf-485a-93f0-ab6422e12edf"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/c3269f67-c21a-4044-ac85-5f1fbfc1a847"
+        },
+        {
+          "tag": "A",
+          "name": "Complete MRI Test 01",
+          "disabled": false,
+          "href": "/workspace/studies/2f3b40f0-9cdf-4c6c-a7f0-6f36b260d57b"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/287a4316-66fb-4b3a-80f1-a66d672a1813"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/84126ab2-ddd7-4c43-b033-4dd1c4b187a4"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/5ec592e4-457a-4978-8aa1-0376933e06e0"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/c3269f67-c21a-4044-ac85-5f1fbfc1a847"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/287a4316-66fb-4b3a-80f1-a66d672a1813"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/0294f5eb-ae2f-4281-a1cd-ede12b6feafa"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/46ee6cee-1615-4553-bcaa-9f0ae755c24e"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/b7ec1401-12f4-41f5-ac5d-b29fcc87dcd2"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/d1b8248b-57c4-4cc6-b444-984bdb80e828"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/554a9039-a416-4d99-ae23-1a95f007b25b"
         }
       ]
     },
@@ -151,7 +277,7 @@
           "tag": "A",
           "name": "Recent Analysis",
           "disabled": false,
-          "href": "/workspace/viewer/5ec592e4-457a-4978-8aa1-0376933e06e0"
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
         },
         {
           "tag": "A",
@@ -178,58 +304,142 @@
           "href": null
         },
         {
-          "tag": "INPUT",
-          "name": "",
+          "tag": "A",
+          "name": "Start a new analysis",
           "disabled": false,
-          "href": null
-        },
-        {
-          "tag": "INPUT",
-          "name": "Upload T1",
-          "disabled": false,
-          "href": null
-        },
-        {
-          "tag": "INPUT",
-          "name": "Upload T1Gd",
-          "disabled": false,
-          "href": null
-        },
-        {
-          "tag": "INPUT",
-          "name": "Upload T2",
-          "disabled": false,
-          "href": null
-        },
-        {
-          "tag": "INPUT",
-          "name": "Upload FLAIR",
-          "disabled": false,
-          "href": null
-        },
-        {
-          "tag": "BUTTON",
-          "name": "Prepare & validate",
-          "disabled": true,
-          "href": null
-        },
-        {
-          "tag": "BUTTON",
-          "name": "Run AdaMM analysis",
-          "disabled": true,
-          "href": null
-        },
-        {
-          "tag": "SUMMARY",
-          "name": "Input and model details",
-          "disabled": false,
-          "href": null
+          "href": "/workspace/new"
         },
         {
           "tag": "A",
-          "name": "Inspect existing studies",
+          "name": "Resume recent analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
+        },
+        {
+          "tag": "A",
+          "name": "View library",
           "disabled": false,
           "href": "/workspace/studies"
+        },
+        {
+          "tag": "A",
+          "name": "Final delivery missing-T1Gd - BraTS-MET-00100-000",
+          "disabled": false,
+          "href": "/workspace/studies/c3642c56-d70e-4a1b-af58-129e07b96081"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
+        },
+        {
+          "tag": "A",
+          "name": "Final delivery complete - BraTS-MET-00090-000",
+          "disabled": false,
+          "href": "/workspace/studies/715e4fee-c1d8-4fe1-8cb9-4dc05759ec6a"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/84126ab2-ddd7-4c43-b033-4dd1c4b187a4"
+        },
+        {
+          "tag": "A",
+          "name": "Missing T1Gd Test 01",
+          "disabled": false,
+          "href": "/workspace/studies/de778a31-081b-40f8-b489-f7afc43b12ec"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/5ec592e4-457a-4978-8aa1-0376933e06e0"
+        },
+        {
+          "tag": "A",
+          "name": "omplete MRI Test 02",
+          "disabled": false,
+          "href": "/workspace/studies/ff4e863e-9fdf-485a-93f0-ab6422e12edf"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/c3269f67-c21a-4044-ac85-5f1fbfc1a847"
+        },
+        {
+          "tag": "A",
+          "name": "Complete MRI Test 01",
+          "disabled": false,
+          "href": "/workspace/studies/2f3b40f0-9cdf-4c6c-a7f0-6f36b260d57b"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/287a4316-66fb-4b3a-80f1-a66d672a1813"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/84126ab2-ddd7-4c43-b033-4dd1c4b187a4"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/5ec592e4-457a-4978-8aa1-0376933e06e0"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/c3269f67-c21a-4044-ac85-5f1fbfc1a847"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/287a4316-66fb-4b3a-80f1-a66d672a1813"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/0294f5eb-ae2f-4281-a1cd-ede12b6feafa"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/46ee6cee-1615-4553-bcaa-9f0ae755c24e"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/b7ec1401-12f4-41f5-ac5d-b29fcc87dcd2"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/d1b8248b-57c4-4cc6-b444-984bdb80e828"
+        },
+        {
+          "tag": "A",
+          "name": "Open analysis",
+          "disabled": false,
+          "href": "/workspace/viewer/554a9039-a416-4d99-ae23-1a95f007b25b"
         }
       ]
     },
@@ -288,7 +498,7 @@
           "tag": "A",
           "name": "Recent Analysis",
           "disabled": false,
-          "href": "/workspace/viewer/5ec592e4-457a-4978-8aa1-0376933e06e0"
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
         },
         {
           "tag": "A",
@@ -331,6 +541,30 @@
           "name": "Filter study methodology",
           "disabled": false,
           "href": null
+        },
+        {
+          "tag": "A",
+          "name": "Final delivery missing-T1Gd - BraTS-MET-00100-000",
+          "disabled": false,
+          "href": "/workspace/studies/c3642c56-d70e-4a1b-af58-129e07b96081"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
+        },
+        {
+          "tag": "A",
+          "name": "Final delivery complete - BraTS-MET-00090-000",
+          "disabled": false,
+          "href": "/workspace/studies/715e4fee-c1d8-4fe1-8cb9-4dc05759ec6a"
+        },
+        {
+          "tag": "A",
+          "name": "Open Workstationadamm · completed",
+          "disabled": false,
+          "href": "/workspace/viewer/84126ab2-ddd7-4c43-b033-4dd1c4b187a4"
         },
         {
           "tag": "A",
@@ -412,9 +646,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationadamm · completed",
           "disabled": false,
-          "href": "/workspace/studies/459dd36f-856c-45db-ab34-0d78e78b7cdf"
+          "href": "/workspace/viewer/d1b8248b-57c4-4cc6-b444-984bdb80e828"
         },
         {
           "tag": "A",
@@ -424,9 +658,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationadamm · completed",
           "disabled": false,
-          "href": "/workspace/studies/156644e9-161d-49b6-85e6-cc2fdc745d0f"
+          "href": "/workspace/viewer/554a9039-a416-4d99-ae23-1a95f007b25b"
         },
         {
           "tag": "A",
@@ -436,9 +670,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationadamm · completed",
           "disabled": false,
-          "href": "/workspace/studies/edbcbc5a-6737-4022-8553-38236201c6ce"
+          "href": "/workspace/viewer/5305efe3-f6a5-48e0-a01d-f82b36726021"
         },
         {
           "tag": "A",
@@ -460,9 +694,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationadamm · completed",
           "disabled": false,
-          "href": "/workspace/studies/e192d7c6-f983-4562-9498-eb02285f5a54"
+          "href": "/workspace/viewer/09a55765-1cbc-433f-916f-0b89545d5cb8"
         },
         {
           "tag": "A",
@@ -472,9 +706,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationadamm · completed",
           "disabled": false,
-          "href": "/workspace/studies/ddc3c96f-7dbb-490b-83f1-a224b552227d"
+          "href": "/workspace/viewer/357accad-77c8-4925-b1ac-1ab553ea28a8"
         },
         {
           "tag": "A",
@@ -484,9 +718,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationbaseline · completed",
           "disabled": false,
-          "href": "/workspace/studies/38527ed6-6684-49ee-af2e-5b46523e328b"
+          "href": "/workspace/viewer/e3d9979f-049f-484d-b5d6-93af90d1f312"
         },
         {
           "tag": "A",
@@ -496,9 +730,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationbaseline · completed",
           "disabled": false,
-          "href": "/workspace/studies/0efa2720-ae89-4165-ae25-36b29ed4dce7"
+          "href": "/workspace/viewer/56b451e3-2395-4460-a851-cfbdf34f3a1d"
         },
         {
           "tag": "A",
@@ -508,9 +742,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationbaseline · completed",
           "disabled": false,
-          "href": "/workspace/studies/625a2d34-a2bf-4b47-afec-730eb970056b"
+          "href": "/workspace/viewer/e72c1092-6750-4167-a162-69dedf46f3e5"
         },
         {
           "tag": "A",
@@ -520,9 +754,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationbaseline · completed",
           "disabled": false,
-          "href": "/workspace/studies/5d06395b-bccd-4422-ad26-889ee064c175"
+          "href": "/workspace/viewer/e4d271fb-de3e-417a-8c3c-f95a22d7539c"
         },
         {
           "tag": "A",
@@ -532,9 +766,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationbaseline · completed",
           "disabled": false,
-          "href": "/workspace/studies/6da27102-71d1-436e-a002-f0e0baee2740"
+          "href": "/workspace/viewer/7b4ec321-c39e-46ed-88d6-bc9effcdaf33"
         },
         {
           "tag": "A",
@@ -544,33 +778,9 @@
         },
         {
           "tag": "A",
-          "name": "Study details",
+          "name": "Open Workstationbaseline · completed",
           "disabled": false,
-          "href": "/workspace/studies/560a85db-dcb5-4726-b009-7fccd613d510"
-        },
-        {
-          "tag": "A",
-          "name": "e2e-BRATS_006",
-          "disabled": false,
-          "href": "/workspace/studies/a59c637c-497c-49c6-b329-c7ee0748a900"
-        },
-        {
-          "tag": "A",
-          "name": "Study details",
-          "disabled": false,
-          "href": "/workspace/studies/a59c637c-497c-49c6-b329-c7ee0748a900"
-        },
-        {
-          "tag": "A",
-          "name": "e2e-BRATS_006",
-          "disabled": false,
-          "href": "/workspace/studies/1dd54e02-a4ba-41ed-a719-5e10588055b2"
-        },
-        {
-          "tag": "A",
-          "name": "Study details",
-          "disabled": false,
-          "href": "/workspace/studies/1dd54e02-a4ba-41ed-a719-5e10588055b2"
+          "href": "/workspace/viewer/8ac5564d-00e1-4b6a-ad97-2c1f91addf51"
         },
         {
           "tag": "BUTTON",
@@ -581,7 +791,7 @@
         {
           "tag": "BUTTON",
           "name": "Next page",
-          "disabled": true,
+          "disabled": false,
           "href": null
         }
       ]
@@ -641,7 +851,7 @@
           "tag": "A",
           "name": "Recent Analysis",
           "disabled": false,
-          "href": "/workspace/viewer/5ec592e4-457a-4978-8aa1-0376933e06e0"
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
         },
         {
           "tag": "A",
@@ -1078,7 +1288,7 @@
           "tag": "A",
           "name": "Recent Analysis",
           "disabled": false,
-          "href": "/workspace/viewer/5ec592e4-457a-4978-8aa1-0376933e06e0"
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
         },
         {
           "tag": "A",
@@ -1179,7 +1389,7 @@
           "tag": "A",
           "name": "Recent Analysis",
           "disabled": false,
-          "href": "/workspace/viewer/5ec592e4-457a-4978-8aa1-0376933e06e0"
+          "href": "/workspace/viewer/f34f7d03-af0e-42bf-a0fb-009da4f74a6c"
         },
         {
           "tag": "A",
@@ -1292,6 +1502,30 @@
         {
           "tag": "SUMMARY",
           "name": "Technical details · all supplied fields",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Technical details · all supplied fields",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
+          "disabled": false,
+          "href": null
+        },
+        {
+          "tag": "SUMMARY",
+          "name": "Inspect details",
           "disabled": false,
           "href": null
         },
@@ -1514,30 +1748,6 @@
         {
           "tag": "SUMMARY",
           "name": "Inspect details",
-          "disabled": false,
-          "href": null
-        },
-        {
-          "tag": "SUMMARY",
-          "name": "Inspect details",
-          "disabled": false,
-          "href": null
-        },
-        {
-          "tag": "SUMMARY",
-          "name": "Inspect details",
-          "disabled": false,
-          "href": null
-        },
-        {
-          "tag": "SUMMARY",
-          "name": "Inspect details",
-          "disabled": false,
-          "href": null
-        },
-        {
-          "tag": "SUMMARY",
-          "name": "Technical details · all supplied fields",
           "disabled": false,
           "href": null
         },

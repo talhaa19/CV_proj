@@ -2,7 +2,8 @@ import { ModelReadiness, ResearchIdentity } from "./methodology";
 import { useState } from "react";
 import { Check, Copy, Server, Monitor, Layers, Database } from "lucide-react";
 import { useApi, type RecordData } from "./api";
-import { DataView, ErrorBox, Heading, Status, fieldLabel } from "./ui";
+import { DataView, ErrorBox, Heading, Status } from "./ui";
+import { fieldLabel } from "./field-label";
 function Technical({ data }: { data: unknown }) {
   return (
     <details className="technical-details">

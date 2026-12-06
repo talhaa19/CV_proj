@@ -3,34 +3,7 @@ import { Link } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Scan, X, AlertCircle } from "lucide-react";
 import { metric } from "./api";
-// Backend field keys are snake_case. CSS capitalisation would print "Adamm",
-// "Mri" and "Cuda", so labels are built here in sentence case instead.
-const fieldWords: Record<string, string> = {
-  adamm: "AdaMM",
-  api: "API",
-  cpu: "CPU",
-  ct: "CT",
-  cuda: "CUDA",
-  doi: "DOI",
-  gpu: "GPU",
-  id: "ID",
-  ids: "IDs",
-  mri: "MRI",
-  msd: "MSD",
-  nifti: "NIfTI",
-  pet: "PET",
-  sha256: "SHA-256",
-  url: "URL",
-};
-export function fieldLabel(key: string) {
-  const label = key
-    .split(/[_\s]+/)
-    .filter(Boolean)
-    .map((w) => fieldWords[w.toLowerCase()] ?? w.toLowerCase())
-    .join(" ")
-    .replace("PET CT", "PET/CT");
-  return label ? label[0].toUpperCase() + label.slice(1) : key;
-}
+import { fieldLabel } from "./field-label";
 export function Brand() {
   return (
     <Link className="brand" to="/" aria-label="OncoScope home">
