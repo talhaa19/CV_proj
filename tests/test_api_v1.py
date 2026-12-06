@@ -1429,6 +1429,27 @@ def test_refinement_is_a_separate_variant_and_the_adamm_result_never_changes(mon
     assert client.get(f"/api/v1/jobs/{job_id}/refinement").json()["refined_mask_sha256"] == body["refined_mask_sha256"]
 
 
+def test_refinement_mask_is_written_under_a_deep_storage_root(monkeypatch, tmp_path):
+    """Regression, found by scripts/verify_http_refinement.py on 2026-12-06: the refined mask
+    was first written to ".<final name>.<uuid hex>.tmp.nii.gz", 42 characters longer than the
+    final file. Under a deep storage root that temporary path passed Windows' 260-character
+    limit (long paths disabled) and the POST failed with 500, although the final file fit.
+    With this root the final path is about 246 characters: on such a machine the test fails
+    if the temporary name grows longer than the final one again."""
+    root = str(tmp_path / "deep")
+    if len(root) > 140:
+        pytest.skip("the temporary directory is already too deep for this check")
+    monkeypatch.setenv("ONCOSCOPE_STORAGE_ROOT", root + "x" * (140 - len(root)))
+    job_id = _completed_adamm_job_for_refinement(monkeypatch)
+    _calibrated_refinement(monkeypatch)
+
+    r = client.post(f"/api/v1/jobs/{job_id}/refinement")
+    assert r.status_code == 200, r.text
+    refined_path = dbmod.storage_root() / r.json()["refined_mask"]
+    assert refined_path.exists() and len(str(refined_path)) < 260
+    assert not [p.name for p in refined_path.parent.iterdir() if p.name.startswith(".")], "no temporary file is left behind"
+
+
 def test_refinement_refuses_legacy_unknown_and_uncalibrated_requests(monkeypatch):
     import oncoscope.api.main as main_mod
 

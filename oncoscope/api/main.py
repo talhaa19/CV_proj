@@ -1520,7 +1520,11 @@ def create_refinement(job_id: str) -> dict:
             seconds = time.perf_counter() - started
 
             out_path = study_dir(job.study_id) / f"job_{job.id}_refined_mask.nii.gz"
-            tmp_path = out_path.with_name(f".{out_path.stem}.{uuid.uuid4().hex}.tmp.nii.gz")
+            # The temporary name is shorter than the final one: Windows without long-path
+            # support rejects paths over 260 characters, and a name built from the final
+            # name plus a UUID failed under a deep storage root although the final file
+            # fit. nibabel picks the format from the ".nii.gz" ending.
+            tmp_path = out_path.with_name(f".{uuid.uuid4().hex}.tmp.nii.gz")
             try:
                 nib.save(nib.Nifti1Image(refined.transpose(1, 2, 3, 0), image.affine), str(tmp_path))
                 os.replace(tmp_path, out_path)
